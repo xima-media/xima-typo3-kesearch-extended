@@ -4,9 +4,22 @@
 Configuration
 =============
 
-Features that change search results can be switched off per site. Add the site set
-:guilabel:`ke_search extended` (``xima/kesearch-extended``) to the site, then
-change the settings in :guilabel:`Site Management > Settings`.
+Features that change search results can be switched off per site with the
+settings of the site set :guilabel:`ke_search extended`
+(``xima/kesearch-extended``).
+
+..  _configuration-site-set:
+
+Adding the site set
+===================
+
+#.  Open the site configuration: :guilabel:`Sites > Setup` in TYPO3 14,
+    :guilabel:`Site Management > Sites` in TYPO3 13.
+#.  Edit the site and add :guilabel:`ke_search extended` to
+    :guilabel:`Sets for this Site`.
+#.  Save.
+
+The site configuration then lists the set as a dependency:
 
 ..  code-block:: yaml
     :caption: config/sites/my-site/config.yaml
@@ -15,20 +28,30 @@ change the settings in :guilabel:`Site Management > Settings`.
       - tpwd/ke_search
       - xima/kesearch-extended
 
+..  _configuration-site-settings:
+
+Site settings
+=============
+
+Change the settings with :guilabel:`Edit site settings` next to the site in the
+site configuration module, category :guilabel:`ke_search extended`.
+
 ..  confval:: kesearchExtended.rankingFactor.enabled
     :name: setting-ranking-factor-enabled
     :type: bool
     :default: true
 
-    Weights the relevance of results with the :ref:`ranking factor <ranking>`.
-    The factor is still stored in the index while this is off.
+    Label :guilabel:`Ranking factor`. Weights the relevance of results with the
+    :ref:`ranking factor <ranking>`. The factor is still stored in the index
+    while this is off.
+
+The settings editor writes the changed values to the ``settings.yaml`` of the
+site, which can also be edited directly:
 
 ..  code-block:: yaml
     :caption: config/sites/my-site/settings.yaml
 
-    kesearchExtended:
-      rankingFactor:
-        enabled: false
+    kesearchExtended.rankingFactor.enabled: false
 
 With every setting of the set switched off, ke_search returns the same results
 with the same scores as without the extension.
