@@ -19,8 +19,7 @@ ke_search extended
 :Rendered:
     |today|
 
-Extends ke_search, the faceted search for TYPO3, with weighted ranking and
-translated filters.
+Extends ke_search, the faceted search for TYPO3, with weighted ranking.
 
 ..  card-grid::
     :columns: 1
@@ -40,10 +39,6 @@ translated filters.
 
         Weight results per indexer configuration and page.
 
-    ..  card:: :ref:`Translated filters <translated-filters>`
-
-        Filters in site languages with the fallback type "free".
-
     ..  card:: :ref:`Developer <developer>`
 
         Change the relevance score from your own extension.
@@ -56,5 +51,4 @@ translated filters.
     Installation/Index
     Configuration/Index
     Ranking/Index
-    TranslatedFilters/Index
     Developer/Index

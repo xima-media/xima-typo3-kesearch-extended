@@ -3,7 +3,7 @@
 /** @var string $_EXTKEY */
 $EM_CONF[$_EXTKEY] = [
     'title' => 'ke_search extended',
-    'description' => 'Extends ke_search with weighted ranking per page and indexer configuration and with translated filters in free mode languages.',
+    'description' => 'Extends ke_search with weighted ranking per page and indexer configuration.',
     'category' => 'plugin',
     'author' => 'Maik Schneider',
     'author_email' => 'maik.schneider@xima.de',
