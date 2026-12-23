@@ -46,14 +46,12 @@ site configuration module, category :guilabel:`ke_search extended`.
     while this is off.
 
 The settings editor writes the changed values to the ``settings.yaml`` of the
-site. The file can also be edited directly:
+site, which can also be edited directly:
 
 ..  code-block:: yaml
     :caption: config/sites/my-site/settings.yaml
 
-    kesearchExtended:
-      rankingFactor:
-        enabled: false
+    kesearchExtended.rankingFactor.enabled: false
 
 With every setting of the set switched off, ke_search returns the same results
 with the same scores as without the extension.
