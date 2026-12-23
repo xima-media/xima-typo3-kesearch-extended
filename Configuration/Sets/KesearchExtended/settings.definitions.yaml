@@ -1,0 +1,8 @@
+categories:
+  kesearchExtended: {}
+
+settings:
+  kesearchExtended.rankingFactor.enabled:
+    type: bool
+    default: true
+    category: kesearchExtended

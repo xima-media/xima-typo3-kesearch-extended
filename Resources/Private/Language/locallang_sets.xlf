@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8" standalone="yes" ?>
+<xliff version="1.2" xmlns="urn:oasis:names:tc:xliff:document:1.2">
+    <file source-language="en" datatype="plaintext" original="messages" date="2026-12-23T00:00:00Z" product-name="xima_typo3_kesearch_extended">
+        <header/>
+        <body>
+            <trans-unit id="label">
+                <source>ke_search extended</source>
+            </trans-unit>
+            <trans-unit id="categories.kesearchExtended">
+                <source>ke_search extended</source>
+            </trans-unit>
+            <trans-unit id="settings.kesearchExtended.rankingFactor.enabled">
+                <source>Ranking factor</source>
+            </trans-unit>
+            <trans-unit id="settings.description.kesearchExtended.rankingFactor.enabled">
+                <source>Weights the relevance of results with the ranking factor of their page or indexer configuration.</source>
+            </trans-unit>
+        </body>
+    </file>
+</xliff>
