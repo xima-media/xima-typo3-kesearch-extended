@@ -1,0 +1,14 @@
+{
+	"name": "xima/score-probe",
+	"description": "Adds a score modifier to test the order of the query pipeline.",
+	"license": "GPL-2.0-or-later",
+	"type": "typo3-cms-extension",
+	"require": {
+		"xima/xima-typo3-kesearch-extended": "*"
+	},
+	"extra": {
+		"typo3/cms": {
+			"extension-key": "score_probe"
+		}
+	}
+}
