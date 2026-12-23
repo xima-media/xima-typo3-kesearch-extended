@@ -40,5 +40,8 @@ The factor changes the score, so the plugin has to sort by relevance
 (:guilabel:`score desc`). Without a search word there is no score, and ke_search
 uses the sorting configured for searches without a search word.
 
+The factor can be switched off per site with
+:confval:`setting-ranking-factor-enabled`.
+
 Other extensions can change the score as well, see
 :ref:`developer-score-modifiers`.

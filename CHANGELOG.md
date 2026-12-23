@@ -12,3 +12,4 @@ All notable changes to this project are documented in this file. The format foll
 - Translated ke_search filters and filter options in site languages with the fallback type "free"
 - `ScoreModifierInterface` to change the relevance score in a fixed order, also when other extensions add columns to the search query
 - Warning in the log when the search query has an unknown structure, which then stays unchanged
+- Site set `xima/kesearch-extended` with site settings to switch the ranking factor off per site

@@ -32,6 +32,10 @@ translated filters.
 
         Requirements and Composer installation.
 
+    ..  card:: :ref:`Configuration <configuration>`
+
+        Switch the ranking factor on and off per site.
+
     ..  card:: :ref:`Ranking <ranking>`
 
         Weight results per indexer configuration and page.
@@ -50,6 +54,7 @@ translated filters.
     :hidden:
 
     Installation/Index
+    Configuration/Index
     Ranking/Index
     TranslatedFilters/Index
     Developer/Index

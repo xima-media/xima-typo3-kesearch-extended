@@ -6,6 +6,7 @@ dependencies:
   - typo3/fluid-styled-content-css
   - typo3/felogin
   - tpwd/ke_search
+  - xima/kesearch-extended
 languages:
   - title: English
     enabled: true

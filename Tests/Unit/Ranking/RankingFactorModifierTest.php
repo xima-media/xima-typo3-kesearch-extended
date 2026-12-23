@@ -6,6 +6,7 @@ namespace Xima\XimaTypo3KesearchExtended\Tests\Unit\Ranking;
 
 use PHPUnit\Framework\Attributes\Test;
 use TYPO3\TestingFramework\Core\Unit\UnitTestCase;
+use Xima\XimaTypo3KesearchExtended\Configuration\FeatureSettings;
 use Xima\XimaTypo3KesearchExtended\Ranking\RankingFactorModifier;
 
 final class RankingFactorModifierTest extends UnitTestCase
@@ -15,7 +16,7 @@ final class RankingFactorModifierTest extends UnitTestCase
     {
         self::assertSame(
             '(MATCH (title) AGAINST (\'notebook\') + 1) * tx_kesearch_index.tx_ximatypo3kesearchextended_ranking',
-            (new RankingFactorModifier())->modifyScore('MATCH (title) AGAINST (\'notebook\') + 1', "'notebook'")
+            (new RankingFactorModifier(new FeatureSettings()))->modifyScore('MATCH (title) AGAINST (\'notebook\') + 1', "'notebook'")
         );
     }
 }
