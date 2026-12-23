@@ -16,8 +16,3 @@ services:
     tags:
       - name: event.listener
         identifier: 'ximaTypo3KesearchExtendedStoreRankingFactor'
-
-  Xima\XimaTypo3KesearchExtended\EventListener\FilterLanguageOverlay:
-    tags:
-      - name: event.listener
-        identifier: 'ximaTypo3KesearchExtendedFilterLanguageOverlay'
