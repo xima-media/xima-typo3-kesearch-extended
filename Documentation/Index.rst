@@ -40,6 +40,10 @@ translated filters.
 
         Filters in site languages with the fallback type "free".
 
+    ..  card:: :ref:`Developer <developer>`
+
+        Change the relevance score from your own extension.
+
 ..  toctree::
     :maxdepth: 2
     :titlesonly:
@@ -48,3 +52,4 @@ translated filters.
     Installation/Index
     Ranking/Index
     TranslatedFilters/Index
+    Developer/Index
