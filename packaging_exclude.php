@@ -1,0 +1,48 @@
+<?php
+
+declare(strict_types=1);
+
+return [
+    'directories' => [
+        '.build',
+        '.ddev',
+        '.git',
+        '.github',
+        '.idea',
+        '.phpunit.cache',
+        'bin',
+        'build',
+        'config/',
+        'coverage',
+        'node_modules',
+        'public',
+        'tailor-version-upload',
+        'Tests',
+        'var',
+        'vendor',
+    ],
+    'files' => [
+        'AGENTS.md',
+        'DS_Store',
+        'codecov.yml',
+        'coderabbit.yaml',
+        'composer.lock',
+        'CONTRIBUTING.md',
+        'editorconfig',
+        'gitattributes',
+        'gitignore',
+        'packaging_exclude.php',
+        'php-cs-fixer.cache',
+        'php-cs-fixer.php',
+        'php-cs-fixer.xml',
+        'phpstan-baseline.neon',
+        'phpstan.neon',
+        'phpstan.xml',
+        'phpunit.functional.xml',
+        'phpunit.result.cache',
+        'phpunit.unit.xml',
+        'rector.php',
+        'renovate.json',
+        'typoscript-lint.yml',
+    ],
+];

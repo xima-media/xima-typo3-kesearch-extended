@@ -1,0 +1,14 @@
+page = PAGE
+page {
+  meta.viewport = width=device-width, initial-scale=1
+  10 = HMENU
+  10 {
+    wrap = <nav>|</nav>
+    1 = TMENU
+    1 {
+      wrap = <ul>|</ul>
+      NO.wrapItemAndSub = <li>|</li>
+    }
+  }
+  20 < styles.content.get
+}

@@ -1,0 +1,148 @@
+name: Tests
+
+on:
+  push:
+    branches:
+      - main
+      - 'renovate/**'
+  pull_request:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+jobs:
+  unit-tests:
+    name: Unit (PHP ${{ matrix.php-version }}, TYPO3 ${{ matrix.typo3-version }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { typo3-version: "13.4", php-version: "8.2" }
+          - { typo3-version: "13.4", php-version: "8.3" }
+          - { typo3-version: "13.4", php-version: "8.4" }
+          - { typo3-version: "14.3", php-version: "8.2" }
+          - { typo3-version: "14.3", php-version: "8.4" }
+          - { typo3-version: "14.3", php-version: "8.5" }
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ matrix.php-version }}
+          coverage: none
+          extensions: mbstring, xml, ctype, iconv, intl
+
+      - name: Install Composer dependencies
+        run: composer update --no-progress --with=typo3/cms-core:"^${{ matrix.typo3-version }}"
+
+      - name: Run unit tests
+        run: composer test:unit
+
+  functional-tests:
+    name: Functional (PHP ${{ matrix.php-version }}, TYPO3 ${{ matrix.typo3-version }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { typo3-version: "13.4", php-version: "8.2" }
+          - { typo3-version: "13.4", php-version: "8.3" }
+          - { typo3-version: "13.4", php-version: "8.4" }
+          - { typo3-version: "14.3", php-version: "8.2" }
+          - { typo3-version: "14.3", php-version: "8.4" }
+          - { typo3-version: "14.3", php-version: "8.5" }
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Setup DDEV
+        uses: ddev/github-action-setup-ddev@v1
+        with:
+          autostart: false
+
+      - name: Configure and start DDEV
+        run: |
+          ddev config --php-version=${{ matrix.php-version }}
+          ddev start
+
+      - name: Install Composer dependencies
+        run: |
+          ddev composer config github-oauth.github.com ${{ secrets.GITHUB_TOKEN }}
+          ddev composer update --no-progress --with=typo3/cms-core:"^${{ matrix.typo3-version }}"
+
+      - name: Run functional tests
+        run: ddev composer test:functional
+
+  coverage:
+    name: Coverage
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Setup DDEV
+        uses: ddev/github-action-setup-ddev@v1
+        with:
+          autostart: false
+
+      - name: Start DDEV
+        run: ddev start
+
+      - name: Install Composer dependencies
+        run: |
+          ddev composer config github-oauth.github.com ${{ secrets.GITHUB_TOKEN }}
+          ddev composer update --no-progress
+
+      - name: Enable Xdebug
+        run: ddev xdebug on
+
+      # `ddev composer` always runs with XDEBUG_MODE=off, so call composer via `ddev exec`.
+      - name: Run unit and functional tests with coverage
+        run: ddev exec XDEBUG_MODE=coverage composer test:coverage
+
+      # Uploaded separately so both suites stay distinguishable as flags in Codecov.
+      - name: Upload unit coverage to Codecov
+        uses: codecov/codecov-action@v7
+        with:
+          token: ${{ secrets.CODECOV_TOKEN }}
+          files: ./coverage/clover-unit.xml
+          flags: unit
+
+      - name: Upload functional coverage to Codecov
+        uses: codecov/codecov-action@v7
+        with:
+          token: ${{ secrets.CODECOV_TOKEN }}
+          files: ./coverage/clover-functional.xml
+          flags: functional
+
+  package:
+    name: TER package
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.3"
+          coverage: none
+          extensions: zip
+
+      - name: Create the package
+        env:
+          TYPO3_EXCLUDE_FROM_PACKAGING: ${{ github.workspace }}/packaging_exclude.php
+        run: |
+          composer global require --no-progress typo3/tailor
+          version=$(sed -n "s/.*'version' => '\(.*\)',/\1/p" ext_emconf.php)
+          "$(composer global config bin-dir --absolute --quiet)/tailor" create-artefact "$version" xima_typo3_kesearch_extended
+
+      - name: Check the package contents
+        run: |
+          unzip -Z1 tailor-version-artefact/*.zip | sort | tee contents.txt
+          grep -qx 'Configuration/Services.yaml' contents.txt
+          grep -qx 'ext_emconf.php' contents.txt
+          ! grep -qE '^(Tests|config|\.github|\.ddev|vendor)/|^AGENTS\.md$' contents.txt

@@ -1,0 +1,24 @@
+base: 'https://xima-typo3-kesearch-extended.ddev.site/'
+rootPageId: 1
+websiteTitle: 'Demo shop'
+dependencies:
+  - typo3/fluid-styled-content
+  - typo3/fluid-styled-content-css
+  - typo3/felogin
+  - tpwd/ke_search
+languages:
+  - title: English
+    enabled: true
+    languageId: 0
+    base: /
+    locale: en_US.UTF-8
+    navigationTitle: English
+    flag: us
+  - title: Deutsch
+    enabled: true
+    languageId: 1
+    base: /de/
+    locale: de_DE.UTF-8
+    navigationTitle: Deutsch
+    fallbackType: free
+    flag: de

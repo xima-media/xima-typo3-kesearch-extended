@@ -1,0 +1,21 @@
+name: Send notifications
+
+on:
+  release:
+    types: [published]
+  issues:
+    types: [opened, closed]
+  issue_comment:
+    types: [created]
+  watch:
+    types: [started]
+  pull_request_target:
+    types: [opened]
+
+permissions: {}
+
+jobs:
+  notification:
+    uses: maikschneider/reusable-workflows/.github/workflows/notifications.yml@main
+    secrets:
+      teams-webhook-url: ${{ secrets.TEAMS_WEBHOOK_URL }}
