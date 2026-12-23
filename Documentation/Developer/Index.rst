@@ -21,6 +21,12 @@ the expression it receives:
 ..  code-block:: php
     :caption: EXT:my_extension/Classes/Search/FreshnessModifier.php
 
+    <?php
+
+    declare(strict_types=1);
+
+    namespace MyVendor\MyExtension\Search;
+
     use Xima\XimaTypo3KesearchExtended\Query\ScoreModifierInterface;
 
     final class FreshnessModifier implements ScoreModifierInterface
@@ -37,8 +43,20 @@ the expression it receives:
         }
     }
 
-With autoconfiguration enabled in the :file:`Services.yaml` of your extension,
-the modifier is registered by implementing the interface.
+Register the class as a service with autoconfiguration, which adds the tag for
+score modifiers:
+
+..  code-block:: yaml
+    :caption: EXT:my_extension/Configuration/Services.yaml
+
+    services:
+      _defaults:
+        autowire: true
+        autoconfigure: true
+        public: false
+
+      MyVendor\MyExtension\:
+        resource: '../Classes/*'
 
 Order
 -----

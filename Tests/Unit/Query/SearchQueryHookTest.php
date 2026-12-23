@@ -71,6 +71,19 @@ final class SearchQueryHookTest extends UnitTestCase
     }
 
     #[Test]
+    public function renamedScoreStaysUnchangedAndLogsAWarning(): void
+    {
+        $logger = $this->createMock(LoggerInterface::class);
+        $logger->expects(self::once())->method('warning');
+        $hook = new SearchQueryHook([$this->modifier('(%s) * 2')], $logger);
+        $select = self::FIELDS . '_original, 1 AS score';
+
+        $queryParts = $hook->getQueryParts(['SELECT' => $select], $this->db('notebook', self::FIELDS), "'notebook'");
+
+        self::assertSame(['SELECT' => $select], $queryParts);
+    }
+
+    #[Test]
     public function unknownScoreExpressionStaysUnchangedAndLogsAWarning(): void
     {
         $logger = $this->createMock(LoggerInterface::class);

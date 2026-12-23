@@ -43,8 +43,8 @@ final class SearchQueryHook
 
         $select = (string)($queryParts['SELECT'] ?? '');
         $scoreExpression = $this->findScoreExpression($db->getFields($searchwordQuoted));
-        $position = $scoreExpression === null ? false : strpos($select, $scoreExpression . self::SCORE_ALIAS);
-        if ($scoreExpression === null || $position === false) {
+        $scoreColumnPattern = '/' . preg_quote($scoreExpression . self::SCORE_ALIAS, '/') . '\b/';
+        if ($scoreExpression === null || preg_match($scoreColumnPattern, $select, $match, PREG_OFFSET_CAPTURE) !== 1) {
             $this->logUnknownQuery();
 
             return $queryParts;
@@ -54,7 +54,7 @@ final class SearchQueryHook
         foreach ($this->scoreModifiers as $scoreModifier) {
             $modifiedScoreExpression = $scoreModifier->modifyScore($modifiedScoreExpression, $searchwordQuoted);
         }
-        $queryParts['SELECT'] = substr_replace($select, $modifiedScoreExpression, $position, strlen($scoreExpression));
+        $queryParts['SELECT'] = substr_replace($select, $modifiedScoreExpression, $match[0][1], strlen($scoreExpression));
 
         return $queryParts;
     }
