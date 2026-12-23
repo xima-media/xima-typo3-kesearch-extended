@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8" standalone="yes" ?>
+<xliff version="1.2" xmlns="urn:oasis:names:tc:xliff:document:1.2">
+    <file source-language="en" datatype="plaintext" original="messages" date="2026-10-13T00:00:00Z" product-name="xima_typo3_kesearch_extended">
+        <header/>
+        <body>
+            <trans-unit id="tx_kesearch_indexerconfig.palette.ranking">
+                <source>Ranking</source>
+            </trans-unit>
+            <trans-unit id="tx_kesearch_indexerconfig.ranking">
+                <source>Ranking factor</source>
+            </trans-unit>
+            <trans-unit id="tx_kesearch_indexerconfig.ranking.description">
+                <source>Multiplies the relevance of every result from this configuration. 1 is neutral, higher values rank the results further up. Pages can replace it for their subtree. Takes effect after the next indexing run.</source>
+            </trans-unit>
+            <trans-unit id="tx_kesearch_indexerconfig.ranking_files">
+                <source>Apply ranking factor to files</source>
+            </trans-unit>
+            <trans-unit id="tx_kesearch_indexerconfig.ranking_files.description">
+                <source>Files found by this configuration rank like the page they are on. Otherwise their ranking stays neutral.</source>
+            </trans-unit>
+            <trans-unit id="pages.ranking">
+                <source>Search ranking factor</source>
+            </trans-unit>
+            <trans-unit id="pages.ranking.description">
+                <source>Replaces the ranking factor of the indexer configuration for this page and all pages below it, unless one of them sets its own. Empty inherits the value of the parent pages. Takes effect after the next indexing run.</source>
+            </trans-unit>
+        </body>
+    </file>
+</xliff>

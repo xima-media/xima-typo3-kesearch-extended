@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8" standalone="yes" ?>
+<xliff version="1.2" xmlns="urn:oasis:names:tc:xliff:document:1.2">
+    <file source-language="en" target-language="de" datatype="plaintext" original="messages" date="2026-10-13T00:00:00Z" product-name="xima_typo3_kesearch_extended">
+        <header/>
+        <body>
+            <trans-unit id="tx_kesearch_indexerconfig.palette.ranking">
+                <source>Ranking</source>
+                <target>Ranking</target>
+            </trans-unit>
+            <trans-unit id="tx_kesearch_indexerconfig.ranking">
+                <source>Ranking factor</source>
+                <target>Ranking-Faktor</target>
+            </trans-unit>
+            <trans-unit id="tx_kesearch_indexerconfig.ranking.description">
+                <source>Multiplies the relevance of every result from this configuration. 1 is neutral, higher values rank the results further up. Pages can replace it for their subtree. Takes effect after the next indexing run.</source>
+                <target>Multipliziert die Relevanz aller Treffer aus dieser Konfiguration. 1 ist neutral, höhere Werte ranken die Treffer weiter oben. Seiten können ihn für ihren Teilbaum ersetzen. Wirkt ab dem nächsten Indexierungslauf.</target>
+            </trans-unit>
+            <trans-unit id="tx_kesearch_indexerconfig.ranking_files">
+                <source>Apply ranking factor to files</source>
+                <target>Ranking-Faktor auf Dateien anwenden</target>
+            </trans-unit>
+            <trans-unit id="tx_kesearch_indexerconfig.ranking_files.description">
+                <source>Files found by this configuration rank like the page they are on. Otherwise their ranking stays neutral.</source>
+                <target>Von dieser Konfiguration gefundene Dateien ranken wie die Seite, auf der sie liegen. Andernfalls bleibt ihr Ranking neutral.</target>
+            </trans-unit>
+            <trans-unit id="pages.ranking">
+                <source>Search ranking factor</source>
+                <target>Ranking-Faktor in der Suche</target>
+            </trans-unit>
+            <trans-unit id="pages.ranking.description">
+                <source>Replaces the ranking factor of the indexer configuration for this page and all pages below it, unless one of them sets its own. Empty inherits the value of the parent pages. Takes effect after the next indexing run.</source>
+                <target>Ersetzt den Ranking-Faktor der Indexer-Konfiguration für diese Seite und alle Seiten darunter, sofern diese keinen eigenen setzen. Leer übernimmt den Wert der übergeordneten Seiten. Wirkt ab dem nächsten Indexierungslauf.</target>
+            </trans-unit>
+        </body>
+    </file>
+</xliff>

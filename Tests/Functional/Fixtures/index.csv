@@ -1,0 +1,12 @@
+"pages",,,,,
+,"uid","pid","title","slug","is_siteroot"
+,1,0,"Root","/",1
+,20,1,"Storage","/storage",0
+"tx_kesearch_index",,,,,
+,"uid","pid","title","content","type"
+,1,20,"Notebook fair","The notebook fair shows every notebook","page"
+,2,20,"Shoulder bag","Fits a notebook up to fourteen inches","page"
+,3,20,"Library","A new reading room","page"
+,4,20,"Contact","Call our office","page"
+,5,20,"Delivery","Parcels arrive soon","page"
+,6,20,"Imprint","Example company","page"
