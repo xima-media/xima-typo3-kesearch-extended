@@ -17,10 +17,16 @@ Setting the factor
 Indexer configuration
     :guilabel:`Ranking factor` applies to every result of the configuration.
 
+    ..  figure:: /Images/IndexerConfigurationRanking.png
+        :alt: Ranking fields of an indexer configuration in the backend form
+
+        The ranking fields of an indexer configuration
+
 Pages
     :guilabel:`Search ranking factor` in the search tab replaces the factor of
-    the indexer configuration for the page and its subpages. An empty field
-    inherits the value of the parent pages.
+    the indexer configuration for the page and its subpages. Without a value
+    (:guilabel:`Set value` unchecked), the page inherits the value of its parent
+    pages.
 
 Files
     Files stay neutral. With :guilabel:`Apply ranking factor to files` enabled in
