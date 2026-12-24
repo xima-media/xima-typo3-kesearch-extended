@@ -26,6 +26,8 @@ final class AutocompleteTest extends FunctionalTestCase
         FeatureSettings::AUTOCOMPLETE_STARTING_POINTS => '20',
     ];
 
+    private const PHRASES_ENABLED = self::ENABLED + [FeatureSettings::AUTOCOMPLETE_PHRASES => true];
+
     protected array $testExtensionsToLoad = [
         'tpwd/ke_search',
         'xima/xima-typo3-kesearch-extended',
@@ -173,10 +175,102 @@ final class AutocompleteTest extends FunctionalTestCase
         self::assertStringContainsString('page content', (string)$response->getBody());
     }
 
+    #[Test]
+    public function suggestsNoSearchPhrasesByDefault(): void
+    {
+        $this->writeSite('autocomplete', 1, self::BASE, self::ENABLED);
+
+        self::assertSame([], $this->phrases(self::BASE, 'note'));
+    }
+
+    #[Test]
+    public function suggestsPhrasesSearchedOnSeveralDaysWithAPublicResult(): void
+    {
+        $this->writeSite('autocomplete', 1, self::BASE, self::PHRASES_ENABLED);
+
+        self::assertSame(['notebook bag', 'notebook fair', 'notebook guide'], $this->phrases(self::BASE, 'note'));
+        self::assertSame(['notebook-messe'], $this->phrases(self::BASE . 'de/', 'note'));
+        self::assertSame(['notebook fair'], $this->phrases(self::BASE, 'Notebook F'));
+    }
+
+    #[Test]
+    public function suggestsPhrasesOnlyFromTheStartingPointsOfTheSite(): void
+    {
+        $this->writeSite('autocomplete', 1, self::BASE, self::PHRASES_ENABLED);
+        $this->writeSite('other', 50, self::OTHER_BASE, [
+            FeatureSettings::AUTOCOMPLETE => true,
+            FeatureSettings::AUTOCOMPLETE_STARTING_POINTS => '60',
+            FeatureSettings::AUTOCOMPLETE_PHRASES => true,
+        ]);
+
+        self::assertNotContains('notebook repair', $this->phrases(self::BASE, 'note'));
+        self::assertSame(['notebook repair'], $this->phrases(self::OTHER_BASE, 'note'));
+    }
+
+    #[Test]
+    public function neverSuggestsAPhraseOfASingleVisit(): void
+    {
+        $this->writeSite('autocomplete', 1, self::BASE, self::PHRASES_ENABLED + [FeatureSettings::AUTOCOMPLETE_PHRASES_MIN_DAYS => 1]);
+
+        self::assertNotContains('notebook stand', $this->phrases(self::BASE, 'note'));
+    }
+
+    #[Test]
+    public function suggestsPhrasesFromTheMinimumNumberOfDays(): void
+    {
+        $this->writeSite('autocomplete', 1, self::BASE, self::PHRASES_ENABLED + [FeatureSettings::AUTOCOMPLETE_PHRASES_MIN_DAYS => 4]);
+
+        self::assertSame(['notebook bag'], $this->phrases(self::BASE, 'note'));
+    }
+
+    #[Test]
+    public function neverSuggestsAPhraseWithoutAPublicResult(): void
+    {
+        $this->writeSite('autocomplete', 1, self::BASE, self::PHRASES_ENABLED);
+
+        $member = (new InternalRequestContext())->withFrontendUserId(1);
+        self::assertNotContains('notebook members', $this->phrases(self::BASE, 'note', $member));
+        self::assertNotContains('notebook preview', $this->phrases(self::BASE, 'note'));
+        self::assertNotContains('notebook secret', $this->phrases(self::BASE, 'note'));
+        self::assertNotContains('notebook.secret', $this->phrases(self::BASE, 'note'));
+    }
+
+    #[Test]
+    public function neverSuggestsBlockedPhrases(): void
+    {
+        $this->writeSite('autocomplete', 1, self::BASE, self::PHRASES_ENABLED + [FeatureSettings::AUTOCOMPLETE_PHRASES_BLOCKLIST => ['Guide', 'bag of']]);
+
+        self::assertSame(['notebook bag', 'notebook fair'], $this->phrases(self::BASE, 'note'));
+    }
+
+    #[Test]
+    public function limitsTheNumberOfPhrases(): void
+    {
+        $this->writeSite('autocomplete', 1, self::BASE, self::PHRASES_ENABLED + [FeatureSettings::AUTOCOMPLETE_MAX_SUGGESTIONS => 1]);
+
+        self::assertSame(['notebook bag'], $this->phrases(self::BASE, 'note'));
+    }
+
     /**
      * @return list<array{title: string, type: string, url: string}>
      */
     private function suggest(string $url, string $term, ?InternalRequestContext $context = null): array
+    {
+        return $this->complete($url, $term, $context)['records'];
+    }
+
+    /**
+     * @return list<string>
+     */
+    private function phrases(string $url, string $term, ?InternalRequestContext $context = null): array
+    {
+        return $this->complete($url, $term, $context)['phrases'];
+    }
+
+    /**
+     * @return array<mixed>
+     */
+    private function complete(string $url, string $term, ?InternalRequestContext $context): array
     {
         $response = $this->executeFrontendSubRequest(
             (new InternalRequest($url))->withQueryParameter(AutocompleteMiddleware::PARAMETER, $term),
@@ -187,9 +281,9 @@ final class AutocompleteTest extends FunctionalTestCase
         self::assertSame('no-store', $response->getHeaderLine('Cache-Control'));
         $body = json_decode((string)$response->getBody(), true, 512, JSON_THROW_ON_ERROR);
         self::assertIsArray($body);
-        self::assertSame(['records'], array_keys($body));
+        self::assertSame(['records', 'phrases'], array_keys($body));
 
-        return $body['records'];
+        return $body;
     }
 
     /**

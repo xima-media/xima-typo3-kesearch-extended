@@ -10,6 +10,8 @@ All notable changes to this project are documented in this file. The format foll
 
 - Autocomplete endpoint that suggests titles of indexed content with their link, limited to the starting points, language, user groups and start and end time like the search
 - Site settings `kesearchExtended.autocomplete.enabled` (off by default), `.startingPoints`, `.minLength` and `.maxSuggestions`
+- Autocomplete suggests frequent search phrases from the search statistics, only if they were searched on several days, find public content and are not blocked; a new index on the statistics table keeps this fast
+- Site settings `kesearchExtended.autocomplete.phrases.enabled` (off by default), `.minDays` and `.blocklist`
 
 ## [0.2.0] - 2026-12-24
 

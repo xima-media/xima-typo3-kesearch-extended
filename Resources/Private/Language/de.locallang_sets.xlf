@@ -75,6 +75,30 @@
                 <source>Maximum number of suggestions, at most 50.</source>
                 <target>Höchstzahl der Vorschläge, maximal 50.</target>
             </trans-unit>
+            <trans-unit id="settings.kesearchExtended.autocomplete.phrases.enabled">
+                <source>Suggest search phrases</source>
+                <target>Suchphrasen vorschlagen</target>
+            </trans-unit>
+            <trans-unit id="settings.description.kesearchExtended.autocomplete.phrases.enabled">
+                <source>Also suggests phrases from the search statistics that were searched on several days and find public content.</source>
+                <target>Schlägt auch Phrasen aus der Suchstatistik vor, die an mehreren Tagen gesucht wurden und öffentliche Inhalte finden.</target>
+            </trans-unit>
+            <trans-unit id="settings.kesearchExtended.autocomplete.phrases.minDays">
+                <source>Search phrases: minimum days</source>
+                <target>Suchphrasen: Mindestanzahl Tage</target>
+            </trans-unit>
+            <trans-unit id="settings.description.kesearchExtended.autocomplete.phrases.minDays">
+                <source>Number of different days on which a phrase has to be searched before it is suggested, at least 2.</source>
+                <target>Anzahl verschiedener Tage, an denen eine Phrase gesucht worden sein muss, bevor sie vorgeschlagen wird, mindestens 2.</target>
+            </trans-unit>
+            <trans-unit id="settings.kesearchExtended.autocomplete.phrases.blocklist">
+                <source>Search phrases: blocklist</source>
+                <target>Suchphrasen: Sperrliste</target>
+            </trans-unit>
+            <trans-unit id="settings.description.kesearchExtended.autocomplete.phrases.blocklist">
+                <source>Words or word groups that are never suggested. A phrase containing one of them is not suggested.</source>
+                <target>Wörter oder Wortgruppen, die nie vorgeschlagen werden. Eine Phrase, die eines davon enthält, wird nicht vorgeschlagen.</target>
+            </trans-unit>
         </body>
     </file>
 </xliff>

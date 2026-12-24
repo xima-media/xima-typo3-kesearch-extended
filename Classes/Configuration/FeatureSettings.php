@@ -24,6 +24,9 @@ final class FeatureSettings
     public const AUTOCOMPLETE_STARTING_POINTS = 'kesearchExtended.autocomplete.startingPoints';
     public const AUTOCOMPLETE_MIN_LENGTH = 'kesearchExtended.autocomplete.minLength';
     public const AUTOCOMPLETE_MAX_SUGGESTIONS = 'kesearchExtended.autocomplete.maxSuggestions';
+    public const AUTOCOMPLETE_PHRASES = 'kesearchExtended.autocomplete.phrases.enabled';
+    public const AUTOCOMPLETE_PHRASES_MIN_DAYS = 'kesearchExtended.autocomplete.phrases.minDays';
+    public const AUTOCOMPLETE_PHRASES_BLOCKLIST = 'kesearchExtended.autocomplete.phrases.blocklist';
 
     private const DEFAULTS = [
         self::RANKING_FACTOR => true,
@@ -34,6 +37,9 @@ final class FeatureSettings
         self::AUTOCOMPLETE_STARTING_POINTS => '',
         self::AUTOCOMPLETE_MIN_LENGTH => 3,
         self::AUTOCOMPLETE_MAX_SUGGESTIONS => 8,
+        self::AUTOCOMPLETE_PHRASES => false,
+        self::AUTOCOMPLETE_PHRASES_MIN_DAYS => 3,
+        self::AUTOCOMPLETE_PHRASES_BLOCKLIST => [],
     ];
 
     public function isRankingFactorEnabled(): bool
@@ -79,6 +85,26 @@ final class FeatureSettings
     public function getAutocompleteMaxSuggestions(?Site $site = null): int
     {
         return (int)$this->get(self::AUTOCOMPLETE_MAX_SUGGESTIONS, $site);
+    }
+
+    public function isAutocompletePhrasesEnabled(?Site $site = null): bool
+    {
+        return (bool)$this->get(self::AUTOCOMPLETE_PHRASES, $site);
+    }
+
+    public function getAutocompletePhrasesMinDays(?Site $site = null): int
+    {
+        return (int)$this->get(self::AUTOCOMPLETE_PHRASES_MIN_DAYS, $site);
+    }
+
+    /**
+     * @return list<string>
+     */
+    public function getAutocompletePhrasesBlocklist(?Site $site = null): array
+    {
+        $entries = (array)$this->get(self::AUTOCOMPLETE_PHRASES_BLOCKLIST, $site);
+
+        return array_values(array_filter(array_map(static fn (mixed $entry): string => trim((string)$entry), $entries), static fn (string $entry): bool => $entry !== ''));
     }
 
     /**

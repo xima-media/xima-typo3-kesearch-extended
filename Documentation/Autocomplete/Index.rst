@@ -56,12 +56,15 @@ The answer is JSON:
                 "type": "page",
                 "url": "https://example.com/products/notebook"
             }
-        ]
+        ],
+        "phrases": []
     }
 
 The URL of the page decides the site and the language. ``type`` is the type of
 the index record, for example ``page``, ``news`` or ``file:pdf``. ``url`` is
-the link of the result list of ke_search.
+the link of the result list of ke_search. ``phrases`` lists
+:ref:`frequent search phrases <autocomplete-phrases>` and stays empty while
+they are switched off.
 
 The parameter is excluded from the cHash, so the request also works with
 ``[FE][cacheHash][enforceValidation]``. While autocomplete is switched off, the
@@ -84,3 +87,58 @@ Answers are sent with ``Cache-Control: no-store``.
 The typed text has to be at least
 :confval:`kesearchExtended.autocomplete.minLength <setting-autocomplete-min-length>`
 and at most 100 characters long. Longer input gets an empty list.
+
+..  _autocomplete-phrases:
+
+Frequent search phrases
+=======================
+
+The endpoint can also suggest what other visitors searched for. Activating such
+a phrase fills the search field instead of opening a page. Search phrases can
+contain personal data, and the search statistics of ke_search do not know the
+user group of a visitor. That is why this is off by default and a phrase has
+to pass every check below:
+
+*   It starts with the typed text.
+*   It was searched on at least as many different days as set in
+    :confval:`minDays <setting-autocomplete-phrases-min-days>`,
+    and never on just one. ke_search records a search for every
+    result page, so the number of searches alone would let a single visitor
+    reach the minimum by browsing the results. The first and the last search
+    also have to lie at least 24 hours apart, so a visit around midnight does
+    not count twice.
+*   It was searched in the language of the request with a search plugin whose
+    first starting point is one of the autocomplete starting points. ke_search
+    stores that page with each search.
+*   An anonymous visitor finds at least one index record in the starting points
+    and in the language of the request whose title or content contains every
+    word of the phrase. Words shorter than the minimum word length of ke_search
+    are ignored, like in its search. Records for a user group or outside their
+    start and end time do not count.
+*   It contains no entry of the
+    :confval:`blocklist <setting-autocomplete-phrases-blocklist>`.
+
+Phrases searched on more days come first. The search plugin collects the
+phrases only with :guilabel:`Count search phrases in statistic tables?`
+switched on. The extension adds an index to the statistics table, so update the
+database schema after installing it.
+
+..  code-block:: yaml
+    :caption: config/sites/my-site/settings.yaml
+
+    kesearchExtended:
+      autocomplete:
+        enabled: true
+        startingPoints: '20'
+        phrases:
+          enabled: true
+          minDays: 5
+          blocklist:
+            - 'example word'
+
+..  code-block:: json
+
+    {
+        "records": [],
+        "phrases": ["notebook fair", "notebook repair"]
+    }
