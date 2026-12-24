@@ -46,8 +46,8 @@ class Autocomplete {
   }
 
   scheduleRequest() {
-    window.clearTimeout(this.timeout);
-    this.controller?.abort();
+    this.cancelRequest();
+    this.deactivate();
     const term = this.input.value.trim();
     if (term.length < this.minLength) {
       this.show([]);
@@ -86,8 +86,7 @@ class Autocomplete {
 
   show(suggestions) {
     this.suggestions = suggestions;
-    this.activeIndex = -1;
-    this.input.removeAttribute('aria-activedescendant');
+    this.deactivate();
     this.listbox.replaceChildren(...suggestions.map((suggestion, index) => {
       const option = document.createElement('li');
       option.id = `${this.listbox.id}-${index}`;
@@ -168,11 +167,20 @@ class Autocomplete {
   }
 
   close() {
+    this.cancelRequest();
+    this.deactivate();
+    this.setExpanded(false);
+  }
+
+  cancelRequest() {
     window.clearTimeout(this.timeout);
+    this.controller?.abort();
+  }
+
+  deactivate() {
     this.activeIndex = -1;
     this.input.removeAttribute('aria-activedescendant');
     this.listbox.querySelector('[aria-selected="true"]')?.setAttribute('aria-selected', 'false');
-    this.setExpanded(false);
   }
 
   setExpanded(expanded) {
