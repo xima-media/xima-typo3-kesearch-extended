@@ -1,0 +1,32 @@
+"pages",,,,,,,,
+,"uid","pid","title","slug","is_siteroot","doktype",,
+,1,0,"Root","/",1,1,,
+,20,1,"Storage","/storage",0,254,,
+"tx_kesearch_index",,,,,,,,
+,"uid","pid","title","content","type","tags","sortdate","tx_ximatypo3kesearchextended_ranking","tx_ximatypo3kesearchextended_keywords"
+,1,20,"Notebook fair","The notebook fair shows every notebook","page","#event#",1773576000,1.00,""
+,2,20,"Shoulder bag","Fits a notebook up to fourteen inches","page","#product#",1757937600,4.00,"notebook, bag"
+,3,20,"Office laptop","A laptop for the office desk","page","#product#",1776254400,3.00,""
+,4,20,"Laptop workshop","Repair your own laptop","page","#event#",1760529600,1.00,""
+,5,20,"Docking station","Connects screens and keyboards","page","#product#",1778846400,0.50,"notebook"
+,6,20,"Library","A new reading room","page","#event#",1771156800,1.00,""
+,7,20,"Contact","Call our team","page","",1763208000,1.00,""
+,8,20,"Delivery","Parcels arrive soon","page","#product#",1765800000,1.00,""
+,9,20,"Imprint","Example company","page","",1763208000,1.00,""
+,10,20,"Garden","Plants and flowers","page","",1765800000,1.00,""
+,11,20,"Bicycle","Repair shop for city bicycles","page","#product#",1771156800,1.00,""
+,12,20,"Cycling tour","A guided cycling tour","page","#event#",1773576000,1.00,""
+,13,20,"Subscription","Subscribe every week","page","",1763208000,1.00,""
+,14,20,"Kitchen","Pots and pans","page","#product#",1765800000,1.00,""
+"tx_ximatypo3kesearchextended_synonym",,,,,,,,
+,"uid","pid","terms","mode","sys_language_uid","hidden",,
+,1,20,"laptop
+notebook","equivalent",0,0,,
+"tx_kesearch_filters",,,,,,,,
+,"uid","pid","title","rendertype","options",,,
+,1,20,"Type","select","1,2",,,
+,2,20,"Date","dateRange","",,,
+"tx_kesearch_filteroptions",,,,,,,,
+,"uid","pid","title","tag",,,,
+,1,20,"Product","product",,,,
+,2,20,"Event","event",,,,

@@ -18,25 +18,39 @@ use Xima\XimaTypo3KesearchExtended\SearchWord\SearchWordHook;
 trait SearchIndexTrait
 {
     /**
+     * @param array<int, string|array<string, string>> $filter selected option tag or date range by filter uid
      * @return array<string, float> score by title, in result order
      */
-    private function searchScores(string $searchWord): array
+    private function searchScores(string $searchWord, array $filter = []): array
     {
-        $scores = [];
-        foreach ($this->get(SearchService::class)->search($this->searchRequest($searchWord))->getResults() as $row) {
-            $scores[(string)$row['title']] = (float)($row['score'] ?? 0);
-        }
-
-        return $scores;
+        return array_map(
+            static fn (array $row): float => (float)($row['score'] ?? 0),
+            $this->searchResults($searchWord, $filter)
+        );
     }
 
     /**
+     * @param array<int, string|array<string, string>> $filter
+     * @return array<string, array<string, mixed>> index rows by title, in result order
+     */
+    private function searchResults(string $searchWord, array $filter = []): array
+    {
+        $rows = [];
+        foreach ($this->get(SearchService::class)->search($this->searchRequest($searchWord, $filter))->getResults() as $row) {
+            $rows[(string)$row['title']] = $row;
+        }
+
+        return $rows;
+    }
+
+    /**
+     * @param array<int, string|array<string, string>> $filter
      * @return array<string, int>
      */
-    private function tagCounts(string $searchWord): array
+    private function tagCounts(string $searchWord, array $filter = []): array
     {
         $searchService = $this->get(SearchService::class);
-        [$context, $db] = $this->callPrivate($searchService, 'buildContextAndDb', $this->searchRequest($searchWord));
+        [$context, $db] = $this->callPrivate($searchService, 'buildContextAndDb', $this->searchRequest($searchWord, $filter));
         self::assertInstanceOf(SearchExecutionContext::class, $context);
         self::assertInstanceOf(Db::class, $db);
         $this->callPrivate($searchService, 'buildSearchPhrase', $context);
@@ -71,14 +85,18 @@ trait SearchIndexTrait
         array_unshift($GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['ke_search']['getQueryParts'], $hookClassName);
     }
 
-    private function searchRequest(string $searchWord): SearchRequest
+    /**
+     * @param array<int, string|array<string, string>> $filter
+     */
+    private function searchRequest(string $searchWord, array $filter = []): SearchRequest
     {
         return SearchRequest::fromArray([
             'searchWord' => $searchWord,
             'startingPoints' => '20',
+            'filter' => $filter,
             'conf' => [
                 'resultsPerPage' => 10,
-                'filters' => '',
+                'filters' => implode(',', array_keys($filter)),
                 'hiddenfilters' => '',
                 'sortByAdmin' => 'score desc',
                 'sortWithoutSearchword' => 'sortdate desc',
