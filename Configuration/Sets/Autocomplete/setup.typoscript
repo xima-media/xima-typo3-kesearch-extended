@@ -1,0 +1,37 @@
+page {
+  includeCSS.kesearchExtendedAutocomplete = EXT:xima_typo3_kesearch_extended/Resources/Public/Css/autocomplete.css
+  includeCSS.kesearchExtendedAutocomplete.if.isTrue = {$kesearchExtended.autocomplete.enabled}
+
+  includeJSFooter.kesearchExtendedAutocomplete = EXT:xima_typo3_kesearch_extended/Resources/Public/JavaScript/autocomplete.js
+  includeJSFooter.kesearchExtendedAutocomplete {
+    type = module
+    if.isTrue = {$kesearchExtended.autocomplete.enabled}
+  }
+
+  footerData.1735 = COA
+  footerData.1735 {
+    if.isTrue = {$kesearchExtended.autocomplete.enabled}
+    wrap = <div hidden data-kesearch-extended-autocomplete data-min-length="{$kesearchExtended.autocomplete.minLength}"|></div>
+
+    10 = TEXT
+    10 {
+      data = LLL:EXT:xima_typo3_kesearch_extended/Resources/Private/Language/locallang_autocomplete.xlf:status.none
+      htmlSpecialChars = 1
+      noTrimWrap = | data-label-none="|"|
+    }
+
+    20 = TEXT
+    20 {
+      data = LLL:EXT:xima_typo3_kesearch_extended/Resources/Private/Language/locallang_autocomplete.xlf:status.one
+      htmlSpecialChars = 1
+      noTrimWrap = | data-label-one="|"|
+    }
+
+    30 = TEXT
+    30 {
+      data = LLL:EXT:xima_typo3_kesearch_extended/Resources/Private/Language/locallang_autocomplete.xlf:status.many
+      htmlSpecialChars = 1
+      noTrimWrap = | data-label-many="|"|
+    }
+  }
+}

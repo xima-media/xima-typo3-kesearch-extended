@@ -1,0 +1,41 @@
+.tx-ximatypo3kesearchextended-autocomplete {
+  position: absolute;
+  z-index: 10;
+  box-sizing: border-box;
+  max-height: 20rem;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+  color: CanvasText;
+  background: Canvas;
+  border: 1px solid GrayText;
+}
+
+.tx-ximatypo3kesearchextended-autocomplete[hidden] {
+  display: none;
+}
+
+.tx-ximatypo3kesearchextended-autocomplete__option {
+  padding: 0.375rem 0.75rem;
+  cursor: pointer;
+}
+
+.tx-ximatypo3kesearchextended-autocomplete__option:hover,
+.tx-ximatypo3kesearchextended-autocomplete__option[aria-selected="true"] {
+  color: HighlightText;
+  background: Highlight;
+}
+
+.tx-ximatypo3kesearchextended-autocomplete__option--phrase {
+  font-style: italic;
+}
+
+.tx-ximatypo3kesearchextended-autocomplete__status {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
