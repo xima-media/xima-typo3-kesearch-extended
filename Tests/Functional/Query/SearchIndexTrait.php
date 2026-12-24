@@ -9,6 +9,7 @@ use Tpwd\KeSearch\Domain\Search\SearchRequest;
 use Tpwd\KeSearch\Lib\Db;
 use Tpwd\KeSearch\Service\SearchService;
 use Xima\XimaTypo3KesearchExtended\Query\SearchQueryHook;
+use Xima\XimaTypo3KesearchExtended\SearchWord\SearchWordHook;
 
 /**
  * Runs searches through the public API of ke_search, with and without the
@@ -53,9 +54,10 @@ trait SearchIndexTrait
      */
     private function withoutExtension(callable $search): mixed
     {
-        $hooks = &$GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['ke_search']['getQueryParts'];
+        $hooks = &$GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['ke_search'];
         $registeredHooks = $hooks;
-        $hooks = array_values(array_diff($hooks, [SearchQueryHook::class]));
+        $hooks['getQueryParts'] = array_values(array_diff($hooks['getQueryParts'], [SearchQueryHook::class]));
+        $hooks['modifySearchWordsInSearchExecutionContext'] = array_values(array_diff($hooks['modifySearchWordsInSearchExecutionContext'], [SearchWordHook::class]));
 
         try {
             return $search();

@@ -6,6 +6,11 @@ All notable changes to this project are documented in this file. The format foll
 
 ## [Unreleased]
 
+### Added
+
+- Synonym groups per language: a search also finds the other terms of a group, including abbreviations below the minimum search word length, in the plugins and in `SearchService`
+- Site setting `kesearchExtended.synonyms.enabled` to switch synonyms off per site
+
 ## [0.1.0] - 2026-12-24
 
 ### Added

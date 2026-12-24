@@ -15,6 +15,12 @@
             <trans-unit id="settings.description.kesearchExtended.rankingFactor.enabled">
                 <source>Weights the relevance of results with the ranking factor of their page or indexer configuration.</source>
             </trans-unit>
+            <trans-unit id="settings.kesearchExtended.synonyms.enabled">
+                <source>Synonyms</source>
+            </trans-unit>
+            <trans-unit id="settings.description.kesearchExtended.synonyms.enabled">
+                <source>Also finds the other terms of a synonym group stored with the search index.</source>
+            </trans-unit>
         </body>
     </file>
 </xliff>

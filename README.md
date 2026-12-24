@@ -22,6 +22,7 @@ Extends [ke_search](https://extensions.typo3.org/extension/ke_search), the facet
 ## Features
 
 * **Ranking factor:** weight the relevance of results per indexer configuration or per page. A page passes its factor on to its subpages.
+* **Synonyms:** let a search for one term also find the other terms of a synonym group, abbreviations included.
 
 ## Requirements
 

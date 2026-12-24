@@ -1,0 +1,8 @@
+"pages",,,,,,,,,
+,"uid","pid","title","slug","doktype","sys_language_uid","l10n_parent",,
+,102,1,"Suche","/suche",1,1,2,,
+,101,0,"Start","/",1,1,1,,
+"tt_content",,,,,,,,,
+,"uid","pid","CType","colPos","sys_language_uid","pages","pi_flexform",,
+,900,2,"ke_search_pi1",0,-1,"20","<?xml version=""1.0"" encoding=""utf-8"" standalone=""yes"" ?><T3FlexForms><data><sheet index=""MAIN""><language index=""lDEF""><field index=""resultPage""><value index=""vDEF"">2</value></field><field index=""countSearchPhrases""><value index=""vDEF"">1</value></field></language></sheet><sheet index=""sorting""><language index=""lDEF""><field index=""sortByAdmin""><value index=""vDEF"">score desc</value></field><field index=""sortWithoutSearchword""><value index=""vDEF"">sortdate desc</value></field><field index=""showSortInFrontend""><value index=""vDEF"">0</value></field></language></sheet><sheet index=""view""><language index=""lDEF""><field index=""highlightSword""><value index=""vDEF"">0</value></field><field index=""previewMode""><value index=""vDEF"">abstract</value></field><field index=""resultChars""><value index=""vDEF"">200</value></field></language></sheet><sheet index=""pagebrowser""><language index=""lDEF""><field index=""resultsPerPage""><value index=""vDEF"">10</value></field></language></sheet></data></T3FlexForms>",,
+,901,2,"ke_search_pi2",0,-1,"20","<?xml version=""1.0"" encoding=""utf-8"" standalone=""yes"" ?><T3FlexForms><data><sheet index=""MAIN""><language index=""lDEF""><field index=""loadFlexformsFromOtherCE""><value index=""vDEF"">900</value></field></language></sheet></data></T3FlexForms>",,

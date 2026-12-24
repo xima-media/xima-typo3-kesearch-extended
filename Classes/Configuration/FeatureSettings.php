@@ -16,14 +16,21 @@ use TYPO3\CMS\Core\Site\Entity\Site;
 final class FeatureSettings
 {
     public const RANKING_FACTOR = 'kesearchExtended.rankingFactor.enabled';
+    public const SYNONYMS = 'kesearchExtended.synonyms.enabled';
 
     private const DEFAULTS = [
         self::RANKING_FACTOR => true,
+        self::SYNONYMS => true,
     ];
 
     public function isRankingFactorEnabled(): bool
     {
         return $this->isEnabled(self::RANKING_FACTOR);
+    }
+
+    public function isSynonymsEnabled(): bool
+    {
+        return $this->isEnabled(self::SYNONYMS);
     }
 
     /**
