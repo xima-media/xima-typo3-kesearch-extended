@@ -72,8 +72,8 @@ page is rendered as usual.
 Which titles are suggested
 ==========================
 
-A title is suggested if it starts with the typed text, or if one of its words
-does. Shorter titles come first, and a title appears only once.
+A title is suggested if it starts with the typed text, or if the text follows a
+space in the title. Shorter titles come first, and a title appears only once.
 
 Suggestions follow the same rules as the search of ke_search: only index
 records in the starting points and in the language of the request or in all
