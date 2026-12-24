@@ -29,7 +29,7 @@ Extends [ke_search](https://extensions.typo3.org/extension/ke_search), the facet
 
 | Extension | TYPO3 | ke_search | PHP |
 |-----------|-------|-----------|-----|
-| 0.1 | 13.4 or 14.3 LTS | ^7.5 | ^8.2, within TYPO3's supported range |
+| 0.1, 0.2 | 13.4 or 14.3 LTS | ^7.5 | ^8.2, within TYPO3's supported range |
 
 ## Installation
 
