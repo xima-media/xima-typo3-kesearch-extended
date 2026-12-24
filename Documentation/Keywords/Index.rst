@@ -60,6 +60,6 @@ added to an existing index table, so the full-text index over all of them can be
 created. Run ``vendor/bin/typo3 extension:setup`` after installing or updating
 the extension, see :ref:`installation`.
 
-Until the full-text index over title, content, hidden content and keywords
-exists, keywords only lift results, the search itself works like ke_search
-without keywords, and a warning is logged.
+Until the database schema has been updated, keywords do not find results and,
+as long as their column is missing, do not lift them either. The search itself
+works like ke_search, and a warning is logged.

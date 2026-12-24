@@ -84,6 +84,17 @@ final class KeywordsCollationTest extends FunctionalTestCase
         self::assertSame([], $this->searchScores('study'));
     }
 
+    #[Test]
+    public function searchWorksWithoutTheKeywordsColumnUntilTheSchemaUpdate(): void
+    {
+        $this->buildExistingTable(false);
+        $this->importCSVDataSet(__DIR__ . '/../Fixtures/index.csv');
+
+        $this->setRequestSite($this->createSite('boost', 1, [FeatureSettings::BOOST_KEYWORDS => true]));
+
+        self::assertSame(['Notebook fair', 'Shoulder bag'], array_keys($this->searchScores('notebook')));
+    }
+
     private function buildExistingTable(bool $keepKeywordsColumn): void
     {
         $connection = $this->getConnection();
@@ -105,9 +116,9 @@ final class KeywordsCollationTest extends FunctionalTestCase
     }
 
     /**
-     * Same steps as the extension:setup command. Core also tries to give the
-     * ke_search columns the table default, which MySQL refuses for columns of a
-     * FULLTEXT index, so failing statements are expected.
+     * Applies the add and change suggestions like extension:setup. Core also
+     * tries to give the ke_search columns the table default, which MySQL refuses
+     * for columns of a FULLTEXT index, so failing statements are expected.
      */
     private function updateDatabaseSchema(): void
     {

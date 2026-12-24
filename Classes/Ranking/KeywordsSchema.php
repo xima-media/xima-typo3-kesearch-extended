@@ -17,9 +17,14 @@ class KeywordsSchema
 {
     public const COMBINED_INDEX = 'tx_ximatypo3kesearchextended_contentkeywords';
 
+    public const KEYWORDS_INDEX = 'tx_ximatypo3kesearchextended_keywords';
+
     private const TABLE = 'tx_kesearch_index';
 
-    private ?bool $hasCombinedIndex = null;
+    /**
+     * @var array<string, bool>
+     */
+    private array $existingIndexes = [];
 
     public function __construct(
         private readonly ConnectionPool $connectionPool,
@@ -31,17 +36,16 @@ class KeywordsSchema
      */
     public function hasCombinedIndex(): bool
     {
-        if ($this->hasCombinedIndex !== null) {
-            return $this->hasCombinedIndex;
-        }
+        return $this->hasIndex(self::COMBINED_INDEX);
+    }
 
-        $connection = $this->getMySqlConnection();
-        $this->hasCombinedIndex = $connection instanceof Connection && $connection->executeQuery(
-            'SELECT 1 FROM information_schema.STATISTICS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ? AND INDEX_NAME = ?',
-            [self::TABLE, self::COMBINED_INDEX]
-        )->fetchOne() !== false;
-
-        return $this->hasCombinedIndex;
+    /**
+     * Missing until the database schema has been updated after installing the
+     * extension, like the keywords column itself.
+     */
+    public function hasKeywordsIndex(): bool
+    {
+        return $this->hasIndex(self::KEYWORDS_INDEX);
     }
 
     /**
@@ -61,6 +65,21 @@ class KeywordsSchema
         }
 
         return ['charset' => $row['CHARACTER_SET_NAME'], 'collation' => $row['COLLATION_NAME']];
+    }
+
+    private function hasIndex(string $indexName): bool
+    {
+        if (isset($this->existingIndexes[$indexName])) {
+            return $this->existingIndexes[$indexName];
+        }
+
+        $connection = $this->getMySqlConnection();
+        $this->existingIndexes[$indexName] = $connection instanceof Connection && $connection->executeQuery(
+            'SELECT 1 FROM information_schema.STATISTICS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ? AND INDEX_NAME = ?',
+            [self::TABLE, $indexName]
+        )->fetchOne() !== false;
+
+        return $this->existingIndexes[$indexName];
     }
 
     private function getMySqlConnection(): ?Connection
