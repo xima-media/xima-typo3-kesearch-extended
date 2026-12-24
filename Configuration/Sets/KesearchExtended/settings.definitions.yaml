@@ -56,3 +56,8 @@ settings:
     type: stringlist
     default: []
     category: kesearchExtended
+
+  kesearchExtended.spelling.enabled:
+    type: bool
+    default: false
+    category: kesearchExtended

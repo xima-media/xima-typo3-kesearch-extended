@@ -65,3 +65,7 @@ _done
 _progress "Building the search index"
 "$typo3Binary" ke_search:indexing --quiet
 _done
+
+_progress "Building the vocabulary for spelling suggestions"
+"$typo3Binary" kesearch-extended:vocabulary --quiet
+_done

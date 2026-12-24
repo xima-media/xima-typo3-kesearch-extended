@@ -75,6 +75,12 @@
             <trans-unit id="settings.description.kesearchExtended.autocomplete.phrases.blocklist">
                 <source>Words or word groups that are never suggested. A phrase containing one of them is not suggested.</source>
             </trans-unit>
+            <trans-unit id="settings.kesearchExtended.spelling.enabled">
+                <source>Spelling suggestions</source>
+            </trans-unit>
+            <trans-unit id="settings.description.kesearchExtended.spelling.enabled">
+                <source>Suggests a corrected search phrase when a search finds nothing. Needs the vocabulary built by the command kesearch-extended:vocabulary.</source>
+            </trans-unit>
         </body>
     </file>
 </xliff>

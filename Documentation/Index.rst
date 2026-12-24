@@ -52,6 +52,10 @@ synonym groups and keywords.
 
         Suggest titles with their link while visitors type.
 
+    ..  card:: :ref:`Spelling suggestions <spelling>`
+
+        Offer a corrected search phrase when a search finds nothing.
+
     ..  card:: :ref:`Developer <developer>`
 
         Change the relevance score from your own extension.
@@ -67,4 +71,5 @@ synonym groups and keywords.
     Synonyms/Index
     Keywords/Index
     Autocomplete/Index
+    Spelling/Index
     Developer/Index

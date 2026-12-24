@@ -6,6 +6,7 @@ use Xima\XimaTypo3KesearchExtended\Autocomplete\AutocompleteMiddleware;
 use Xima\XimaTypo3KesearchExtended\Hook\RankingHook;
 use Xima\XimaTypo3KesearchExtended\Query\SearchQueryHook;
 use Xima\XimaTypo3KesearchExtended\SearchWord\SearchWordHook;
+use Xima\XimaTypo3KesearchExtended\Suggestion\SpellingSuggestionHook;
 
 defined('TYPO3') || die('Access denied.');
 
@@ -13,4 +14,5 @@ $GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['ke_search']['registerAdditionalFields'][
 $GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['ke_search']['getQueryParts'][] = SearchQueryHook::class;
 $GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['ke_search']['modifySearchWords'][] = SearchWordHook::class;
 $GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['ke_search']['modifySearchWordsInSearchExecutionContext'][] = SearchWordHook::class;
+$GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['ke_search']['noResultsHandler'][] = SpellingSuggestionHook::class;
 $GLOBALS['TYPO3_CONF_VARS']['FE']['cacheHash']['excludedParameters'][] = AutocompleteMiddleware::PARAMETER;

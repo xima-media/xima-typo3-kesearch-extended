@@ -17,6 +17,9 @@ services:
   Xima\XimaTypo3KesearchExtended\SearchWord\SearchWordHook:
     public: true
 
+  Xima\XimaTypo3KesearchExtended\Suggestion\SpellingSuggestionHook:
+    public: true
+
   Xima\XimaTypo3KesearchExtended\EventListener\StoreRankingFactor:
     tags:
       - name: event.listener

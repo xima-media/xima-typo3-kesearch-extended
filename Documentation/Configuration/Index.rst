@@ -131,6 +131,15 @@ site configuration module, category :guilabel:`ke_search extended`.
     never suggested. A phrase that contains one of them as whole words is left
     out, regardless of upper and lower case.
 
+..  confval:: kesearchExtended.spelling.enabled
+    :name: setting-spelling-enabled
+    :type: bool
+    :default: false
+
+    Label :guilabel:`Spelling suggestions`. Offers a
+    :ref:`corrected search phrase <spelling>` when a search finds nothing.
+    Needs the vocabulary built by the command ``kesearch-extended:vocabulary``.
+
 The settings editor writes the changed values to the ``settings.yaml`` of the
 site, which can also be edited directly:
 
