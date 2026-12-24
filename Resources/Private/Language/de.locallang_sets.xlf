@@ -99,6 +99,14 @@
                 <source>Words or word groups that are never suggested. A phrase containing one of them is not suggested.</source>
                 <target>Wörter oder Wortgruppen, die nie vorgeschlagen werden. Eine Phrase, die eines davon enthält, wird nicht vorgeschlagen.</target>
             </trans-unit>
+            <trans-unit id="settings.kesearchExtended.spelling.enabled">
+                <source>Spelling suggestions</source>
+                <target>Rechtschreibvorschläge</target>
+            </trans-unit>
+            <trans-unit id="settings.description.kesearchExtended.spelling.enabled">
+                <source>Suggests a corrected search phrase when a search finds nothing. Needs the vocabulary built by the command kesearch-extended:vocabulary.</source>
+                <target>Schlägt eine korrigierte Suchphrase vor, wenn eine Suche nichts findet. Benötigt das Vokabular, das der Befehl kesearch-extended:vocabulary erstellt.</target>
+            </trans-unit>
         </body>
     </file>
 </xliff>

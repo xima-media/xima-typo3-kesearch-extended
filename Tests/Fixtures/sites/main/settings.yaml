@@ -2,3 +2,5 @@ kesearchExtended:
   autocomplete:
     enabled: true
     startingPoints: '20'
+  spelling:
+    enabled: true

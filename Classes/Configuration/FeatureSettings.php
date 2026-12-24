@@ -27,6 +27,7 @@ final class FeatureSettings
     public const AUTOCOMPLETE_PHRASES = 'kesearchExtended.autocomplete.phrases.enabled';
     public const AUTOCOMPLETE_PHRASES_MIN_DAYS = 'kesearchExtended.autocomplete.phrases.minDays';
     public const AUTOCOMPLETE_PHRASES_BLOCKLIST = 'kesearchExtended.autocomplete.phrases.blocklist';
+    public const SPELLING = 'kesearchExtended.spelling.enabled';
 
     private const DEFAULTS = [
         self::RANKING_FACTOR => true,
@@ -40,6 +41,7 @@ final class FeatureSettings
         self::AUTOCOMPLETE_PHRASES => false,
         self::AUTOCOMPLETE_PHRASES_MIN_DAYS => 3,
         self::AUTOCOMPLETE_PHRASES_BLOCKLIST => [],
+        self::SPELLING => false,
     ];
 
     public function isRankingFactorEnabled(): bool
@@ -105,6 +107,11 @@ final class FeatureSettings
         $entries = (array)$this->get(self::AUTOCOMPLETE_PHRASES_BLOCKLIST, $site);
 
         return array_values(array_filter(array_map(static fn (mixed $entry): string => trim((string)$entry), $entries), static fn (string $entry): bool => $entry !== ''));
+    }
+
+    public function isSpellingEnabled(?Site $site = null): bool
+    {
+        return (bool)$this->get(self::SPELLING, $site);
     }
 
     /**

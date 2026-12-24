@@ -60,6 +60,7 @@ final class FeatureSettingsTest extends FunctionalTestCase
                 FeatureSettings::AUTOCOMPLETE_PHRASES,
                 FeatureSettings::AUTOCOMPLETE_PHRASES_MIN_DAYS,
                 FeatureSettings::AUTOCOMPLETE_PHRASES_BLOCKLIST,
+                FeatureSettings::SPELLING,
             ],
             array_map(static fn (SettingDefinition $setting): string => $setting->key, $settings)
         );
@@ -106,6 +107,7 @@ final class FeatureSettingsTest extends FunctionalTestCase
                 FeatureSettings::AUTOCOMPLETE_PHRASES => $featureSettings->isAutocompletePhrasesEnabled(),
                 FeatureSettings::AUTOCOMPLETE_PHRASES_MIN_DAYS => $featureSettings->getAutocompletePhrasesMinDays(),
                 FeatureSettings::AUTOCOMPLETE_PHRASES_BLOCKLIST => $featureSettings->getAutocompletePhrasesBlocklist(),
+                FeatureSettings::SPELLING => $featureSettings->isSpellingEnabled(),
             ],
             $defaults
         );
