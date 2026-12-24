@@ -20,7 +20,7 @@ create table tx_kesearch_stat_search (
 );
 
 create table tx_ximatypo3kesearchextended_vocabulary (
-	uid int(11) unsigned not null auto_increment,
+	uid bigint unsigned not null auto_increment,
 	pid int(11) default '0' not null,
 	language int(11) default '0' not null,
 	word varchar(100) default '' not null,

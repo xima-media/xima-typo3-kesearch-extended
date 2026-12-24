@@ -48,9 +48,10 @@ task. Each run replaces the whole vocabulary in one database transaction, so it
 can run as often as needed, words of deleted content disappear, and searches
 never see a half-built vocabulary.
 
-The vocabulary holds the words of the title and the content of each index
-record, per storage folder and language. Words shorter than the minimum search
-word length of ke_search are left out.
+The vocabulary holds the words of the title, the content and the hidden content
+of each index record, the fields ke_search searches, per storage folder and
+language. Words shorter than the minimum search word length of ke_search are
+left out.
 
 ..  _spelling-visibility:
 
