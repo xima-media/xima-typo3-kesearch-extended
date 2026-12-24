@@ -1,0 +1,4 @@
+kesearchExtended:
+  autocomplete:
+    enabled: true
+    startingPoints: '20'

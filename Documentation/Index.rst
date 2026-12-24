@@ -48,6 +48,10 @@ synonym groups and keywords.
 
         Lift pages and news for the keywords chosen by editors.
 
+    ..  card:: :ref:`Autocomplete <autocomplete>`
+
+        Suggest titles with their link while visitors type.
+
     ..  card:: :ref:`Developer <developer>`
 
         Change the relevance score from your own extension.
@@ -62,4 +66,5 @@ synonym groups and keywords.
     Ranking/Index
     Synonyms/Index
     Keywords/Index
+    Autocomplete/Index
     Developer/Index

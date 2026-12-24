@@ -1,0 +1,41 @@
+"pages",,,,,,,,,
+,"uid","pid","title","slug","doktype","is_siteroot","sys_language_uid","l10n_parent",
+,1,0,"Root","/",1,1,0,0,
+,2,1,"Search","/search",1,0,0,0,
+,3,1,"Notebook fair","/fair",1,0,0,0,
+,4,1,"Travel notebook","/travel-notebook",1,0,0,0,
+,5,1,"Notebook members","/members",1,0,0,0,
+,6,1,"Notebook preview","/preview",1,0,0,0,
+,7,1,"Notebook archive","/archive",1,0,0,0,
+,8,1,"Notebook guide","/guide",1,0,0,0,
+,9,1,"Subnotebook","/subnotebook",1,0,0,0,
+,10,1,"Notebook bag","/bag",1,0,0,0,
+,11,1,"Notebook stand","/stand",1,0,0,0,
+,20,1,"Storage","/storage",254,0,0,0,
+,101,0,"Start","/",1,1,1,1,
+,102,1,"Suche","/suche",1,0,1,2,
+,103,1,"Notebook-Messe","/notebook-messe",1,0,1,3,
+,108,1,"Notebook-Ratgeber","/notebook-ratgeber",1,0,1,8,
+,50,0,"Other root","/",1,1,0,0,
+,52,50,"Notebook repair","/repair",1,0,0,0,
+,60,50,"Storage","/storage",254,0,0,0,
+"fe_groups",,,,,,,,,
+,"uid","pid","title",,,,,,
+,1,1,"Members",,,,,,
+"fe_users",,,,,,,,,
+,"uid","pid","username","password","usergroup",,,,
+,1,1,"member","-","1",,,,
+"tx_kesearch_index",,,,,,,,,
+,"uid","pid","title","type","targetpid","language","fe_group","starttime","endtime"
+,1,20,"Notebook fair","page",3,0,"",0,0
+,2,20,"Notebook-Messe","page",3,1,"",0,0
+,3,20,"Travel notebook","page",4,0,"",0,0
+,4,20,"Notebook members","page",5,0,"1",0,0
+,5,20,"Notebook preview","page",6,0,"",2000000000,0
+,6,20,"Notebook archive","page",7,0,"",0,946684800
+,7,60,"Notebook repair","page",52,0,"",0,0
+,8,20,"Notebook guide","page",8,-1,"",0,0
+,9,20,"Subnotebook","page",9,0,"",0,0
+,10,20,"Notebook bag","page",10,0,"",0,0
+,11,20,"Notebook stand","page",11,0,"",0,0
+,12,20,"Notebook fair","page",3,0,"",0,0

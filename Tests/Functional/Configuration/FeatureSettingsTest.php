@@ -48,7 +48,16 @@ final class FeatureSettingsTest extends FunctionalTestCase
         self::assertInstanceOf(Category::class, $category);
         $settings = array_values(array_filter($category->settings, static fn (object $setting): bool => $setting instanceof SettingDefinition));
         self::assertSame(
-            [FeatureSettings::RANKING_FACTOR, FeatureSettings::SYNONYMS, FeatureSettings::BOOST_KEYWORDS, FeatureSettings::BOOST_KEYWORDS_WEIGHT],
+            [
+                FeatureSettings::RANKING_FACTOR,
+                FeatureSettings::SYNONYMS,
+                FeatureSettings::BOOST_KEYWORDS,
+                FeatureSettings::BOOST_KEYWORDS_WEIGHT,
+                FeatureSettings::AUTOCOMPLETE,
+                FeatureSettings::AUTOCOMPLETE_STARTING_POINTS,
+                FeatureSettings::AUTOCOMPLETE_MIN_LENGTH,
+                FeatureSettings::AUTOCOMPLETE_MAX_SUGGESTIONS,
+            ],
             array_map(static fn (SettingDefinition $setting): string => $setting->key, $settings)
         );
         foreach (['en', 'de'] as $language) {
@@ -87,6 +96,10 @@ final class FeatureSettingsTest extends FunctionalTestCase
                 FeatureSettings::SYNONYMS => $featureSettings->isSynonymsEnabled(),
                 FeatureSettings::BOOST_KEYWORDS => $featureSettings->isBoostKeywordsEnabled(),
                 FeatureSettings::BOOST_KEYWORDS_WEIGHT => $featureSettings->getBoostKeywordsWeight(),
+                FeatureSettings::AUTOCOMPLETE => $featureSettings->isAutocompleteEnabled(),
+                FeatureSettings::AUTOCOMPLETE_STARTING_POINTS => implode(',', $featureSettings->getAutocompleteStartingPoints()),
+                FeatureSettings::AUTOCOMPLETE_MIN_LENGTH => $featureSettings->getAutocompleteMinLength(),
+                FeatureSettings::AUTOCOMPLETE_MAX_SUGGESTIONS => $featureSettings->getAutocompleteMaxSuggestions(),
             ],
             $defaults
         );
