@@ -13,7 +13,6 @@ use TYPO3\CMS\Core\Console\CommandRegistry;
 use TYPO3\CMS\Core\Context\Context;
 use TYPO3\CMS\Core\Context\DateTimeAspect;
 use TYPO3\CMS\Core\Core\Environment;
-use TYPO3\CMS\Core\Utility\GeneralUtility;
 use TYPO3\TestingFramework\Core\Functional\Framework\Frontend\InternalRequest;
 use TYPO3\TestingFramework\Core\Functional\FunctionalTestCase;
 use Xima\XimaTypo3KesearchExtended\Suggestion\SpellingCorrector;
@@ -37,12 +36,6 @@ final class SpellingTest extends FunctionalTestCase
         parent::setUp();
         $this->importCSVDataSet(__DIR__ . '/../Fixtures/spelling.csv');
         $this->importCSVDataSet(__DIR__ . '/../Fixtures/plugin.csv');
-    }
-
-    protected function tearDown(): void
-    {
-        $this->get(Context::class)->setAspect('date', new DateTimeAspect(new \DateTimeImmutable('@' . GeneralUtility::makeInstance(Context::class)->getPropertyFromAspect('date', 'timestamp'))));
-        parent::tearDown();
     }
 
     #[Test]
@@ -107,8 +100,9 @@ final class SpellingTest extends FunctionalTestCase
 
         self::assertSame('lantern', $this->createCorrector()->correct('lanterm', [20], 0));
 
-        $this->get(Context::class)->setAspect('date', new DateTimeAspect(new \DateTimeImmutable('@2000000060')));
-        self::assertNull($this->createCorrector()->correct('lanterm', [20], 0));
+        $afterLastEndtime = new Context();
+        $afterLastEndtime->setAspect('date', new DateTimeAspect(new \DateTimeImmutable('@2000000060')));
+        self::assertNull($this->createCorrector($afterLastEndtime)->correct('lanterm', [20], 0));
     }
 
     #[Test]
@@ -164,9 +158,9 @@ final class SpellingTest extends FunctionalTestCase
         return $words;
     }
 
-    private function createCorrector(): SpellingCorrector
+    private function createCorrector(?Context $context = null): SpellingCorrector
     {
-        return new SpellingCorrector($this->getConnectionPool(), $this->get(Context::class), new Vocabulary($this->get(ExtensionConfiguration::class)));
+        return new SpellingCorrector($this->getConnectionPool(), $context ?? $this->get(Context::class), new Vocabulary($this->get(ExtensionConfiguration::class)));
     }
 
     /**
