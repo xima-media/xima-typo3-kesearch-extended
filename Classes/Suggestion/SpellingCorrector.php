@@ -66,7 +66,7 @@ final readonly class SpellingCorrector
     {
         $maxDistance = mb_strlen($word) <= self::SHORT_WORD_LENGTH ? 1 : 2;
         $closestWord = null;
-        $closestDistance = $maxDistance;
+        $closestDistance = 0;
         $closestRecords = 0;
         foreach ($this->findCandidates($word, $maxDistance, $pageIds, $languageId) as $candidate => $records) {
             $candidate = (string)$candidate;
@@ -77,7 +77,10 @@ final readonly class SpellingCorrector
                 continue;
             }
             $distance = $this->distance($word, $candidate);
-            if ($distance < $closestDistance || ($distance === $closestDistance && $records > $closestRecords)) {
+            if ($distance > $maxDistance) {
+                continue;
+            }
+            if ($closestWord === null || $distance < $closestDistance || ($distance === $closestDistance && $records > $closestRecords)) {
                 $closestWord = $candidate;
                 $closestDistance = $distance;
                 $closestRecords = $records;

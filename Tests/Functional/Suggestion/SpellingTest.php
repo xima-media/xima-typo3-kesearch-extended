@@ -48,7 +48,7 @@ final class SpellingTest extends FunctionalTestCase
     #[Test]
     public function vocabularyHoldsOnlyWordsAnAnonymousVisitorCanFind(): void
     {
-        self::assertStringContainsString('Stored 38 words from 11 index records', $this->buildVocabulary());
+        self::assertStringContainsString('Stored 42 words from 12 index records', $this->buildVocabulary());
 
         $words = $this->vocabulary();
         self::assertSame(['records' => 2, 'endtime' => 0], $words['20:0:notebook']);
@@ -57,7 +57,8 @@ final class SpellingTest extends FunctionalTestCase
         self::assertSame(['records' => 1, 'endtime' => 0], $words['20:-1:desktop']);
         self::assertSame(['records' => 1, 'endtime' => 0], $words['30:0:quarterly']);
         self::assertSame(['records' => 1, 'endtime' => 0], $words['40:0:gardening']);
-        foreach (['confidential', 'roadmap', 'members', 'upcoming', 'keyboard', 'expired', 'monitor', 'team', 'secret', 'password', 'welcome'] as $hiddenWord) {
+        self::assertSame(['records' => 1, 'endtime' => 0], $words['50:0:calendar']);
+        foreach (['confidential', 'roadmap', 'members', 'upcoming', 'keyboard', 'expired', 'monitor', 'team', 'secret', 'password', 'welcome', 'hidden', 'budget'] as $hiddenWord) {
             self::assertSame([], array_filter(array_keys($words), static fn (string $key): bool => str_ends_with($key, ':' . $hiddenWord)), $hiddenWord);
         }
         self::assertArrayNotHasKey('20:0:bag', $words, 'Words below the minimum length of ke_search are left out');
@@ -70,7 +71,7 @@ final class SpellingTest extends FunctionalTestCase
         $this->buildVocabulary();
         $this->getConnectionPool()->getConnectionForTable('tx_kesearch_index')->update('tx_kesearch_index', ['content' => 'The notebook show'], ['uid' => 1]);
 
-        self::assertStringContainsString('Stored 37 words from 11 index records', $this->buildVocabulary());
+        self::assertStringContainsString('Stored 41 words from 12 index records', $this->buildVocabulary());
         $words = $this->vocabulary();
         self::assertArrayNotHasKey('20:0:every', $words);
         self::assertArrayHasKey('20:0:show', $words);
@@ -84,6 +85,7 @@ final class SpellingTest extends FunctionalTestCase
         $corrector = $this->createCorrector();
 
         self::assertSame('Notebook', $corrector->correct('Notebok', [20], 0));
+        self::assertSame('Notebook', $corrector->correct('Notebuk', [20], 0), 'Two changes in a longer word');
         self::assertSame('NOTEBOOK fair', $corrector->correct('NOTEBOK fiar', [20], 0));
         self::assertSame('notebook bag', $corrector->correct('notebok bag', [20], 0));
         self::assertSame('Notizbuch', $corrector->correct('Notizbch', [20], 1));

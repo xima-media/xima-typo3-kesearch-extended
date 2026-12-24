@@ -8,7 +8,6 @@ use TYPO3\CMS\Core\Context\Context;
 use TYPO3\CMS\Core\Context\UserAspect;
 use TYPO3\CMS\Core\Database\Connection;
 use TYPO3\CMS\Core\Database\ConnectionPool;
-use TYPO3\CMS\Core\Database\Query\Restriction\DeletedRestriction;
 use TYPO3\CMS\Core\Domain\Repository\PageRepository;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
 
@@ -102,15 +101,15 @@ final readonly class VocabularyBuilder
     }
 
     /**
-     * Includes hidden configurations, because the rows they wrote stay in the
-     * index until a full indexing run.
+     * Includes hidden and deleted configurations, because the rows they wrote
+     * stay in the index until a full indexing run.
      *
      * @return list<int>
      */
     private function findFoldersWithProtectedPageContent(): array
     {
         $queryBuilder = $this->connectionPool->getQueryBuilderForTable(self::INDEXER_CONFIGURATION_TABLE);
-        $queryBuilder->getRestrictions()->removeAll()->add(GeneralUtility::makeInstance(DeletedRestriction::class));
+        $queryBuilder->getRestrictions()->removeAll();
         $storageFolders = $queryBuilder
             ->select('storagepid')
             ->from(self::INDEXER_CONFIGURATION_TABLE)

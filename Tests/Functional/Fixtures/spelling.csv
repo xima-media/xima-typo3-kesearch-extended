@@ -5,11 +5,12 @@
 ,20,1,"Storage","/storage",0,254,,,
 ,30,1,"Team storage","/team-storage",0,254,,,
 ,40,1,"Other storage","/other-storage",0,254,,,
+,50,1,"Old team storage","/old-team-storage",0,254,,,
 "tx_kesearch_indexerconfig",,,,,,,,,
 ,"uid","pid","title","type","storagepid","index_content_with_restrictions","deleted",,
 ,1,20,"Pages","page","20","no",0,,
 ,2,20,"Team pages","page","30","yes",0,,
-,3,20,"Old pages","page","20","yes",1,,
+,3,20,"Old team pages","page","50","yes",1,,
 "tx_kesearch_index",,,,,,,,,,
 ,"uid","pid","title","content","type","language","fe_group","starttime","endtime","tags"
 ,1,20,"Notebook fair","The notebook fair shows every notebook","page",0,"",0,0,""
@@ -27,3 +28,5 @@
 ,13,20,"Delivery","Parcels arrive soon","page",0,"",0,0,""
 ,14,20,"Imprint","Example company","page",0,"",0,0,""
 ,15,20,"Contact","Call our office","page",0,"",0,0,""
+,16,50,"Old team","Hidden budget","page",0,"",0,0,""
+,17,50,"Event calendar","Opening hours","news",0,"",0,0,""
