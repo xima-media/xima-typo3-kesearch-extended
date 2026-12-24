@@ -12,6 +12,7 @@ All notable changes to this project are documented in this file. The format foll
 - Site setting `kesearchExtended.synonyms.enabled` to switch synonyms off per site
 - Keywords of pages and news lift results and find them without the term in their text, each translation with its own keywords
 - Site settings `kesearchExtended.boostKeywords.enabled` (off by default) and `kesearchExtended.boostKeywords.weight`
+- Keywords also work on index tables from before the installation, whose ke_search columns have another collation than the table default; until the database schema is updated, the search works like plain ke_search and logs a warning
 
 ## [0.1.0] - 2026-12-24
 

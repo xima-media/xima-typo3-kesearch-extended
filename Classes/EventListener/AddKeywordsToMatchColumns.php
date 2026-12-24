@@ -8,6 +8,7 @@ use Psr\Log\LoggerInterface;
 use Tpwd\KeSearch\Event\MatchColumnsEvent;
 use Tpwd\KeSearch\Lib\Db;
 use Xima\XimaTypo3KesearchExtended\Configuration\FeatureSettings;
+use Xima\XimaTypo3KesearchExtended\Ranking\KeywordsSchema;
 use Xima\XimaTypo3KesearchExtended\Ranking\RankingField;
 
 /**
@@ -15,14 +16,17 @@ use Xima\XimaTypo3KesearchExtended\Ranking\RankingField;
  *
  * MySQL needs a FULLTEXT index on exactly the matched columns. This extension
  * only ships one for the default columns of ke_search plus the keywords, so
- * columns changed by someone else stay as they are.
+ * columns changed by someone else stay as they are. Without that index the
+ * whole search would fail, so the columns also stay as they are until the
+ * database schema has been updated.
  */
 final class AddKeywordsToMatchColumns
 {
-    private bool $hasLoggedUnknownColumns = false;
+    private bool $hasLoggedWarning = false;
 
     public function __construct(
         private readonly FeatureSettings $featureSettings,
+        private readonly KeywordsSchema $keywordsSchema,
         private readonly LoggerInterface $logger,
     ) {
     }
@@ -34,7 +38,19 @@ final class AddKeywordsToMatchColumns
         }
 
         if ($event->getMatchColumns() !== Db::DEFAULT_MATCH_COLUMS) {
-            $this->logUnknownColumns($event->getMatchColumns());
+            $this->logWarningOnce(
+                'The ke_search match columns "{columns}" are unknown, keywords only boost results but do not find them.',
+                ['columns' => $event->getMatchColumns()]
+            );
+
+            return;
+        }
+
+        if (!$this->keywordsSchema->hasCombinedIndex()) {
+            $this->logWarningOnce(
+                'The FULLTEXT index "{index}" is missing, keywords only boost results but do not find them. Update the database schema.',
+                ['index' => KeywordsSchema::COMBINED_INDEX]
+            );
 
             return;
         }
@@ -42,15 +58,15 @@ final class AddKeywordsToMatchColumns
         $event->setMatchColumns(Db::DEFAULT_MATCH_COLUMS . ',' . RankingField::KEYWORDS);
     }
 
-    private function logUnknownColumns(string $matchColumns): void
+    /**
+     * @param array<string, string> $context
+     */
+    private function logWarningOnce(string $message, array $context): void
     {
-        if ($this->hasLoggedUnknownColumns) {
+        if ($this->hasLoggedWarning) {
             return;
         }
-        $this->hasLoggedUnknownColumns = true;
-        $this->logger->warning(
-            'The ke_search match columns "{columns}" are unknown, keywords only boost results but do not find them.',
-            ['columns' => $matchColumns]
-        );
+        $this->hasLoggedWarning = true;
+        $this->logger->warning($message, $context);
     }
 }

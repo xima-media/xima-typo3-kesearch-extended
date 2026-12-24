@@ -12,6 +12,7 @@ use TYPO3\CMS\Core\Site\Entity\Site;
 use TYPO3\TestingFramework\Core\Unit\UnitTestCase;
 use Xima\XimaTypo3KesearchExtended\Configuration\FeatureSettings;
 use Xima\XimaTypo3KesearchExtended\EventListener\AddKeywordsToMatchColumns;
+use Xima\XimaTypo3KesearchExtended\Ranking\KeywordsSchema;
 
 final class AddKeywordsToMatchColumnsTest extends UnitTestCase
 {
@@ -27,7 +28,7 @@ final class AddKeywordsToMatchColumnsTest extends UnitTestCase
         $this->enableBoostKeywords(true);
         $event = new MatchColumnsEvent('title,content,hidden_content');
 
-        (new AddKeywordsToMatchColumns(new FeatureSettings(), self::createStub(LoggerInterface::class)))($event);
+        $this->createListener(self::createStub(LoggerInterface::class))($event);
 
         self::assertSame('title,content,hidden_content,tx_ximatypo3kesearchextended_keywords', $event->getMatchColumns());
     }
@@ -38,7 +39,7 @@ final class AddKeywordsToMatchColumnsTest extends UnitTestCase
         $this->enableBoostKeywords(false);
         $event = new MatchColumnsEvent('title,content,hidden_content');
 
-        (new AddKeywordsToMatchColumns(new FeatureSettings(), self::createStub(LoggerInterface::class)))($event);
+        $this->createListener(self::createStub(LoggerInterface::class))($event);
 
         self::assertSame('title,content,hidden_content', $event->getMatchColumns());
     }
@@ -49,13 +50,36 @@ final class AddKeywordsToMatchColumnsTest extends UnitTestCase
         $this->enableBoostKeywords(true);
         $logger = $this->createMock(LoggerInterface::class);
         $logger->expects(self::once())->method('warning');
-        $listener = new AddKeywordsToMatchColumns(new FeatureSettings(), $logger);
+        $listener = $this->createListener($logger);
         $event = new MatchColumnsEvent('title,content');
 
         $listener($event);
         $listener($event);
 
         self::assertSame('title,content', $event->getMatchColumns());
+    }
+
+    #[Test]
+    public function keepsTheColumnsWithoutTheCombinedIndexAndWarnsOnce(): void
+    {
+        $this->enableBoostKeywords(true);
+        $logger = $this->createMock(LoggerInterface::class);
+        $logger->expects(self::once())->method('warning')->with(self::stringContains('is missing'));
+        $listener = $this->createListener($logger, false);
+        $event = new MatchColumnsEvent('title,content,hidden_content');
+
+        $listener($event);
+        $listener($event);
+
+        self::assertSame('title,content,hidden_content', $event->getMatchColumns());
+    }
+
+    private function createListener(LoggerInterface $logger, bool $hasCombinedIndex = true): AddKeywordsToMatchColumns
+    {
+        $keywordsSchema = self::createStub(KeywordsSchema::class);
+        $keywordsSchema->method('hasCombinedIndex')->willReturn($hasCombinedIndex);
+
+        return new AddKeywordsToMatchColumns(new FeatureSettings(), $keywordsSchema, $logger);
     }
 
     private function enableBoostKeywords(bool $enabled): void

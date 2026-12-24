@@ -51,3 +51,15 @@ Keywords are only found together with the default search columns of ke_search
 (title, content and hidden content). If another extension changes these columns,
 keywords still lift results, but do not find them on their own, and a warning is
 logged.
+
+Index tables from before the installation
+=========================================
+
+The keywords column gets the collation of the ke_search columns, also when it is
+added to an existing index table, so the full-text index over all of them can be
+created. Run ``vendor/bin/typo3 extension:setup`` after installing or updating
+the extension, see :ref:`installation`.
+
+Until the full-text index over title, content, hidden content and keywords
+exists, keywords only lift results, the search itself works like ke_search
+without keywords, and a warning is logged.

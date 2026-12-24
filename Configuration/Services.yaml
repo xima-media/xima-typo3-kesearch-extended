@@ -31,3 +31,8 @@ services:
     tags:
       - name: event.listener
         identifier: 'ximaTypo3KesearchExtendedAddKeywordsToMatchColumns'
+
+  Xima\XimaTypo3KesearchExtended\EventListener\AlignKeywordsCollation:
+    tags:
+      - name: event.listener
+        identifier: 'ximaTypo3KesearchExtendedAlignKeywordsCollation'
