@@ -129,8 +129,8 @@ class Autocomplete {
       case 'Escape':
         if (expanded) {
           event.preventDefault();
-          this.close();
         }
+        this.close();
         break;
       case 'Tab':
         this.close();
