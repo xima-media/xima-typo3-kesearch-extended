@@ -14,3 +14,7 @@ create table tx_kesearch_index (
 	FULLTEXT INDEX tx_ximatypo3kesearchextended_keywords (tx_ximatypo3kesearchextended_keywords),
 	FULLTEXT INDEX tx_ximatypo3kesearchextended_contentkeywords (title,content,hidden_content,tx_ximatypo3kesearchextended_keywords)
 );
+
+create table tx_kesearch_stat_search (
+	KEY tx_ximatypo3kesearchextended_phrase (pid,language,searchphrase(100))
+);

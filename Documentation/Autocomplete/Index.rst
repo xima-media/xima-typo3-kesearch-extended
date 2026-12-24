@@ -104,7 +104,9 @@ to pass every check below:
     :confval:`minDays <setting-autocomplete-phrases-min-days>`,
     and never on just one. ke_search records a search for every
     result page, so the number of searches alone would let a single visitor
-    reach the minimum by browsing the results.
+    reach the minimum by browsing the results. The first and the last search
+    also have to lie at least one day less than that apart, so a visit around
+    midnight does not count twice.
 *   It was searched in the language of the request with a search plugin whose
     first starting point is one of the autocomplete starting points. ke_search
     stores that page with each search.
@@ -118,7 +120,8 @@ to pass every check below:
 
 Phrases searched on more days come first. The search plugin collects the
 phrases only with :guilabel:`Count search phrases in statistic tables?`
-switched on.
+switched on. The extension adds an index to the statistics table, so update the
+database schema after installing it.
 
 ..  code-block:: yaml
     :caption: config/sites/my-site/settings.yaml

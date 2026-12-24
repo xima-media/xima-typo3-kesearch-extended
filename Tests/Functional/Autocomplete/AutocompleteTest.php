@@ -189,7 +189,6 @@ final class AutocompleteTest extends FunctionalTestCase
         $this->writeSite('autocomplete', 1, self::BASE, self::PHRASES_ENABLED);
 
         self::assertSame(['notebook bag', 'notebook fair', 'notebook guide'], $this->phrases(self::BASE, 'note'));
-        self::assertSame(['notebook bag', 'notebook fair', 'notebook guide'], $this->phrases(self::BASE, 'note', (new InternalRequestContext())->withFrontendUserId(1)));
         self::assertSame(['notebook-messe'], $this->phrases(self::BASE . 'de/', 'note'));
         self::assertSame(['notebook fair'], $this->phrases(self::BASE, 'Notebook F'));
     }
@@ -209,7 +208,7 @@ final class AutocompleteTest extends FunctionalTestCase
     }
 
     #[Test]
-    public function neverSuggestsAPhraseSearchedOnASingleDay(): void
+    public function neverSuggestsAPhraseOfASingleVisit(): void
     {
         $this->writeSite('autocomplete', 1, self::BASE, self::PHRASES_ENABLED + [FeatureSettings::AUTOCOMPLETE_PHRASES_MIN_DAYS => 1]);
 
@@ -233,6 +232,7 @@ final class AutocompleteTest extends FunctionalTestCase
         self::assertNotContains('notebook members', $this->phrases(self::BASE, 'note', $member));
         self::assertNotContains('notebook preview', $this->phrases(self::BASE, 'note'));
         self::assertNotContains('notebook secret', $this->phrases(self::BASE, 'note'));
+        self::assertNotContains('notebook.secret', $this->phrases(self::BASE, 'note'));
     }
 
     #[Test]

@@ -20,7 +20,8 @@ use TYPO3\CMS\Core\Utility\GeneralUtility;
  * which user group searched. A phrase is therefore only suggested if it was
  * searched on several days and an anonymous visitor finds at least one result
  * for it. ke_search logs every result page as a search, so counting rows would
- * let a single visitor reach the minimum by paging.
+ * let a single visitor reach the minimum by paging. The searches also have to
+ * span the days in time, or one visit around midnight would count twice.
  */
 final readonly class SearchPhraseFinder
 {
@@ -33,7 +34,6 @@ final readonly class SearchPhraseFinder
 
     public function __construct(
         private ConnectionPool $connectionPool,
-        private Context $context,
         private ExtensionConfiguration $extensionConfiguration,
     ) {
     }
@@ -71,10 +71,11 @@ final readonly class SearchPhraseFinder
     {
         $queryBuilder = $this->connectionPool->getQueryBuilderForTable(self::STATISTICS_TABLE);
         $queryBuilder->getRestrictions()->removeAll();
+        $tstamp = $queryBuilder->quoteIdentifier('tstamp');
 
         $phrases = $queryBuilder
             ->select('searchphrase')
-            ->addSelectLiteral('COUNT(DISTINCT FLOOR(' . $queryBuilder->quoteIdentifier('tstamp') . ' / ' . self::SECONDS_PER_DAY . ')) AS days')
+            ->addSelectLiteral('COUNT(DISTINCT FLOOR(' . $tstamp . ' / ' . self::SECONDS_PER_DAY . ')) AS days')
             ->from(self::STATISTICS_TABLE)
             ->where(
                 $queryBuilder->expr()->in('pid', $queryBuilder->createNamedParameter($startingPoints, Connection::PARAM_INT_ARRAY)),
@@ -82,14 +83,17 @@ final readonly class SearchPhraseFinder
                 $queryBuilder->expr()->like('searchphrase', $queryBuilder->createNamedParameter($queryBuilder->escapeLikeWildcards($term) . '%')),
             )
             ->groupBy('searchphrase')
-            ->having($queryBuilder->expr()->gte('days', $queryBuilder->createNamedParameter($minDays, Connection::PARAM_INT)))
+            ->having(
+                $queryBuilder->expr()->gte('days', $queryBuilder->createNamedParameter($minDays, Connection::PARAM_INT)),
+                'MAX(' . $tstamp . ') - MIN(' . $tstamp . ') >= ' . $queryBuilder->createNamedParameter(($minDays - 1) * self::SECONDS_PER_DAY, Connection::PARAM_INT),
+            )
             ->orderBy('days', 'DESC')
             ->addOrderBy('searchphrase')
             ->setMaxResults($limit * 4)
             ->executeQuery()
             ->fetchFirstColumn();
 
-        return array_values(array_filter(array_map(static fn (mixed $phrase): string => trim((string)$phrase), $phrases), static fn (string $phrase): bool => $phrase !== ''));
+        return array_map(strval(...), $phrases);
     }
 
     /**
@@ -116,7 +120,7 @@ final readonly class SearchPhraseFinder
     private function hasPublicResult(string $phrase, array $startingPoints, int $languageId, PageRepository $pageRepository): bool
     {
         $minWordLength = $this->getMinWordLength();
-        $words = preg_split('/[\s+\-<>()~*"@]+/u', $phrase, -1, PREG_SPLIT_NO_EMPTY) ?: [];
+        $words = preg_split('/[^\p{L}\p{N}_]+/u', $phrase, -1, PREG_SPLIT_NO_EMPTY) ?: [];
         $words = array_filter($words, static fn (string $word): bool => mb_strlen($word) >= $minWordLength);
         if ($words === []) {
             return false;
@@ -150,7 +154,7 @@ final readonly class SearchPhraseFinder
 
     private function createAnonymousPageRepository(): PageRepository
     {
-        $context = clone $this->context;
+        $context = new Context();
         $context->setAspect('frontend.user', new UserAspect(null, self::ANONYMOUS_GROUPS));
 
         return GeneralUtility::makeInstance(PageRepository::class, $context);
