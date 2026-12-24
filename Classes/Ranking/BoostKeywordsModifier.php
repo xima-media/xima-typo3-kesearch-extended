@@ -16,12 +16,13 @@ final readonly class BoostKeywordsModifier implements ScoreModifierInterface
 {
     public function __construct(
         private FeatureSettings $featureSettings,
+        private KeywordsSchema $keywordsSchema,
     ) {
     }
 
     public function modifyScore(string $scoreExpression, string $searchwordQuoted): string
     {
-        if (!$this->featureSettings->isBoostKeywordsEnabled()) {
+        if (!$this->featureSettings->isBoostKeywordsEnabled() || !$this->keywordsSchema->hasKeywordsIndex()) {
             return $scoreExpression;
         }
 
