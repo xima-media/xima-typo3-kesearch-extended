@@ -105,6 +105,32 @@ site configuration module, category :guilabel:`ke_search extended`.
     Label :guilabel:`Autocomplete suggestions`. Maximum number of suggestions.
     Values above 50 count as 50.
 
+..  confval:: kesearchExtended.autocomplete.phrases.enabled
+    :name: setting-autocomplete-phrases-enabled
+    :type: bool
+    :default: false
+
+    Label :guilabel:`Suggest search phrases`. Adds
+    :ref:`frequent search phrases <autocomplete-phrases>` to the suggestions.
+
+..  confval:: kesearchExtended.autocomplete.phrases.minDays
+    :name: setting-autocomplete-phrases-min-days
+    :type: int
+    :default: 3
+
+    Label :guilabel:`Search phrases: minimum days`. Number of different days on
+    which a phrase has to be searched before it is suggested. Values below 2
+    count as 2.
+
+..  confval:: kesearchExtended.autocomplete.phrases.blocklist
+    :name: setting-autocomplete-phrases-blocklist
+    :type: stringlist
+    :default: []
+
+    Label :guilabel:`Search phrases: blocklist`. Words or word groups that are
+    never suggested. A phrase that contains one of them as whole words is left
+    out, regardless of upper and lower case.
+
 The settings editor writes the changed values to the ``settings.yaml`` of the
 site, which can also be edited directly:
 

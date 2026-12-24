@@ -57,6 +57,9 @@ final class FeatureSettingsTest extends FunctionalTestCase
                 FeatureSettings::AUTOCOMPLETE_STARTING_POINTS,
                 FeatureSettings::AUTOCOMPLETE_MIN_LENGTH,
                 FeatureSettings::AUTOCOMPLETE_MAX_SUGGESTIONS,
+                FeatureSettings::AUTOCOMPLETE_PHRASES,
+                FeatureSettings::AUTOCOMPLETE_PHRASES_MIN_DAYS,
+                FeatureSettings::AUTOCOMPLETE_PHRASES_BLOCKLIST,
             ],
             array_map(static fn (SettingDefinition $setting): string => $setting->key, $settings)
         );
@@ -100,6 +103,9 @@ final class FeatureSettingsTest extends FunctionalTestCase
                 FeatureSettings::AUTOCOMPLETE_STARTING_POINTS => implode(',', $featureSettings->getAutocompleteStartingPoints()),
                 FeatureSettings::AUTOCOMPLETE_MIN_LENGTH => $featureSettings->getAutocompleteMinLength(),
                 FeatureSettings::AUTOCOMPLETE_MAX_SUGGESTIONS => $featureSettings->getAutocompleteMaxSuggestions(),
+                FeatureSettings::AUTOCOMPLETE_PHRASES => $featureSettings->isAutocompletePhrasesEnabled(),
+                FeatureSettings::AUTOCOMPLETE_PHRASES_MIN_DAYS => $featureSettings->getAutocompletePhrasesMinDays(),
+                FeatureSettings::AUTOCOMPLETE_PHRASES_BLOCKLIST => $featureSettings->getAutocompletePhrasesBlocklist(),
             ],
             $defaults
         );

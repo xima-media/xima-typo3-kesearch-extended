@@ -27,6 +27,7 @@ final readonly class AutocompleteMiddleware implements MiddlewareInterface
     public function __construct(
         private FeatureSettings $featureSettings,
         private RecordSuggestionFinder $recordSuggestionFinder,
+        private SearchPhraseFinder $searchPhraseFinder,
     ) {
     }
 
@@ -40,14 +41,25 @@ final readonly class AutocompleteMiddleware implements MiddlewareInterface
         }
 
         $records = [];
+        $phrases = [];
         $term = trim((string)preg_replace('/\s+/u', ' ', $term));
         $startingPoints = $this->featureSettings->getAutocompleteStartingPoints($site);
         $termLength = mb_strlen($term);
         if ($startingPoints !== [] && $termLength >= max(1, $this->featureSettings->getAutocompleteMinLength($site)) && $termLength <= self::MAX_TERM_LENGTH) {
             $limit = min(max(1, $this->featureSettings->getAutocompleteMaxSuggestions($site)), self::MAX_SUGGESTIONS);
             $records = $this->recordSuggestionFinder->find($term, $startingPoints, $language->getLanguageId(), $limit, $request);
+            if ($this->featureSettings->isAutocompletePhrasesEnabled($site)) {
+                $phrases = $this->searchPhraseFinder->find(
+                    $term,
+                    $startingPoints,
+                    $language->getLanguageId(),
+                    $limit,
+                    $this->featureSettings->getAutocompletePhrasesMinDays($site),
+                    $this->featureSettings->getAutocompletePhrasesBlocklist($site),
+                );
+            }
         }
 
-        return new JsonResponse(['records' => $records], 200, ['Cache-Control' => 'no-store']);
+        return new JsonResponse(['records' => $records, 'phrases' => $phrases], 200, ['Cache-Control' => 'no-store']);
     }
 }

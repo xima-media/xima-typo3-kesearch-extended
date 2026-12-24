@@ -41,3 +41,18 @@ settings:
     type: int
     default: 8
     category: kesearchExtended
+
+  kesearchExtended.autocomplete.phrases.enabled:
+    type: bool
+    default: false
+    category: kesearchExtended
+
+  kesearchExtended.autocomplete.phrases.minDays:
+    type: int
+    default: 3
+    category: kesearchExtended
+
+  kesearchExtended.autocomplete.phrases.blocklist:
+    type: stringlist
+    default: []
+    category: kesearchExtended
