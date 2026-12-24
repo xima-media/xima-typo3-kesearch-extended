@@ -105,8 +105,8 @@ to pass every check below:
     and never on just one. ke_search records a search for every
     result page, so the number of searches alone would let a single visitor
     reach the minimum by browsing the results. The first and the last search
-    also have to lie at least one day less than that apart, so a visit around
-    midnight does not count twice.
+    also have to lie at least 24 hours apart, so a visit around midnight does
+    not count twice.
 *   It was searched in the language of the request with a search plugin whose
     first starting point is one of the autocomplete starting points. ke_search
     stores that page with each search.

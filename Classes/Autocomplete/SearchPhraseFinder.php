@@ -20,8 +20,9 @@ use TYPO3\CMS\Core\Utility\GeneralUtility;
  * which user group searched. A phrase is therefore only suggested if it was
  * searched on several days and an anonymous visitor finds at least one result
  * for it. ke_search logs every result page as a search, so counting rows would
- * let a single visitor reach the minimum by paging. The searches also have to
- * span the days in time, or one visit around midnight would count twice.
+ * let a single visitor reach the minimum by paging. The first and the last
+ * search also have to be a day apart, or one visit around midnight would count
+ * twice.
  */
 final readonly class SearchPhraseFinder
 {
@@ -85,7 +86,7 @@ final readonly class SearchPhraseFinder
             ->groupBy('searchphrase')
             ->having(
                 $queryBuilder->expr()->gte('days', $queryBuilder->createNamedParameter($minDays, Connection::PARAM_INT)),
-                'MAX(' . $tstamp . ') - MIN(' . $tstamp . ') >= ' . $queryBuilder->createNamedParameter(($minDays - 1) * self::SECONDS_PER_DAY, Connection::PARAM_INT),
+                'MAX(' . $tstamp . ') - MIN(' . $tstamp . ') >= ' . self::SECONDS_PER_DAY,
             )
             ->orderBy('days', 'DESC')
             ->addOrderBy('searchphrase')
