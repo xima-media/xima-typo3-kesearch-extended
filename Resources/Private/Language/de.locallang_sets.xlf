@@ -43,6 +43,38 @@
                 <source>Multiplies the relevance of the search word in the keywords before it is added to the score.</source>
                 <target>Multipliziert die Relevanz des Suchworts in den Stichwörtern, bevor sie zur Bewertung addiert wird.</target>
             </trans-unit>
+            <trans-unit id="settings.kesearchExtended.autocomplete.enabled">
+                <source>Autocomplete</source>
+                <target>Autovervollständigung</target>
+            </trans-unit>
+            <trans-unit id="settings.description.kesearchExtended.autocomplete.enabled">
+                <source>Suggests titles of indexed content with their link while visitors type.</source>
+                <target>Schlägt während der Eingabe Titel indexierter Inhalte mit ihrem Link vor.</target>
+            </trans-unit>
+            <trans-unit id="settings.kesearchExtended.autocomplete.startingPoints">
+                <source>Autocomplete starting points</source>
+                <target>Startpunkte der Autovervollständigung</target>
+            </trans-unit>
+            <trans-unit id="settings.description.kesearchExtended.autocomplete.startingPoints">
+                <source>Comma-separated IDs of the pages that hold the search index of this site. Without starting points nothing is suggested.</source>
+                <target>Kommagetrennte IDs der Seiten, die den Suchindex dieser Website enthalten. Ohne Startpunkte wird nichts vorgeschlagen.</target>
+            </trans-unit>
+            <trans-unit id="settings.kesearchExtended.autocomplete.minLength">
+                <source>Autocomplete minimum length</source>
+                <target>Mindestlänge der Autovervollständigung</target>
+            </trans-unit>
+            <trans-unit id="settings.description.kesearchExtended.autocomplete.minLength">
+                <source>Number of characters a visitor has to type before suggestions appear.</source>
+                <target>Anzahl der Zeichen, die Besucher eingeben müssen, bevor Vorschläge erscheinen.</target>
+            </trans-unit>
+            <trans-unit id="settings.kesearchExtended.autocomplete.maxSuggestions">
+                <source>Autocomplete suggestions</source>
+                <target>Vorschläge der Autovervollständigung</target>
+            </trans-unit>
+            <trans-unit id="settings.description.kesearchExtended.autocomplete.maxSuggestions">
+                <source>Maximum number of suggestions, at most 50.</source>
+                <target>Höchstzahl der Vorschläge, maximal 50.</target>
+            </trans-unit>
         </body>
     </file>
 </xliff>

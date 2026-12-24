@@ -71,6 +71,40 @@ site configuration module, category :guilabel:`ke_search extended`.
     word in the keywords before it is added to the score. With 0, keywords still
     find results and count like a word of their text.
 
+..  confval:: kesearchExtended.autocomplete.enabled
+    :name: setting-autocomplete-enabled
+    :type: bool
+    :default: false
+
+    Label :guilabel:`Autocomplete`. Answers requests for
+    :ref:`autocomplete <autocomplete>` suggestions. While this is off, the
+    parameter is ignored and the page is rendered.
+
+..  confval:: kesearchExtended.autocomplete.startingPoints
+    :name: setting-autocomplete-starting-points
+    :type: string
+    :default: ''
+
+    Label :guilabel:`Autocomplete starting points`. Comma-separated IDs of the
+    pages that hold the search index of the site. Without starting points
+    nothing is suggested.
+
+..  confval:: kesearchExtended.autocomplete.minLength
+    :name: setting-autocomplete-min-length
+    :type: int
+    :default: 3
+
+    Label :guilabel:`Autocomplete minimum length`. Number of characters needed
+    before suggestions are returned.
+
+..  confval:: kesearchExtended.autocomplete.maxSuggestions
+    :name: setting-autocomplete-max-suggestions
+    :type: int
+    :default: 8
+
+    Label :guilabel:`Autocomplete suggestions`. Maximum number of suggestions.
+    Values above 50 count as 50.
+
 The settings editor writes the changed values to the ``settings.yaml`` of the
 site, which can also be edited directly:
 

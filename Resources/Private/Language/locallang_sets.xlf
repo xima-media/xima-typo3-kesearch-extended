@@ -33,6 +33,30 @@
             <trans-unit id="settings.description.kesearchExtended.boostKeywords.weight">
                 <source>Multiplies the relevance of the search word in the keywords before it is added to the score.</source>
             </trans-unit>
+            <trans-unit id="settings.kesearchExtended.autocomplete.enabled">
+                <source>Autocomplete</source>
+            </trans-unit>
+            <trans-unit id="settings.description.kesearchExtended.autocomplete.enabled">
+                <source>Suggests titles of indexed content with their link while visitors type.</source>
+            </trans-unit>
+            <trans-unit id="settings.kesearchExtended.autocomplete.startingPoints">
+                <source>Autocomplete starting points</source>
+            </trans-unit>
+            <trans-unit id="settings.description.kesearchExtended.autocomplete.startingPoints">
+                <source>Comma-separated IDs of the pages that hold the search index of this site. Without starting points nothing is suggested.</source>
+            </trans-unit>
+            <trans-unit id="settings.kesearchExtended.autocomplete.minLength">
+                <source>Autocomplete minimum length</source>
+            </trans-unit>
+            <trans-unit id="settings.description.kesearchExtended.autocomplete.minLength">
+                <source>Number of characters a visitor has to type before suggestions appear.</source>
+            </trans-unit>
+            <trans-unit id="settings.kesearchExtended.autocomplete.maxSuggestions">
+                <source>Autocomplete suggestions</source>
+            </trans-unit>
+            <trans-unit id="settings.description.kesearchExtended.autocomplete.maxSuggestions">
+                <source>Maximum number of suggestions, at most 50.</source>
+            </trans-unit>
         </body>
     </file>
 </xliff>

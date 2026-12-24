@@ -21,3 +21,23 @@ settings:
     type: number
     default: 2.0
     category: kesearchExtended
+
+  kesearchExtended.autocomplete.enabled:
+    type: bool
+    default: false
+    category: kesearchExtended
+
+  kesearchExtended.autocomplete.startingPoints:
+    type: string
+    default: ''
+    category: kesearchExtended
+
+  kesearchExtended.autocomplete.minLength:
+    type: int
+    default: 3
+    category: kesearchExtended
+
+  kesearchExtended.autocomplete.maxSuggestions:
+    type: int
+    default: 8
+    category: kesearchExtended

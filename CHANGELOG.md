@@ -6,6 +6,11 @@ All notable changes to this project are documented in this file. The format foll
 
 ## [Unreleased]
 
+### Added
+
+- Autocomplete endpoint that suggests titles of indexed content with their link, limited to the starting points, language, user groups and start and end time like the search
+- Site settings `kesearchExtended.autocomplete.enabled` (off by default), `.startingPoints`, `.minLength` and `.maxSuggestions`
+
 ## [0.2.0] - 2026-12-24
 
 ### Added

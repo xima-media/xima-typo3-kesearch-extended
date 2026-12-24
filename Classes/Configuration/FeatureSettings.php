@@ -6,6 +6,7 @@ namespace Xima\XimaTypo3KesearchExtended\Configuration;
 
 use Psr\Http\Message\ServerRequestInterface;
 use TYPO3\CMS\Core\Site\Entity\Site;
+use TYPO3\CMS\Core\Utility\GeneralUtility;
 
 /**
  * Feature switches of the site set, read from the site of the current request.
@@ -19,12 +20,20 @@ final class FeatureSettings
     public const SYNONYMS = 'kesearchExtended.synonyms.enabled';
     public const BOOST_KEYWORDS = 'kesearchExtended.boostKeywords.enabled';
     public const BOOST_KEYWORDS_WEIGHT = 'kesearchExtended.boostKeywords.weight';
+    public const AUTOCOMPLETE = 'kesearchExtended.autocomplete.enabled';
+    public const AUTOCOMPLETE_STARTING_POINTS = 'kesearchExtended.autocomplete.startingPoints';
+    public const AUTOCOMPLETE_MIN_LENGTH = 'kesearchExtended.autocomplete.minLength';
+    public const AUTOCOMPLETE_MAX_SUGGESTIONS = 'kesearchExtended.autocomplete.maxSuggestions';
 
     private const DEFAULTS = [
         self::RANKING_FACTOR => true,
         self::SYNONYMS => true,
         self::BOOST_KEYWORDS => false,
         self::BOOST_KEYWORDS_WEIGHT => 2.0,
+        self::AUTOCOMPLETE => false,
+        self::AUTOCOMPLETE_STARTING_POINTS => '',
+        self::AUTOCOMPLETE_MIN_LENGTH => 3,
+        self::AUTOCOMPLETE_MAX_SUGGESTIONS => 8,
     ];
 
     public function isRankingFactorEnabled(): bool
@@ -47,12 +56,37 @@ final class FeatureSettings
         return (float)$this->get(self::BOOST_KEYWORDS_WEIGHT);
     }
 
+    public function isAutocompleteEnabled(?Site $site = null): bool
+    {
+        return (bool)$this->get(self::AUTOCOMPLETE, $site);
+    }
+
+    /**
+     * @return list<int>
+     */
+    public function getAutocompleteStartingPoints(?Site $site = null): array
+    {
+        $pageIds = GeneralUtility::intExplode(',', (string)$this->get(self::AUTOCOMPLETE_STARTING_POINTS, $site), true);
+
+        return array_values(array_filter($pageIds, static fn (int $pageId): bool => $pageId > 0));
+    }
+
+    public function getAutocompleteMinLength(?Site $site = null): int
+    {
+        return (int)$this->get(self::AUTOCOMPLETE_MIN_LENGTH, $site);
+    }
+
+    public function getAutocompleteMaxSuggestions(?Site $site = null): int
+    {
+        return (int)$this->get(self::AUTOCOMPLETE_MAX_SUGGESTIONS, $site);
+    }
+
     /**
      * @param key-of<self::DEFAULTS> $key
      */
-    private function get(string $key): mixed
+    private function get(string $key, ?Site $site = null): mixed
     {
-        return $this->getCurrentSite()?->getSettings()->get($key) ?? self::DEFAULTS[$key];
+        return ($site ?? $this->getCurrentSite())?->getSettings()->get($key) ?? self::DEFAULTS[$key];
     }
 
     private function getCurrentSite(): ?Site
