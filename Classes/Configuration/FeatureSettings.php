@@ -17,28 +17,42 @@ final class FeatureSettings
 {
     public const RANKING_FACTOR = 'kesearchExtended.rankingFactor.enabled';
     public const SYNONYMS = 'kesearchExtended.synonyms.enabled';
+    public const BOOST_KEYWORDS = 'kesearchExtended.boostKeywords.enabled';
+    public const BOOST_KEYWORDS_WEIGHT = 'kesearchExtended.boostKeywords.weight';
 
     private const DEFAULTS = [
         self::RANKING_FACTOR => true,
         self::SYNONYMS => true,
+        self::BOOST_KEYWORDS => false,
+        self::BOOST_KEYWORDS_WEIGHT => 2.0,
     ];
 
     public function isRankingFactorEnabled(): bool
     {
-        return $this->isEnabled(self::RANKING_FACTOR);
+        return (bool)$this->get(self::RANKING_FACTOR);
     }
 
     public function isSynonymsEnabled(): bool
     {
-        return $this->isEnabled(self::SYNONYMS);
+        return (bool)$this->get(self::SYNONYMS);
+    }
+
+    public function isBoostKeywordsEnabled(): bool
+    {
+        return (bool)$this->get(self::BOOST_KEYWORDS);
+    }
+
+    public function getBoostKeywordsWeight(): float
+    {
+        return (float)$this->get(self::BOOST_KEYWORDS_WEIGHT);
     }
 
     /**
      * @param key-of<self::DEFAULTS> $key
      */
-    private function isEnabled(string $key): bool
+    private function get(string $key): mixed
     {
-        return (bool)($this->getCurrentSite()?->getSettings()->get($key) ?? self::DEFAULTS[$key]);
+        return $this->getCurrentSite()?->getSettings()->get($key) ?? self::DEFAULTS[$key];
     }
 
     private function getCurrentSite(): ?Site

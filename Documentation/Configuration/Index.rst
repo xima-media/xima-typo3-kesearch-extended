@@ -53,6 +53,24 @@ site configuration module, category :guilabel:`ke_search extended`.
     Label :guilabel:`Synonyms`. Searches also find the other terms of a
     :ref:`synonym group <synonyms>`. Without synonym groups nothing changes.
 
+..  confval:: kesearchExtended.boostKeywords.enabled
+    :name: setting-boost-keywords-enabled
+    :type: bool
+    :default: false
+
+    Label :guilabel:`Keywords`. Searches find pages and news by their
+    :ref:`keywords <keywords>`, which lift them in the results. The keywords are
+    still stored in the index while this is off.
+
+..  confval:: kesearchExtended.boostKeywords.weight
+    :name: setting-boost-keywords-weight
+    :type: number
+    :default: 2
+
+    Label :guilabel:`Keyword weight`. Multiplies the relevance of the search
+    word in the keywords before it is added to the score. With 0, keywords still
+    find results and count like a word of their text.
+
 The settings editor writes the changed values to the ``settings.yaml`` of the
 site, which can also be edited directly:
 

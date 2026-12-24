@@ -19,8 +19,8 @@ ke_search extended
 :Rendered:
     |today|
 
-Extends ke_search, the faceted search for TYPO3, with weighted ranking and
-synonym groups.
+Extends ke_search, the faceted search for TYPO3, with weighted ranking,
+synonym groups and keywords.
 
 ..  card-grid::
     :columns: 1
@@ -44,6 +44,10 @@ synonym groups.
 
         Find pages that use another term for the search word.
 
+    ..  card:: :ref:`Keywords <keywords>`
+
+        Lift pages and news for the keywords chosen by editors.
+
     ..  card:: :ref:`Developer <developer>`
 
         Change the relevance score from your own extension.
@@ -57,4 +61,5 @@ synonym groups.
     Configuration/Index
     Ranking/Index
     Synonyms/Index
+    Keywords/Index
     Developer/Index

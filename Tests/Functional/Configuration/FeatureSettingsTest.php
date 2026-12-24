@@ -5,20 +5,12 @@ declare(strict_types=1);
 namespace Xima\XimaTypo3KesearchExtended\Tests\Functional\Configuration;
 
 use PHPUnit\Framework\Attributes\Test;
-use TYPO3\CMS\Core\Configuration\SiteWriter;
-use TYPO3\CMS\Core\Core\SystemEnvironmentBuilder;
-use TYPO3\CMS\Core\Http\ServerRequest;
 use TYPO3\CMS\Core\Localization\LanguageServiceFactory;
 use TYPO3\CMS\Core\Settings\Category;
 use TYPO3\CMS\Core\Settings\SettingDefinition;
-use TYPO3\CMS\Core\Site\Entity\Site;
 use TYPO3\CMS\Core\Site\Set\CategoryRegistry;
 use TYPO3\CMS\Core\Site\Set\SetDefinition;
 use TYPO3\CMS\Core\Site\Set\SetRegistry;
-use TYPO3\CMS\Core\Site\SiteFinder;
-use TYPO3\CMS\Core\TypoScript\AST\Node\RootNode;
-use TYPO3\CMS\Core\TypoScript\FrontendTypoScript;
-use TYPO3\CMS\Core\Utility\ArrayUtility;
 use TYPO3\TestingFramework\Core\Functional\FunctionalTestCase;
 use Xima\XimaTypo3KesearchExtended\Configuration\FeatureSettings;
 use Xima\XimaTypo3KesearchExtended\Ranking\RankingField;
@@ -29,6 +21,7 @@ use Xima\XimaTypo3KesearchExtended\Tests\Functional\Query\SearchIndexTrait;
 final class FeatureSettingsTest extends FunctionalTestCase
 {
     use SearchIndexTrait;
+    use SiteTrait;
 
     private const SET = 'xima/kesearch-extended';
 
@@ -55,7 +48,7 @@ final class FeatureSettingsTest extends FunctionalTestCase
         self::assertInstanceOf(Category::class, $category);
         $settings = array_values(array_filter($category->settings, static fn (object $setting): bool => $setting instanceof SettingDefinition));
         self::assertSame(
-            [FeatureSettings::RANKING_FACTOR, FeatureSettings::SYNONYMS],
+            [FeatureSettings::RANKING_FACTOR, FeatureSettings::SYNONYMS, FeatureSettings::BOOST_KEYWORDS, FeatureSettings::BOOST_KEYWORDS_WEIGHT],
             array_map(static fn (SettingDefinition $setting): string => $setting->key, $settings)
         );
         foreach (['en', 'de'] as $language) {
@@ -75,6 +68,7 @@ final class FeatureSettingsTest extends FunctionalTestCase
         );
         self::assertTrue($site->getSettings()->get(FeatureSettings::RANKING_FACTOR));
         self::assertTrue($site->getSettings()->get(FeatureSettings::SYNONYMS));
+        self::assertFalse($site->getSettings()->get(FeatureSettings::BOOST_KEYWORDS));
     }
 
     #[Test]
@@ -91,6 +85,8 @@ final class FeatureSettingsTest extends FunctionalTestCase
             [
                 FeatureSettings::RANKING_FACTOR => $featureSettings->isRankingFactorEnabled(),
                 FeatureSettings::SYNONYMS => $featureSettings->isSynonymsEnabled(),
+                FeatureSettings::BOOST_KEYWORDS => $featureSettings->isBoostKeywordsEnabled(),
+                FeatureSettings::BOOST_KEYWORDS_WEIGHT => $featureSettings->getBoostKeywordsWeight(),
             ],
             $defaults
         );
@@ -130,11 +126,16 @@ final class FeatureSettingsTest extends FunctionalTestCase
     {
         $this->importIndexWithRaisedFactor();
         $this->addSynonymGroup();
+        $this->getConnectionPool()
+            ->getConnectionForTable('tx_kesearch_index')
+            ->update('tx_kesearch_index', [RankingField::KEYWORDS => 'notebook'], ['uid' => 4]);
         $plainScores = $this->withoutExtension(fn (): array => $this->searchScores('notebook'));
         $everythingOff = [];
         foreach ($this->getSet()->settingsDefinitions as $setting) {
-            self::assertSame('bool', $setting->type, $setting->key);
-            $everythingOff[$setting->key] = false;
+            if (str_ends_with($setting->key, '.enabled')) {
+                self::assertSame('bool', $setting->type, $setting->key);
+                $everythingOff[$setting->key] = false;
+            }
         }
 
         $this->setRequestSite($this->createSite('everything-off', 4, $everythingOff));
@@ -175,41 +176,5 @@ final class FeatureSettingsTest extends FunctionalTestCase
         self::assertNotNull($set);
 
         return $set;
-    }
-
-    /**
-     * Site settings are cached by site configuration, so each test creates a site
-     * of its own.
-     *
-     * @param array<string, mixed> $settings
-     */
-    private function createSite(string $identifier, int $rootPageId, array $settings): Site
-    {
-        $siteWriter = $this->get(SiteWriter::class);
-        $siteWriter->write($identifier, [
-            'base' => 'https://' . $identifier . '.example.com/',
-            'rootPageId' => $rootPageId,
-            'dependencies' => [self::SET],
-            'languages' => [
-                ['languageId' => 0, 'title' => 'English', 'locale' => 'en_US.UTF-8', 'base' => '/'],
-            ],
-        ]);
-        $settingsTree = [];
-        foreach ($settings as $path => $value) {
-            $settingsTree = ArrayUtility::setValueByPath($settingsTree, $path, $value, '.');
-        }
-        $siteWriter->writeSettings($identifier, $settingsTree);
-
-        return $this->get(SiteFinder::class)->getSiteByIdentifier($identifier);
-    }
-
-    private function setRequestSite(Site $site): void
-    {
-        $typoScript = new FrontendTypoScript(new RootNode(), [], [], []);
-        $typoScript->setSetupArray([]);
-        $GLOBALS['TYPO3_REQUEST'] = (new ServerRequest($site->getBase()))
-            ->withAttribute('applicationType', SystemEnvironmentBuilder::REQUESTTYPE_FE)
-            ->withAttribute('site', $site)
-            ->withAttribute('frontend.typoscript', $typoScript);
     }
 }

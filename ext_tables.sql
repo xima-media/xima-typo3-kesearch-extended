@@ -8,5 +8,9 @@ create table tx_kesearch_indexerconfig (
 );
 
 create table tx_kesearch_index (
-	tx_ximatypo3kesearchextended_ranking decimal(5,2) default '1.00' not null
+	tx_ximatypo3kesearchextended_ranking decimal(5,2) default '1.00' not null,
+	tx_ximatypo3kesearchextended_keywords text,
+
+	FULLTEXT INDEX tx_ximatypo3kesearchextended_keywords (tx_ximatypo3kesearchextended_keywords),
+	FULLTEXT INDEX tx_ximatypo3kesearchextended_contentkeywords (title,content,hidden_content,tx_ximatypo3kesearchextended_keywords)
 );

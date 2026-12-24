@@ -1,6 +1,6 @@
 {
 	"name": "xima/xima-typo3-kesearch-extended",
-	"description": "Extends ke_search with weighted ranking and synonym groups.",
+	"description": "Extends ke_search with weighted ranking, synonym groups and keywords.",
 	"license": "GPL-2.0-or-later",
 	"type": "typo3-cms-extension",
 	"keywords": [
@@ -32,6 +32,7 @@
 		"armin/editorconfig-cli": "^2.0",
 		"ergebnis/composer-normalize": "^2.54",
 		"friendsofphp/php-cs-fixer": "^3.57",
+		"georgringer/news": "^14.0",
 		"helhum/typo3-console": "^8.2 || ^9.0",
 		"helmich/typo3-typoscript-lint": "^3.3",
 		"move-elevator/composer-translation-validator": "^1.4",

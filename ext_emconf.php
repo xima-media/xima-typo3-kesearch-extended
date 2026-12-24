@@ -3,7 +3,7 @@
 /** @var string $_EXTKEY */
 $EM_CONF[$_EXTKEY] = [
     'title' => 'ke_search extended',
-    'description' => 'Extends ke_search with weighted ranking and synonym groups.',
+    'description' => 'Extends ke_search with weighted ranking, synonym groups and keywords.',
     'category' => 'plugin',
     'author' => 'Maik Schneider',
     'author_email' => 'maik.schneider@xima.de',
