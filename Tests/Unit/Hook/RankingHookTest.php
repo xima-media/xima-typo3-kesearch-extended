@@ -11,12 +11,12 @@ use Xima\XimaTypo3KesearchExtended\Hook\RankingHook;
 final class RankingHookTest extends UnitTestCase
 {
     #[Test]
-    public function registersTheFactorAsAdditionalField(): void
+    public function registersTheFactorAndKeywordsAsAdditionalFields(): void
     {
         $additionalFields = ['existing'];
 
         (new RankingHook())->registerAdditionalFields($additionalFields);
 
-        self::assertSame(['existing', 'tx_ximatypo3kesearchextended_ranking'], $additionalFields);
+        self::assertSame(['existing', 'tx_ximatypo3kesearchextended_ranking', 'tx_ximatypo3kesearchextended_keywords'], $additionalFields);
     }
 }

@@ -21,3 +21,13 @@ services:
     tags:
       - name: event.listener
         identifier: 'ximaTypo3KesearchExtendedStoreRankingFactor'
+
+  Xima\XimaTypo3KesearchExtended\Indexing\StoreKeywords:
+    tags:
+      - name: event.listener
+        identifier: 'ximaTypo3KesearchExtendedStoreKeywords'
+
+  Xima\XimaTypo3KesearchExtended\EventListener\AddKeywordsToMatchColumns:
+    tags:
+      - name: event.listener
+        identifier: 'ximaTypo3KesearchExtendedAddKeywordsToMatchColumns'

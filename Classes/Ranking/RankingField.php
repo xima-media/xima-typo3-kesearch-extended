@@ -17,4 +17,9 @@ final class RankingField
     public const APPLY_TO_FILES = 'tx_ximatypo3kesearchextended_ranking_files';
 
     public const NEUTRAL = '1.00';
+
+    /**
+     * Column on tx_kesearch_index with the keywords of the indexed page or news.
+     */
+    public const KEYWORDS = 'tx_ximatypo3kesearchextended_keywords';
 }

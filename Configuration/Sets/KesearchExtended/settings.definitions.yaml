@@ -11,3 +11,13 @@ settings:
     type: bool
     default: true
     category: kesearchExtended
+
+  kesearchExtended.boostKeywords.enabled:
+    type: bool
+    default: false
+    category: kesearchExtended
+
+  kesearchExtended.boostKeywords.weight:
+    type: number
+    default: 2.0
+    category: kesearchExtended

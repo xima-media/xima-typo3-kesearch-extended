@@ -27,6 +27,22 @@
                 <source>Also finds the other terms of a synonym group stored with the search index.</source>
                 <target>Findet auch die anderen Begriffe einer Synonymgruppe, die beim Suchindex gespeichert ist.</target>
             </trans-unit>
+            <trans-unit id="settings.kesearchExtended.boostKeywords.enabled">
+                <source>Keywords</source>
+                <target>Stichwörter</target>
+            </trans-unit>
+            <trans-unit id="settings.description.kesearchExtended.boostKeywords.enabled">
+                <source>Finds pages and news by their keywords and lifts them in the results.</source>
+                <target>Findet Seiten und News über ihre Stichwörter und hebt sie in den Treffern an.</target>
+            </trans-unit>
+            <trans-unit id="settings.kesearchExtended.boostKeywords.weight">
+                <source>Keyword weight</source>
+                <target>Gewicht der Stichwörter</target>
+            </trans-unit>
+            <trans-unit id="settings.description.kesearchExtended.boostKeywords.weight">
+                <source>Multiplies the relevance of the search word in the keywords before it is added to the score.</source>
+                <target>Multipliziert die Relevanz des Suchworts in den Stichwörtern, bevor sie zur Bewertung addiert wird.</target>
+            </trans-unit>
         </body>
     </file>
 </xliff>

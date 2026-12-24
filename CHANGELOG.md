@@ -10,6 +10,8 @@ All notable changes to this project are documented in this file. The format foll
 
 - Synonym groups per language: a search also finds the other terms of a group, including abbreviations below the minimum search word length, in the plugins and in `SearchService`
 - Site setting `kesearchExtended.synonyms.enabled` to switch synonyms off per site
+- Keywords of pages and news lift results and find them without the term in their text, each translation with its own keywords
+- Site settings `kesearchExtended.boostKeywords.enabled` (off by default) and `kesearchExtended.boostKeywords.weight`
 
 ## [0.1.0] - 2026-12-24
 
