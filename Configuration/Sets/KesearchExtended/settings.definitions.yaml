@@ -6,3 +6,8 @@ settings:
     type: bool
     default: true
     category: kesearchExtended
+
+  kesearchExtended.synonyms.enabled:
+    type: bool
+    default: true
+    category: kesearchExtended

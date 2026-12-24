@@ -19,6 +19,14 @@
                 <source>Weights the relevance of results with the ranking factor of their page or indexer configuration.</source>
                 <target>Gewichtet die Relevanz der Treffer mit dem Ranking-Faktor ihrer Seite oder Indexer-Konfiguration.</target>
             </trans-unit>
+            <trans-unit id="settings.kesearchExtended.synonyms.enabled">
+                <source>Synonyms</source>
+                <target>Synonyme</target>
+            </trans-unit>
+            <trans-unit id="settings.description.kesearchExtended.synonyms.enabled">
+                <source>Also finds the other terms of a synonym group stored with the search index.</source>
+                <target>Findet auch die anderen Begriffe einer Synonymgruppe, die beim Suchindex gespeichert ist.</target>
+            </trans-unit>
         </body>
     </file>
 </xliff>

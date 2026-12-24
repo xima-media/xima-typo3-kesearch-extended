@@ -19,7 +19,8 @@ ke_search extended
 :Rendered:
     |today|
 
-Extends ke_search, the faceted search for TYPO3, with weighted ranking.
+Extends ke_search, the faceted search for TYPO3, with weighted ranking and
+synonym groups.
 
 ..  card-grid::
     :columns: 1
@@ -33,11 +34,15 @@ Extends ke_search, the faceted search for TYPO3, with weighted ranking.
 
     ..  card:: :ref:`Configuration <configuration>`
 
-        Switch the ranking factor on and off per site.
+        Switch the features on and off per site.
 
     ..  card:: :ref:`Ranking <ranking>`
 
         Weight results per indexer configuration and page.
+
+    ..  card:: :ref:`Synonyms <synonyms>`
+
+        Find pages that use another term for the search word.
 
     ..  card:: :ref:`Developer <developer>`
 
@@ -51,4 +56,5 @@ Extends ke_search, the faceted search for TYPO3, with weighted ranking.
     Installation/Index
     Configuration/Index
     Ranking/Index
+    Synonyms/Index
     Developer/Index

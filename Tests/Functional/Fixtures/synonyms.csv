@@ -1,0 +1,38 @@
+"pages",,,,,,,
+,"uid","pid","title","slug","is_siteroot","doktype",
+,1,0,"Root","/",1,1,
+,2,1,"Search","/search",0,1,
+,20,1,"Storage","/storage",0,254,
+,30,1,"Other storage","/other-storage",0,254,
+"tx_kesearch_index",,,,,,,,
+,"uid","pid","title","content","type","language","sortdate","tags"
+,1,20,"Office laptop","A laptop with a docking station","page",0,1700000000,""
+,2,20,"Travel notebook","Light and silent with a long battery life","page",0,1700000100,""
+,3,20,"Desktop","A personal computer for your desk","page",-1,1700000200,""
+,4,20,"Subscription","Subscribe by e-mail every week","page",0,1700000300,""
+,5,20,"Bicycle","Repair shop for city bicycles","page",0,1700000400,""
+,6,20,"Cycling tour","A guided cycling tour","page",0,1700000500,""
+,7,20,"Reisebegleiter","Ein tragbarer Rechner für unterwegs","page",-1,1700000600,""
+,8,20,"Garden","Plants and flowers","page",0,1700000700,""
+,9,20,"Library","A new reading room","page",0,1700000800,""
+,10,20,"Delivery","Parcels arrive soon","page",0,1700000900,""
+,11,20,"Imprint","Example company","page",0,1700001000,""
+,12,20,"Contact","Call our team","page",0,1700001100,""
+"tx_ximatypo3kesearchextended_synonym",,,,,,,
+,"uid","pid","terms","mode","sys_language_uid","hidden",
+,1,20,"laptop
+notebook
+portable computer","equivalent",0,0,
+,2,20,"pc
+personal computer","equivalent",-1,0,
+,3,20,"cycling
+bicycle","one_way",0,0,
+,4,20,"inbox
+e-mail
+(c) ""news"" +letter*","equivalent",0,0,
+,5,20,"laptop
+tragbarer rechner","equivalent",1,0,
+,6,20,"laptop
+flowers","equivalent",0,1,
+,7,30,"garden
+notebook","equivalent",0,0,

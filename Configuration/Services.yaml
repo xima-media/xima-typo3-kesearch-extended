@@ -6,11 +6,16 @@ services:
 
   Xima\XimaTypo3KesearchExtended\:
     resource: '../Classes/*'
+    exclude:
+      - '../Classes/Synonym/{ExpandedSearchWords,SynonymExpander,SynonymGroup}.php'
 
   Xima\XimaTypo3KesearchExtended\Query\SearchQueryHook:
     public: true
     arguments:
       $scoreModifiers: !tagged_iterator { tag: 'kesearch_extended.score_modifier', default_priority_method: 'getDefaultPriority' }
+
+  Xima\XimaTypo3KesearchExtended\SearchWord\SearchWordHook:
+    public: true
 
   Xima\XimaTypo3KesearchExtended\EventListener\StoreRankingFactor:
     tags:

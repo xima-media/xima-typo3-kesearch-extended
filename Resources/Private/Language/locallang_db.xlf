@@ -24,6 +24,24 @@
             <trans-unit id="pages.ranking.description">
                 <source>Replaces the ranking factor of the indexer configuration for this page and all pages below it, unless one of them sets its own. Empty inherits the value of the parent pages. Takes effect after the next indexing run.</source>
             </trans-unit>
+            <trans-unit id="tx_ximatypo3kesearchextended_synonym">
+                <source>Synonym group</source>
+            </trans-unit>
+            <trans-unit id="tx_ximatypo3kesearchextended_synonym.terms">
+                <source>Terms</source>
+            </trans-unit>
+            <trans-unit id="tx_ximatypo3kesearchextended_synonym.terms.description">
+                <source>One term per line, a term may have several words. Applies to searches whose starting points contain this page, in the language of this record.</source>
+            </trans-unit>
+            <trans-unit id="tx_ximatypo3kesearchextended_synonym.mode">
+                <source>Mode</source>
+            </trans-unit>
+            <trans-unit id="tx_ximatypo3kesearchextended_synonym.mode.equivalent">
+                <source>Equivalent: every term also finds the other terms</source>
+            </trans-unit>
+            <trans-unit id="tx_ximatypo3kesearchextended_synonym.mode.one_way">
+                <source>One-way: only the first term also finds the other terms</source>
+            </trans-unit>
         </body>
     </file>
 </xliff>

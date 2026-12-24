@@ -99,3 +99,9 @@ INSERT INTO fe_groups (uid, pid, title) VALUES
 
 INSERT INTO fe_users (uid, pid, username, password, usergroup) VALUES
 (1, 20, 'member', '$argon2i$v=19$m=65536,t=16,p=1$ZUZaRHY2cGlIRHdGYnhWNA$DkGTWuM+wB9QQmLfDx/X73PzhWhdOcP/UaOb9MPa83Q', '1');
+
+INSERT INTO tx_ximatypo3kesearchextended_synonym (uid, pid, sys_language_uid, l10n_parent, terms, mode) VALUES
+(1, 20, 0, 0, 'laptop\nnotebook\nportable computer', 'equivalent'),
+(2, 20, 1, 1, 'Laptop\nNotebook\ntragbarer Rechner', 'equivalent'),
+(3, 20, -1, 0, 'pc\nlaptop', 'one_way'),
+(4, 60, 0, 0, 'repair\nservice', 'equivalent');

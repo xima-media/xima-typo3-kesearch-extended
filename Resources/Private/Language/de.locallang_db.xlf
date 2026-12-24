@@ -31,6 +31,30 @@
                 <source>Replaces the ranking factor of the indexer configuration for this page and all pages below it, unless one of them sets its own. Empty inherits the value of the parent pages. Takes effect after the next indexing run.</source>
                 <target>Ersetzt den Ranking-Faktor der Indexer-Konfiguration für diese Seite und alle Seiten darunter, sofern diese keinen eigenen setzen. Leer übernimmt den Wert der übergeordneten Seiten. Wirkt ab dem nächsten Indexierungslauf.</target>
             </trans-unit>
+            <trans-unit id="tx_ximatypo3kesearchextended_synonym">
+                <source>Synonym group</source>
+                <target>Synonymgruppe</target>
+            </trans-unit>
+            <trans-unit id="tx_ximatypo3kesearchextended_synonym.terms">
+                <source>Terms</source>
+                <target>Begriffe</target>
+            </trans-unit>
+            <trans-unit id="tx_ximatypo3kesearchextended_synonym.terms.description">
+                <source>One term per line, a term may have several words. Applies to searches whose starting points contain this page, in the language of this record.</source>
+                <target>Ein Begriff pro Zeile, ein Begriff darf aus mehreren Wörtern bestehen. Gilt für Suchen, deren Startpunkte diese Seite enthalten, in der Sprache dieses Datensatzes.</target>
+            </trans-unit>
+            <trans-unit id="tx_ximatypo3kesearchextended_synonym.mode">
+                <source>Mode</source>
+                <target>Modus</target>
+            </trans-unit>
+            <trans-unit id="tx_ximatypo3kesearchextended_synonym.mode.equivalent">
+                <source>Equivalent: every term also finds the other terms</source>
+                <target>Gleichwertig: Jeder Begriff findet auch die anderen Begriffe</target>
+            </trans-unit>
+            <trans-unit id="tx_ximatypo3kesearchextended_synonym.mode.one_way">
+                <source>One-way: only the first term also finds the other terms</source>
+                <target>Einseitig: Nur der erste Begriff findet auch die anderen Begriffe</target>
+            </trans-unit>
         </body>
     </file>
 </xliff>

@@ -22,6 +22,8 @@ use TYPO3\CMS\Core\Utility\ArrayUtility;
 use TYPO3\TestingFramework\Core\Functional\FunctionalTestCase;
 use Xima\XimaTypo3KesearchExtended\Configuration\FeatureSettings;
 use Xima\XimaTypo3KesearchExtended\Ranking\RankingField;
+use Xima\XimaTypo3KesearchExtended\Synonym\SynonymGroup;
+use Xima\XimaTypo3KesearchExtended\Synonym\SynonymRepository;
 use Xima\XimaTypo3KesearchExtended\Tests\Functional\Query\SearchIndexTrait;
 
 final class FeatureSettingsTest extends FunctionalTestCase
@@ -53,7 +55,7 @@ final class FeatureSettingsTest extends FunctionalTestCase
         self::assertInstanceOf(Category::class, $category);
         $settings = array_values(array_filter($category->settings, static fn (object $setting): bool => $setting instanceof SettingDefinition));
         self::assertSame(
-            [FeatureSettings::RANKING_FACTOR],
+            [FeatureSettings::RANKING_FACTOR, FeatureSettings::SYNONYMS],
             array_map(static fn (SettingDefinition $setting): string => $setting->key, $settings)
         );
         foreach (['en', 'de'] as $language) {
@@ -72,6 +74,7 @@ final class FeatureSettingsTest extends FunctionalTestCase
             $this->get(LanguageServiceFactory::class)->create('de')->sL($settings[0]->label)
         );
         self::assertTrue($site->getSettings()->get(FeatureSettings::RANKING_FACTOR));
+        self::assertTrue($site->getSettings()->get(FeatureSettings::SYNONYMS));
     }
 
     #[Test]
@@ -82,9 +85,13 @@ final class FeatureSettingsTest extends FunctionalTestCase
         foreach ($this->getSet()->settingsDefinitions as $setting) {
             $defaults[$setting->key] = $setting->default;
         }
+        $featureSettings = new FeatureSettings();
 
         self::assertSame(
-            [FeatureSettings::RANKING_FACTOR => (new FeatureSettings())->isRankingFactorEnabled()],
+            [
+                FeatureSettings::RANKING_FACTOR => $featureSettings->isRankingFactorEnabled(),
+                FeatureSettings::SYNONYMS => $featureSettings->isSynonymsEnabled(),
+            ],
             $defaults
         );
     }
@@ -104,9 +111,25 @@ final class FeatureSettingsTest extends FunctionalTestCase
     }
 
     #[Test]
+    public function synonymsCanBeSwitchedOffPerSite(): void
+    {
+        $this->importCSVDataSet(__DIR__ . '/../Fixtures/index.csv');
+        $this->addSynonymGroup();
+        $siteWithoutSynonyms = $this->createSite('without-synonyms', 5, [FeatureSettings::SYNONYMS => false]);
+        $otherSite = $this->createSite('with-synonyms', 6, []);
+
+        $this->setRequestSite($siteWithoutSynonyms);
+        self::assertSame(['Notebook fair', 'Shoulder bag'], array_keys($this->searchScores('notebook')));
+
+        $this->setRequestSite($otherSite);
+        self::assertSame(['Library', 'Notebook fair', 'Shoulder bag'], $this->sorted(array_keys($this->searchScores('notebook'))));
+    }
+
+    #[Test]
     public function everythingSwitchedOffKeepsTheResultsOfKeSearch(): void
     {
         $this->importIndexWithRaisedFactor();
+        $this->addSynonymGroup();
         $plainScores = $this->withoutExtension(fn (): array => $this->searchScores('notebook'));
         $everythingOff = [];
         foreach ($this->getSet()->settingsDefinitions as $setting) {
@@ -126,6 +149,24 @@ final class FeatureSettingsTest extends FunctionalTestCase
         $this->getConnectionPool()
             ->getConnectionForTable('tx_kesearch_index')
             ->update('tx_kesearch_index', [RankingField::FACTOR => '10.00'], ['uid' => 2]);
+    }
+
+    private function addSynonymGroup(): void
+    {
+        $this->getConnectionPool()
+            ->getConnectionForTable(SynonymRepository::TABLE)
+            ->insert(SynonymRepository::TABLE, ['pid' => 20, 'terms' => "notebook\nlibrary", 'mode' => SynonymGroup::MODE_EQUIVALENT]);
+    }
+
+    /**
+     * @param list<string> $titles
+     * @return list<string>
+     */
+    private function sorted(array $titles): array
+    {
+        sort($titles);
+
+        return $titles;
     }
 
     private function getSet(): SetDefinition

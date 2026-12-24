@@ -45,6 +45,14 @@ site configuration module, category :guilabel:`ke_search extended`.
     :ref:`ranking factor <ranking>`. The factor is still stored in the index
     while this is off.
 
+..  confval:: kesearchExtended.synonyms.enabled
+    :name: setting-synonyms-enabled
+    :type: bool
+    :default: true
+
+    Label :guilabel:`Synonyms`. Searches also find the other terms of a
+    :ref:`synonym group <synonyms>`. Without synonym groups nothing changes.
+
 The settings editor writes the changed values to the ``settings.yaml`` of the
 site, which can also be edited directly:
 
