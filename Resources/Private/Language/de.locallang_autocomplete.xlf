@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8" standalone="yes" ?>
+<xliff version="1.2" xmlns="urn:oasis:names:tc:xliff:document:1.2">
+    <file source-language="en" target-language="de" datatype="plaintext" original="messages" date="2026-12-24T00:00:00Z" product-name="xima_typo3_kesearch_extended">
+        <header/>
+        <body>
+            <trans-unit id="label">
+                <source>ke_search extended: autocomplete script</source>
+                <target>ke_search extended: Autocomplete-Skript</target>
+            </trans-unit>
+            <trans-unit id="status.none">
+                <source>No suggestions</source>
+                <target>Keine Vorschläge</target>
+            </trans-unit>
+            <trans-unit id="status.one">
+                <source>1 suggestion, use the arrow keys to choose it</source>
+                <target>1 Vorschlag, mit den Pfeiltasten auswählen</target>
+            </trans-unit>
+            <trans-unit id="status.many">
+                <source>%d suggestions, use the arrow keys to choose one</source>
+                <target>%d Vorschläge, mit den Pfeiltasten auswählen</target>
+            </trans-unit>
+            <trans-unit id="listbox">
+                <source>Suggestions</source>
+                <target>Vorschläge</target>
+            </trans-unit>
+            <trans-unit id="group.phrases">
+                <source>Search phrases</source>
+                <target>Suchbegriffe</target>
+            </trans-unit>
+            <trans-unit id="group.records">
+                <source>Results</source>
+                <target>Ergebnisse</target>
+            </trans-unit>
+        </body>
+    </file>
+</xliff>

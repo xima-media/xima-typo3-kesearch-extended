@@ -12,6 +12,7 @@ All notable changes to this project are documented in this file. The format foll
 - Site settings `kesearchExtended.autocomplete.enabled` (off by default), `.startingPoints`, `.minLength` and `.maxSuggestions`
 - Autocomplete suggests frequent search phrases from the search statistics, only if they were searched on several days, find public content and are not blocked; a new index on the statistics table keeps this fast
 - Site settings `kesearchExtended.autocomplete.phrases.enabled` (off by default), `.minDays` and `.blocklist`
+- Optional site set `xima/kesearch-extended-autocomplete` with an accessible autocomplete script for the ke_search form: keyboard and screen reader support, no dependencies, no inline script
 
 ## [0.2.0] - 2026-12-24
 

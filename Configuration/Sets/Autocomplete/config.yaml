@@ -1,0 +1,4 @@
+name: xima/kesearch-extended-autocomplete
+labels: 'EXT:xima_typo3_kesearch_extended/Resources/Private/Language/locallang_autocomplete.xlf'
+dependencies:
+  - xima/kesearch-extended

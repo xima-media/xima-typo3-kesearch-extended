@@ -28,6 +28,57 @@ configurations:
 
 Without starting points the endpoint answers with an empty list.
 
+..  _autocomplete-script:
+
+Adding the script
+=================
+
+The extension ships a small script without dependencies that shows the
+suggestions below the search field of ke_search. Add the site set
+:guilabel:`ke_search extended: autocomplete script`
+(``xima/kesearch-extended-autocomplete``) to the site, next to
+:guilabel:`ke_search extended`:
+
+..  code-block:: yaml
+    :caption: config/sites/my-site/config.yaml
+
+    dependencies:
+      - tpwd/ke_search
+      - xima/kesearch-extended
+      - xima/kesearch-extended-autocomplete
+
+While autocomplete is switched on, the set adds a JavaScript module, a
+stylesheet and a hidden element with the texts for screen readers to the
+``page`` object. The script then enhances every search word field
+``tx_kesearch_pi1[sword]`` in a form and asks the URL of that form for
+suggestions, so the page the form sends its search to decides site and
+language. Suggestions are requested from
+:confval:`kesearchExtended.autocomplete.minLength <setting-autocomplete-min-length>`
+characters on.
+
+*   :kbd:`Down` and :kbd:`Up` move through the suggestions, :kbd:`Enter`
+    chooses one, :kbd:`Escape` closes the list. Without a chosen suggestion,
+    :kbd:`Enter` sends the form as usual.
+*   A title opens its page. A search phrase fills the search field and sends
+    the form.
+*   The field follows the combobox pattern of WAI-ARIA, and a status message
+    tells screen reader users how many suggestions there are. Search phrases
+    and titles are announced as two named groups. The list takes its name from
+    the label of the search field, or from a translated text if the field has
+    no label. The texts are in
+    :file:`Resources/Private/Language/locallang_autocomplete.xlf`.
+*   The script and the stylesheet are files, so it works with a strict
+    Content Security Policy without inline scripts or styles.
+*   Without JavaScript, or while the URL answers with the page instead of
+    suggestions, the search form works as before.
+
+The stylesheet only positions the list and uses system colors. Override the
+classes starting with ``tx-ximatypo3kesearchextended-autocomplete`` to match
+the site. If your page object is not called ``page``, include
+:file:`EXT:xima_typo3_kesearch_extended/Resources/Public/JavaScript/autocomplete.js`
+as ``type="module"`` and the stylesheet yourself, and copy the hidden element
+from :file:`Configuration/Sets/Autocomplete/setup.typoscript`.
+
 ..  _autocomplete-request:
 
 Requesting suggestions
