@@ -30,7 +30,7 @@ Test the other TYPO3 version with
 - Use the hooks and events of ke_search. No XCLASS: describe the missing extension point in the issue instead.
 - Settings per site belong into site settings, settings that shape the shared index into the extension configuration.
 - Update `Documentation/`, `CHANGELOG.md` and both language files (`locallang*.xlf`, `de.locallang*.xlf`).
-- Conventional Commits. Never tag or release.
+- Conventional Commits. Tag or release only when the job says so.
 
 ## How ke_search behaves
 
