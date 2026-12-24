@@ -48,7 +48,7 @@ final class AddKeywordsToMatchColumns
 
         if (!$this->keywordsSchema->hasCombinedIndex()) {
             $this->logWarningOnce(
-                'The FULLTEXT index "{index}" is missing, keywords only boost results but do not find them. Update the database schema.',
+                'The FULLTEXT index "{index}" is missing, keywords do not find results until the database schema is updated.',
                 ['index' => KeywordsSchema::COMBINED_INDEX]
             );
 
