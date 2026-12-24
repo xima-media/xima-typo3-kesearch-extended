@@ -15,6 +15,15 @@
             <trans-unit id="status.many">
                 <source>%d suggestions, use the arrow keys to choose one</source>
             </trans-unit>
+            <trans-unit id="listbox">
+                <source>Suggestions</source>
+            </trans-unit>
+            <trans-unit id="group.phrases">
+                <source>Search phrases</source>
+            </trans-unit>
+            <trans-unit id="group.records">
+                <source>Results</source>
+            </trans-unit>
         </body>
     </file>
 </xliff>

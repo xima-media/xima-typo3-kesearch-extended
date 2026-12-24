@@ -19,6 +19,18 @@
                 <source>%d suggestions, use the arrow keys to choose one</source>
                 <target>%d Vorschläge, mit den Pfeiltasten auswählen</target>
             </trans-unit>
+            <trans-unit id="listbox">
+                <source>Suggestions</source>
+                <target>Vorschläge</target>
+            </trans-unit>
+            <trans-unit id="group.phrases">
+                <source>Search phrases</source>
+                <target>Suchbegriffe</target>
+            </trans-unit>
+            <trans-unit id="group.records">
+                <source>Results</source>
+                <target>Ergebnisse</target>
+            </trans-unit>
         </body>
     </file>
 </xliff>

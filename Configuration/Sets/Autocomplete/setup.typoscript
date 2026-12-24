@@ -33,5 +33,26 @@ page {
       htmlSpecialChars = 1
       noTrimWrap = | data-label-many="|"|
     }
+
+    40 = TEXT
+    40 {
+      data = LLL:EXT:xima_typo3_kesearch_extended/Resources/Private/Language/locallang_autocomplete.xlf:listbox
+      htmlSpecialChars = 1
+      noTrimWrap = | data-label-listbox="|"|
+    }
+
+    50 = TEXT
+    50 {
+      data = LLL:EXT:xima_typo3_kesearch_extended/Resources/Private/Language/locallang_autocomplete.xlf:group.phrases
+      htmlSpecialChars = 1
+      noTrimWrap = | data-label-phrases="|"|
+    }
+
+    60 = TEXT
+    60 {
+      data = LLL:EXT:xima_typo3_kesearch_extended/Resources/Private/Language/locallang_autocomplete.xlf:group.records
+      htmlSpecialChars = 1
+      noTrimWrap = | data-label-records="|"|
+    }
   }
 }

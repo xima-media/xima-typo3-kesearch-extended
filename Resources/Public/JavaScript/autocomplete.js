@@ -9,17 +9,20 @@ class Autocomplete {
     this.settings = settings;
     this.minLength = Math.max(1, Number.parseInt(settings.minLength, 10) || 1);
     this.suggestions = [];
+    this.options = [];
     this.activeIndex = -1;
     this.timeout = null;
     this.controller = null;
 
-    this.listbox = document.createElement('ul');
+    this.listbox = document.createElement('div');
     this.listbox.id = id;
     this.listbox.className = CLASS_NAME;
     this.listbox.setAttribute('role', 'listbox');
     this.listbox.hidden = true;
     if (input.labels?.[0]?.id) {
       this.listbox.setAttribute('aria-labelledby', input.labels[0].id);
+    } else {
+      this.listbox.setAttribute('aria-label', settings.labelListbox ?? '');
     }
 
     this.status = document.createElement('div');
@@ -87,8 +90,8 @@ class Autocomplete {
   show(suggestions) {
     this.suggestions = suggestions;
     this.deactivate();
-    this.listbox.replaceChildren(...suggestions.map((suggestion, index) => {
-      const option = document.createElement('li');
+    this.options = suggestions.map((suggestion, index) => {
+      const option = document.createElement('div');
       option.id = `${this.listbox.id}-${index}`;
       option.className = `${CLASS_NAME}__option ${CLASS_NAME}__option--${suggestion.type}`;
       option.setAttribute('role', 'option');
@@ -96,8 +99,24 @@ class Autocomplete {
       option.dataset.index = String(index);
       option.textContent = suggestion.label;
       return option;
-    }));
+    });
+    this.listbox.replaceChildren(
+      ...this.group('phrase', this.settings.labelPhrases),
+      ...this.group('record', this.settings.labelRecords),
+    );
     this.setExpanded(suggestions.length > 0 && document.activeElement === this.input);
+  }
+
+  group(type, label) {
+    const options = this.options.filter((_, index) => this.suggestions[index].type === type);
+    if (options.length === 0) {
+      return [];
+    }
+    const group = document.createElement('div');
+    group.setAttribute('role', 'group');
+    group.setAttribute('aria-label', label ?? '');
+    group.append(...options);
+    return [group];
   }
 
   announce() {
@@ -148,7 +167,7 @@ class Autocomplete {
 
   activate(index) {
     this.listbox.querySelector('[aria-selected="true"]')?.setAttribute('aria-selected', 'false');
-    const option = this.listbox.children[index];
+    const option = this.options[index];
     option.setAttribute('aria-selected', 'true');
     option.scrollIntoView({ block: 'nearest' });
     this.input.setAttribute('aria-activedescendant', option.id);

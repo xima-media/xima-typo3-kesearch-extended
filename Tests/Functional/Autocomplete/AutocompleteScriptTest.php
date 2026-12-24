@@ -39,11 +39,15 @@ final class AutocompleteScriptTest extends FunctionalTestCase
         self::assertStringContainsString(
             '<div hidden data-kesearch-extended-autocomplete data-min-length="4" data-label-none="No suggestions"'
             . ' data-label-one="1 suggestion, use the arrow keys to choose it"'
-            . ' data-label-many="%d suggestions, use the arrow keys to choose one"></div>',
+            . ' data-label-many="%d suggestions, use the arrow keys to choose one"'
+            . ' data-label-listbox="Suggestions" data-label-phrases="Search phrases" data-label-records="Results"></div>',
             $html
         );
         self::assertDoesNotMatchRegularExpression('#<script(?![^>]*\ssrc=)[^>]*>#', $html);
-        self::assertStringContainsString('data-label-none="Keine Vorschläge"', $this->render('de/suche'));
+        self::assertStringContainsString(
+            'data-label-listbox="Vorschläge" data-label-phrases="Suchbegriffe" data-label-records="Ergebnisse"',
+            $this->render('de/suche')
+        );
     }
 
     #[Test]

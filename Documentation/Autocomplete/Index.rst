@@ -62,7 +62,10 @@ characters on.
 *   A title opens its page. A search phrase fills the search field and sends
     the form.
 *   The field follows the combobox pattern of WAI-ARIA, and a status message
-    tells screen reader users how many suggestions there are. The texts are in
+    tells screen reader users how many suggestions there are. Search phrases
+    and titles are announced as two named groups. The list takes its name from
+    the label of the search field, or from a translated text if the field has
+    no label. The texts are in
     :file:`Resources/Private/Language/locallang_autocomplete.xlf`.
 *   The script and the stylesheet are files, so it works with a strict
     Content Security Policy without inline scripts or styles.
