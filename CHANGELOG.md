@@ -6,6 +6,8 @@ All notable changes to this project are documented in this file. The format foll
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-24
+
 ### Added
 
 - Synonym groups per language: a search also finds the other terms of a group, including abbreviations below the minimum search word length, in the plugins and in `SearchService`
@@ -13,6 +15,7 @@ All notable changes to this project are documented in this file. The format foll
 - Keywords of pages and news lift results and find them without the term in their text, each translation with its own keywords
 - Site settings `kesearchExtended.boostKeywords.enabled` (off by default) and `kesearchExtended.boostKeywords.weight`
 - Keywords also work on index tables from before the installation, whose ke_search columns have another collation than the table default; until the database schema is updated, the search works like plain ke_search and logs a warning
+- Documentation for synonyms and keywords
 
 ## [0.1.0] - 2026-12-24
 
