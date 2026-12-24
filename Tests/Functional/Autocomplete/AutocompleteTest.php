@@ -138,7 +138,6 @@ final class AutocompleteTest extends FunctionalTestCase
     public function capsTheNumberOfSuggestionsOfTheSiteSettings(): void
     {
         $this->writeSite('autocomplete', 1, self::BASE, self::ENABLED + [FeatureSettings::AUTOCOMPLETE_MAX_SUGGESTIONS => 1000]);
-        $this->getConnectionPool()->getConnectionForTable('tx_kesearch_index')->update('tx_kesearch_index', ['title' => 'Notebook'], ['uid' => 1]);
         for ($number = 1; $number <= 60; $number++) {
             $this->getConnectionPool()->getConnectionForTable('tx_kesearch_index')->insert('tx_kesearch_index', [
                 'pid' => 20,
