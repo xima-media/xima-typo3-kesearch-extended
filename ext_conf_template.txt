@@ -1,0 +1,8 @@
+# cat=ai; type=string; label=LLL:EXT:xima_typo3_kesearch_extended/Resources/Private/Language/locallang_extconf.xlf:embeddingModel
+embeddingModel = embeddinggemma
+
+# cat=ai; type=int+; label=LLL:EXT:xima_typo3_kesearch_extended/Resources/Private/Language/locallang_extconf.xlf:embeddingDimensions
+embeddingDimensions = 768
+
+# cat=ai; type=string; label=LLL:EXT:xima_typo3_kesearch_extended/Resources/Private/Language/locallang_extconf.xlf:aimProvider
+aimProvider =

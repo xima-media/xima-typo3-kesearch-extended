@@ -19,6 +19,8 @@ $EM_CONF[$_EXTKEY] = [
         'conflicts' => [
             'ke_search_premium' => '',
         ],
-        'suggests' => [],
+        'suggests' => [
+            'aim' => '0.5.1-0.5.99',
+        ],
     ],
 ];

@@ -34,6 +34,7 @@
 	},
 	"require-dev": {
 		"armin/editorconfig-cli": "^2.0",
+		"b13/aim": "^0.5.1",
 		"ergebnis/composer-normalize": "^2.54",
 		"friendsofphp/php-cs-fixer": "^3.57",
 		"georgringer/news": "^14.0",
@@ -52,6 +53,9 @@
 	},
 	"conflict": {
 		"tpwd/ke_search_premium": "*"
+	},
+	"suggest": {
+		"b13/aim": "Embeddings and other AI services, all other features work without it"
 	},
 	"autoload": {
 		"psr-4": {

@@ -60,6 +60,8 @@ ddev composer test:unit
 ddev composer test:functional
 ```
 
+`b13/aim` is optional. To test without it, run `ddev exec composer remove --dev b13/aim` and restore `composer.json` afterwards. The CI runs the functional tests in both variants, with AiM on MariaDB 11.8.
+
 ## Documentation
 
 RST sources and screenshots live in `Documentation/`. Render them from the repository root:

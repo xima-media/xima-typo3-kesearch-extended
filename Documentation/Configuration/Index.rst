@@ -153,3 +153,37 @@ with the same scores as without the extension.
 
 Requests without a site, for example on the command line, and sites without a
 value in their settings use the default values.
+
+..  _configuration-extension:
+
+Extension configuration
+=======================
+
+Settings that shape the shared index apply to all sites. Change them in
+:guilabel:`Admin Tools > Settings > Extension Configuration`, extension
+``xima_typo3_kesearch_extended``. They are only used with
+:ref:`AiM <installation-ai>`.
+
+..  confval:: embeddingModel
+    :name: extconf-embedding-model
+    :type: string
+    :default: embeddinggemma
+
+    Model for all embeddings. Changing it requires embedding the whole index
+    again.
+
+..  confval:: embeddingDimensions
+    :name: extconf-embedding-dimensions
+    :type: int
+    :default: 768
+
+    Number of values the model returns per text.
+
+..  confval:: aimProvider
+    :name: extconf-aim-provider
+    :type: string
+    :default: (empty)
+
+    Identifier of the AiM provider for embeddings, for example ``ollama``.
+    Empty lets AiM choose a provider, which may switch to another model. A
+    response from another model is rejected.
