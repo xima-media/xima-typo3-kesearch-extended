@@ -9,6 +9,7 @@ use PHPUnit\Framework\Attributes\RequiresMethod;
 use PHPUnit\Framework\Attributes\Test;
 use TYPO3\TestingFramework\Core\Functional\FunctionalTestCase;
 use Xima\XimaTypo3KesearchExtended\Ai\Aim\AimEmbeddingProvider;
+use Xima\XimaTypo3KesearchExtended\Ai\EmbeddingFailedException;
 use Xima\XimaTypo3KesearchExtended\Ai\EmbeddingProviderInterface;
 
 #[RequiresMethod(Ai::class, 'embed')]
@@ -28,5 +29,14 @@ final class WithAimTest extends FunctionalTestCase
     public function embeddingsUseAim(): void
     {
         self::assertInstanceOf(AimEmbeddingProvider::class, $this->get(EmbeddingProviderInterface::class));
+    }
+
+    #[Test]
+    public function withoutAnAimProviderEmbeddingsFail(): void
+    {
+        $this->expectException(EmbeddingFailedException::class);
+        $this->expectExceptionCode(1798190006);
+
+        $this->get(EmbeddingProviderInterface::class)->embed('text');
     }
 }

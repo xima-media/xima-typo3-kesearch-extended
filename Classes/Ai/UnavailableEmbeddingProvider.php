@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace Xima\XimaTypo3KesearchExtended\Ai;
 
 /**
- * Takes the place of the AiM provider when b13/aim is not installed, so services that
- * depend on embeddings can still be built and fail only when they are used.
+ * Takes the place of the AiM provider when b13/aim is not installed or not loaded, so
+ * services that depend on embeddings can still be built and fail only when they are used.
  */
 final readonly class UnavailableEmbeddingProvider implements EmbeddingProviderInterface
 {
