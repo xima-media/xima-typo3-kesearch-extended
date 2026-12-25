@@ -151,7 +151,7 @@ final class VisitorRequestLimiterTest extends UnitTestCase
     #[Test]
     public function eachScopeHasItsOwnCountersAndSettings(): void
     {
-        $settings = ['visitorRequestsPerMinute' => '1', 'answerRequestsPerMinute' => '2'];
+        $settings = ['visitorRequestsPerMinute' => '1', 'answerRequestsPerMinute' => '2', 'visitorRequestsPerDay' => '2', 'answerRequestsPerDay' => '3'];
         $search = $this->limiter($settings);
         $answer = $this->limiter($settings, 'answer');
 
@@ -160,6 +160,11 @@ final class VisitorRequestLimiterTest extends UnitTestCase
         self::assertTrue($answer->accept($this->request('203.0.113.7')));
         self::assertTrue($answer->accept($this->request('203.0.113.7')));
         self::assertFalse($answer->accept($this->request('203.0.113.7')));
+
+        self::assertTrue($search->accept($this->request('203.0.113.8')));
+        self::assertFalse($search->accept($this->request('203.0.113.9')));
+        self::assertTrue($answer->accept($this->request('203.0.113.8')));
+        self::assertFalse($answer->accept($this->request('203.0.113.9')));
     }
 
     #[Test]

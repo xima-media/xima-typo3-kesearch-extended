@@ -44,18 +44,25 @@ final readonly class AimAnswerGenerator implements AnswerGeneratorInterface
     {
         $prompt = AnswerPrompt::create($instruction, $question, $sources);
         $provider = $this->resolve();
-        $response = $this->pipeline->dispatch(
-            new ConversationRequest(
-                configuration: $provider->configuration,
-                messages: [new UserMessage($prompt->userPrompt)],
-                systemPrompt: $prompt->systemPrompt,
-                disableAutomaticSystemPrompt: true,
-                metadata: ['extension' => EmbeddingConfiguration::EXTENSION_KEY],
-                stream: true,
-                privacyLevelOverride: PrivacyLevel::Reduced,
-            ),
-            $provider,
-        );
+        try {
+            $response = $this->pipeline->dispatch(
+                new ConversationRequest(
+                    configuration: $provider->configuration,
+                    messages: [new UserMessage($prompt->userPrompt)],
+                    systemPrompt: $prompt->systemPrompt,
+                    disableAutomaticSystemPrompt: true,
+                    metadata: ['extension' => EmbeddingConfiguration::EXTENSION_KEY],
+                    stream: true,
+                    privacyLevelOverride: PrivacyLevel::Reduced,
+                ),
+                $provider,
+            );
+        } catch (\Throwable $exception) {
+            throw new AnswerFailedException(
+                sprintf('The AI provider failed with %s %s.', $exception::class, $exception->getCode()),
+                1798230007,
+            );
+        }
         if (!$response instanceof ConversationResponse || !$response->isSuccessful()) {
             throw new AnswerFailedException('The AI provider returned no answer.', 1798230003);
         }

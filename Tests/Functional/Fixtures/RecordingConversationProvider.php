@@ -34,10 +34,18 @@ final class RecordingConversationProvider implements AiProviderInterface, Conver
      */
     public bool $breakingOff = false;
 
+    /**
+     * Throws like HTTP clients that quote the response body, which can repeat the input.
+     */
+    public bool $throwing = false;
+
     public function processConversationRequest(ConversationRequest $request): ConversationResponse
     {
         $this->requests[] = $request;
         $input = $request->systemPrompt . (string)json_encode($request->messages);
+        if ($this->throwing) {
+            throw new \RuntimeException(sprintf('Server answered: cannot answer "%s".', $input), 1798230102);
+        }
         if ($this->failing) {
             return new ConversationResponse('', errors: [sprintf('Cannot answer "%s".', $input)]);
         }

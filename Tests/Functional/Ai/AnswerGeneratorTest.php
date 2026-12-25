@@ -10,17 +10,25 @@ use B13\Aim\Registry\AiProviderRegistry;
 use PHPUnit\Framework\Attributes\RequiresMethod;
 use PHPUnit\Framework\Attributes\Test;
 use Psr\Log\LogLevel;
+use TYPO3\CMS\Core\Cache\CacheManager;
 use TYPO3\CMS\Core\Core\Environment;
+use TYPO3\CMS\Core\Http\ServerRequest;
 use TYPO3\CMS\Core\Log\Writer\FileWriter;
 use TYPO3\TestingFramework\Core\Functional\FunctionalTestCase;
 use Xima\XimaTypo3KesearchExtended\Ai\Answer\AnswerFailedException;
 use Xima\XimaTypo3KesearchExtended\Ai\Answer\AnswerGeneratorInterface;
+use Xima\XimaTypo3KesearchExtended\Ai\Answer\AnswerGuard;
+use Xima\XimaTypo3KesearchExtended\Ai\Answer\AnswerRefusal;
 use Xima\XimaTypo3KesearchExtended\Ai\Answer\AnswerSource;
+use Xima\XimaTypo3KesearchExtended\Configuration\FeatureSettings;
+use Xima\XimaTypo3KesearchExtended\Tests\Functional\Configuration\SiteTrait;
 use Xima\XimaTypo3KesearchExtended\Tests\Functional\Fixtures\RecordingConversationProvider;
 
 #[RequiresMethod(Ai::class, 'embed')]
 final class AnswerGeneratorTest extends FunctionalTestCase
 {
+    use SiteTrait;
+
     private const QUESTION = 'unmistakable visitor question';
     private const SOURCE_CONTENT = 'unmistakable source content';
 
@@ -41,6 +49,7 @@ final class AnswerGeneratorTest extends FunctionalTestCase
             ],
             'xima_typo3_kesearch_extended' => [
                 'answerProvider' => 'recording:chat-model',
+                'answerRequestsPerMinute' => '1',
             ],
         ],
         'LOG' => [
@@ -149,6 +158,33 @@ final class AnswerGeneratorTest extends FunctionalTestCase
         self::assertSame([], $this->other->requests);
         $this->assertInNoLog(self::QUESTION, self::SOURCE_CONTENT);
         self::assertNull($exception->getPrevious());
+    }
+
+    #[Test]
+    public function aThrowingProviderQuotesNothing(): void
+    {
+        $this->provider->throwing = true;
+
+        $exception = $this->failure();
+
+        self::assertSame(1798230003, $exception->getCode());
+        self::assertStringNotContainsString(self::QUESTION, $exception->getMessage());
+        self::assertNull($exception->getPrevious());
+        self::assertSame([], $this->other->requests);
+        $this->assertInNoLog(self::QUESTION, self::SOURCE_CONTENT);
+    }
+
+    #[Test]
+    public function theGuardCountsAnswersWithTheirOwnLimit(): void
+    {
+        $this->get(CacheManager::class)->getCache('ratelimiter')->flush();
+        $site = $this->createSite('answers', 1, [FeatureSettings::ANSWER => true]);
+        $request = (new ServerRequest('https://answers.example.com/', 'POST', null, [], ['REMOTE_ADDR' => '203.0.113.7']))
+            ->withAttribute('site', $site);
+        $guard = $this->get(AnswerGuard::class);
+
+        self::assertNull($guard->refusal($request, 'When are you open?'));
+        self::assertSame(AnswerRefusal::LimitReached, $guard->refusal($request, 'When are you open?'));
     }
 
     #[Test]
