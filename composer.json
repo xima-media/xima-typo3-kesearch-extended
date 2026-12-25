@@ -1,6 +1,6 @@
 {
 	"name": "xima/xima-typo3-kesearch-extended",
-	"description": "Extends ke_search with weighted ranking, synonym groups and keywords.",
+	"description": "Extends ke_search with weighted ranking, synonym groups, keywords, autocomplete and spelling suggestions.",
 	"license": "GPL-2.0-or-later",
 	"type": "typo3-cms-extension",
 	"keywords": [
@@ -10,7 +10,9 @@
 		"search",
 		"ranking",
 		"synonyms",
-		"keywords"
+		"keywords",
+		"autocomplete",
+		"spelling"
 	],
 	"authors": [
 		{
@@ -79,7 +81,7 @@
 				"providesPackages": {}
 			},
 			"extension-key": "xima_typo3_kesearch_extended",
-			"version": "0.2.0",
+			"version": "0.3.0",
 			"web-dir": "public"
 		}
 	},
