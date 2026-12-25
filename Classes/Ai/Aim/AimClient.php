@@ -4,27 +4,45 @@ declare(strict_types=1);
 
 namespace Xima\XimaTypo3KesearchExtended\Ai\Aim;
 
-use B13\Aim\Ai;
+use B13\Aim\Capability\EmbeddingCapableInterface;
+use B13\Aim\Middleware\AiMiddlewarePipeline;
+use B13\Aim\Provider\ProviderResolver;
+use B13\Aim\Provider\ResolvedProvider;
+use B13\Aim\Request\EmbeddingRequest;
 use B13\Aim\Response\EmbeddingResponse;
 use Xima\XimaTypo3KesearchExtended\Ai\EmbeddingConfiguration;
 use Xima\XimaTypo3KesearchExtended\Ai\EmbeddingFailedException;
 
+/**
+ * AiM's facade sends a request to its default provider when the requested one is
+ * unavailable. A chosen provider is therefore resolved here and asked alone, so texts
+ * never reach a provider nobody chose.
+ */
 final readonly class AimClient implements AimClientInterface
 {
     public function __construct(
-        private Ai $ai,
+        private ProviderResolver $providerResolver,
+        private AiMiddlewarePipeline $pipeline,
     ) {
     }
 
     public function embed(array $texts, int $dimensions, string $model, string $provider): EmbeddingResponse
     {
-        $response = $this->ai->embed(
+        $resolvedProvider = $this->resolve($provider, $model);
+        $request = new EmbeddingRequest(
+            configuration: $resolvedProvider->configuration,
             input: $texts,
-            dimensions: $dimensions,
             model: $model,
-            extensionKey: EmbeddingConfiguration::EXTENSION_KEY,
-            provider: $provider,
+            dimensions: $dimensions,
+            metadata: ['extension' => EmbeddingConfiguration::EXTENSION_KEY],
         );
+
+        $response = $provider === ''
+            ? $this->pipeline->dispatchWithFallback(
+                $request,
+                $this->providerResolver->buildFallbackChain(EmbeddingCapableInterface::class, $resolvedProvider),
+            )
+            : $this->pipeline->dispatch($request, $resolvedProvider);
 
         if (!$response instanceof EmbeddingResponse) {
             throw new EmbeddingFailedException(
@@ -34,5 +52,14 @@ final readonly class AimClient implements AimClientInterface
         }
 
         return $response;
+    }
+
+    private function resolve(string $provider, string $model): ResolvedProvider
+    {
+        if ($provider === '') {
+            return $this->providerResolver->resolveForCapability(EmbeddingCapableInterface::class);
+        }
+
+        return $this->providerResolver->resolveByString($provider . ':' . $model, EmbeddingCapableInterface::class);
     }
 }
