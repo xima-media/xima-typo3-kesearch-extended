@@ -8,6 +8,7 @@ services:
     resource: '../Classes/*'
     exclude:
       - '../Classes/Ai/Aim/*'
+      - '../Classes/Ai/Answer/{AnswerFailedException,AnswerRefusal,AnswerSource,AnswerTextFilter}.php'
       - '../Classes/Ai/{Embedding,EmbeddingFailedException}.php'
       - '../Classes/Ai/Index/{EmbeddingSchemaException,EmbeddingStatusProvider,SynchronisationResult,VectorTypeDriverMiddleware}.php'
       - '../Classes/Synonym/{ExpandedSearchWords,SynonymExpander,SynonymGroup}.php'
@@ -29,6 +30,29 @@ services:
   Xima\XimaTypo3KesearchExtended\Ai\VisitorRequestLimiter:
     arguments:
       $storage: '@TYPO3\CMS\Core\RateLimiter\Storage\CachingFrameworkStorage'
+
+  xima_typo3_kesearch_extended.answer_request_limiter:
+    class: Xima\XimaTypo3KesearchExtended\Ai\VisitorRequestLimiter
+    arguments:
+      $storage: '@TYPO3\CMS\Core\RateLimiter\Storage\CachingFrameworkStorage'
+      $scope: 'answer'
+      $defaultRequestsPerMinute: 5
+      $defaultRequestsPerDay: 200
+
+  Xima\XimaTypo3KesearchExtended\Ai\VisitorRequestLimiter $answerRequestLimiter: '@xima_typo3_kesearch_extended.answer_request_limiter'
+
+  Xima\XimaTypo3KesearchExtended\Ai\Answer\AnswerGuard:
+    public: true
+
+  Xima\XimaTypo3KesearchExtended\Ai\Answer\AnswerCache:
+    public: true
+    arguments:
+      $answerCache: '@cache.xima_typo3_kesearch_extended_answer'
+
+  cache.xima_typo3_kesearch_extended_answer:
+    class: TYPO3\CMS\Core\Cache\Frontend\FrontendInterface
+    factory: ['@TYPO3\CMS\Core\Cache\CacheManager', 'getCache']
+    arguments: ['xima_typo3_kesearch_extended_answer']
 
   Xima\XimaTypo3KesearchExtended\EventListener\StoreRankingFactor:
     tags:

@@ -148,10 +148,35 @@ final class VisitorRequestLimiterTest extends UnitTestCase
         }
     }
 
+    #[Test]
+    public function eachScopeHasItsOwnCountersAndSettings(): void
+    {
+        $settings = ['visitorRequestsPerMinute' => '1', 'answerRequestsPerMinute' => '2'];
+        $search = $this->limiter($settings);
+        $answer = $this->limiter($settings, 'answer');
+
+        self::assertTrue($search->accept($this->request('203.0.113.7')));
+        self::assertFalse($search->accept($this->request('203.0.113.7')));
+        self::assertTrue($answer->accept($this->request('203.0.113.7')));
+        self::assertTrue($answer->accept($this->request('203.0.113.7')));
+        self::assertFalse($answer->accept($this->request('203.0.113.7')));
+    }
+
+    #[Test]
+    public function aScopeUsesItsDefaultsWithoutSettings(): void
+    {
+        $answer = $this->limiter([], 'answer', 1, 2);
+
+        self::assertTrue($answer->accept($this->request('203.0.113.7')));
+        self::assertFalse($answer->accept($this->request('203.0.113.7')));
+        self::assertTrue($answer->accept($this->request('203.0.113.8')));
+        self::assertFalse($answer->accept($this->request('203.0.113.9')));
+    }
+
     /**
      * @param array<string, string> $settings
      */
-    private function limiter(array $settings): VisitorRequestLimiter
+    private function limiter(array $settings, string $scope = 'visitor', int $defaultRequestsPerMinute = 20, int $defaultRequestsPerDay = 5000): VisitorRequestLimiter
     {
         $extensionConfiguration = self::createStub(ExtensionConfiguration::class);
         $extensionConfiguration->method('get')->willReturnCallback(
@@ -173,7 +198,7 @@ final class VisitorRequestLimiterTest extends UnitTestCase
             }
         };
 
-        return new VisitorRequestLimiter($extensionConfiguration, $this->storage, new HashService(), $logger);
+        return new VisitorRequestLimiter($extensionConfiguration, $this->storage, new HashService(), $logger, $scope, $defaultRequestsPerMinute, $defaultRequestsPerDay);
     }
 
     private function request(string $address): ServerRequest

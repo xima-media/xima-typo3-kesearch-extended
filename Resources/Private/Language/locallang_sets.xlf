@@ -99,6 +99,18 @@
             <trans-unit id="settings.description.kesearchExtended.hybrid.semanticResults">
                 <source>How many of the records closest in meaning join the keyword results.</source>
             </trans-unit>
+            <trans-unit id="settings.kesearchExtended.answer.enabled">
+                <source>AI answers</source>
+            </trans-unit>
+            <trans-unit id="settings.description.kesearchExtended.answer.enabled">
+                <source>Allows answers generated from the search results. Needs AiM and an AiM provider chosen for answers in the extension configuration.</source>
+            </trans-unit>
+            <trans-unit id="settings.kesearchExtended.answer.maxQuestionLength">
+                <source>Maximum question length</source>
+            </trans-unit>
+            <trans-unit id="settings.description.kesearchExtended.answer.maxQuestionLength">
+                <source>Longer questions are refused without asking the AI provider.</source>
+            </trans-unit>
         </body>
     </file>
 </xliff>

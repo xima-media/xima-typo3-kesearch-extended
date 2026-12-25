@@ -9,6 +9,10 @@ use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Tester\CommandTester;
 use TYPO3\CMS\Core\Http\ServerRequest;
 use TYPO3\TestingFramework\Core\Functional\FunctionalTestCase;
+use Xima\XimaTypo3KesearchExtended\Ai\Answer\AnswerGeneratorInterface;
+use Xima\XimaTypo3KesearchExtended\Ai\Answer\AnswerGuard;
+use Xima\XimaTypo3KesearchExtended\Ai\Answer\AnswerRefusal;
+use Xima\XimaTypo3KesearchExtended\Ai\Answer\UnavailableAnswerGenerator;
 use Xima\XimaTypo3KesearchExtended\Ai\EmbeddingFailedException;
 use Xima\XimaTypo3KesearchExtended\Ai\EmbeddingProviderInterface;
 use Xima\XimaTypo3KesearchExtended\Ai\Index\EmbeddingSchema;
@@ -69,6 +73,17 @@ final class WithoutAimTest extends FunctionalTestCase
         $request = new ServerRequest('https://example.com/search', 'GET', null, [], ['REMOTE_ADDR' => '203.0.113.7']);
 
         self::assertNull($this->get(VisitorQueryEmbedder::class)->embed('text', $request));
+    }
+
+    #[Test]
+    public function answersAreRefusedWithoutAim(): void
+    {
+        $site = $this->createSite('answers-without-aim', 1, [FeatureSettings::ANSWER => true]);
+        $request = (new ServerRequest('https://example.com/', 'POST', null, [], ['REMOTE_ADDR' => '203.0.113.7']))
+            ->withAttribute('site', $site);
+
+        self::assertInstanceOf(UnavailableAnswerGenerator::class, $this->get(AnswerGeneratorInterface::class));
+        self::assertSame(AnswerRefusal::NoProvider, $this->get(AnswerGuard::class)->refusal($request, 'When are you open?'));
     }
 
     #[Test]

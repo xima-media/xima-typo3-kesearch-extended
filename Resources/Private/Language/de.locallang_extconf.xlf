@@ -23,6 +23,18 @@
                 <source>Visitor requests per day: AI requests of all visitors together per day. 0 sends no visitor requests to the AI provider.</source>
                 <target>Besucheranfragen pro Tag: KI-Anfragen aller Besucher zusammen pro Tag. Bei 0 gehen keine Besucheranfragen an den KI-Provider.</target>
             </trans-unit>
+            <trans-unit id="answerProvider">
+                <source>AiM provider for answers: provider and model in AiM's notation, for example "ollama:llama3.2". Questions go to this provider only. Empty turns answers off.</source>
+                <target>AiM-Provider für Antworten: Provider und Modell in der Schreibweise von AiM, zum Beispiel „ollama:llama3.2“. Fragen gehen nur an diesen Provider. Leer schaltet Antworten ab.</target>
+            </trans-unit>
+            <trans-unit id="answerRequestsPerMinute">
+                <source>Answers per minute: questions one IP address may ask per minute. 0 turns answers off.</source>
+                <target>Antworten pro Minute: Fragen, die eine IP-Adresse pro Minute stellen darf. Bei 0 sind Antworten abgeschaltet.</target>
+            </trans-unit>
+            <trans-unit id="answerRequestsPerDay">
+                <source>Answers per day: questions of all visitors together per day. 0 turns answers off.</source>
+                <target>Antworten pro Tag: Fragen aller Besucher zusammen pro Tag. Bei 0 sind Antworten abgeschaltet.</target>
+            </trans-unit>
             <trans-unit id="semanticMaxDistance">
                 <source>Semantic maximum distance: cosine distance (0 to 2) a record may have from the search to join the results as a semantic hit. Depends on the model, 0 takes the closest records at any distance.</source>
                 <target>Maximale semantische Distanz: Kosinus-Distanz (0 bis 2), die ein Datensatz höchstens von der Suche haben darf, um als semantischer Treffer hinzuzukommen. Hängt vom Modell ab, bei 0 kommen die nächsten Datensätze in jeder Distanz hinzu.</target>
