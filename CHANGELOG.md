@@ -6,6 +6,8 @@ All notable changes to this project are documented in this file. The format foll
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-25
+
 ### Added
 
 - Optional AiM (`b13/aim` 0.5) support: services that need AiM are only registered when it is installed, otherwise embeddings fail with a message naming the package
