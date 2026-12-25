@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Xima\XimaTypo3KesearchExtended\Ai\Aim;
 
 use B13\Aim\Capability\EmbeddingCapableInterface;
+use B13\Aim\Governance\PrivacyLevel;
 use B13\Aim\Middleware\AiMiddlewarePipeline;
 use B13\Aim\Provider\ProviderResolver;
 use B13\Aim\Provider\ResolvedProvider;
@@ -20,9 +21,15 @@ use Xima\XimaTypo3KesearchExtended\Ai\EmbeddingFailedException;
  */
 final readonly class AimClient implements AimClientInterface
 {
+    /**
+     * @param PrivacyLevel|null $privacyLevel only raises the level of the AiM configuration, never lowers it
+     * @param bool $fallbackAllowed AiM logs the errors of fallback providers, which can quote the input
+     */
     public function __construct(
         private ProviderResolver $providerResolver,
         private AiMiddlewarePipeline $pipeline,
+        private ?PrivacyLevel $privacyLevel = null,
+        private bool $fallbackAllowed = true,
     ) {
     }
 
@@ -35,9 +42,10 @@ final readonly class AimClient implements AimClientInterface
             model: $model,
             dimensions: $dimensions,
             metadata: ['extension' => EmbeddingConfiguration::EXTENSION_KEY],
+            privacyLevelOverride: $this->privacyLevel,
         );
 
-        $response = $provider === ''
+        $response = $provider === '' && $this->fallbackAllowed
             ? $this->pipeline->dispatchWithFallback(
                 $request,
                 $this->providerResolver->buildFallbackChain(EmbeddingCapableInterface::class, $resolvedProvider),

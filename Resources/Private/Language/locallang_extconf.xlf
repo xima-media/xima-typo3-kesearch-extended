@@ -10,7 +10,13 @@
                 <source>Embedding dimensions: number of values the model returns per text.</source>
             </trans-unit>
             <trans-unit id="aimProvider">
-                <source>AiM provider: identifier of the AiM provider for embeddings, for example "ollama". Embeddings go to this provider only. Empty lets AiM choose, which may switch to another model.</source>
+                <source>AiM provider: identifier of the AiM provider for embeddings, for example "ollama". Embeddings go to this provider only. Empty lets AiM choose, which may switch to another model. Visitor search words always go to one provider only.</source>
+            </trans-unit>
+            <trans-unit id="visitorRequestsPerMinute">
+                <source>Visitor requests per minute: AI requests one IP address may send per minute. 0 sends no visitor requests to the AI provider.</source>
+            </trans-unit>
+            <trans-unit id="visitorRequestsPerDay">
+                <source>Visitor requests per day: AI requests of all visitors together per day. 0 sends no visitor requests to the AI provider.</source>
             </trans-unit>
         </body>
     </file>

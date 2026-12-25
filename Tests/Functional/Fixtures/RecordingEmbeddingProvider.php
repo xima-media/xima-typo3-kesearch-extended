@@ -21,9 +21,17 @@ final class RecordingEmbeddingProvider implements AiProviderInterface, Embedding
      */
     public bool $failing = false;
 
+    /**
+     * Throws like HTTP clients that quote the response body, which can repeat the input.
+     */
+    public bool $throwing = false;
+
     public function processEmbeddingRequest(EmbeddingRequest $request): EmbeddingResponse
     {
         $this->requests[] = $request;
+        if ($this->throwing) {
+            throw new \RuntimeException(sprintf('Server answered: cannot embed "%s".', implode('", "', $request->input)), 1798197001);
+        }
         if ($this->failing) {
             return new EmbeddingResponse(errors: [sprintf('Cannot embed "%s".', implode('", "', $request->input))]);
         }
