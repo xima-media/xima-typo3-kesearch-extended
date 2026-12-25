@@ -21,11 +21,15 @@ final class MeasurementCorpusTest extends UnitTestCase
     {
         $titles = array_column(MeasurementCorpus::records(), 'title');
         self::assertSame($titles, array_unique($titles));
+        $withoutMatch = 0;
         foreach (MeasurementCorpus::queries() as $query) {
-            if ($query['expected'] !== '') {
-                self::assertContains($query['expected'], $titles, $query['query']);
+            if ($query['expected'] === '') {
+                $withoutMatch++;
+                continue;
             }
+            self::assertContains($query['expected'], $titles, $query['query']);
         }
+        self::assertSame(3, $withoutMatch);
     }
 
     #[Test]
@@ -47,12 +51,6 @@ final class MeasurementCorpusTest extends UnitTestCase
                 }
             }
         }
-    }
-
-    #[Test]
-    public function searchesWithoutExpectedRecordAreThere(): void
-    {
-        self::assertContains('', array_column(MeasurementCorpus::queries(), 'expected'));
     }
 
     /**

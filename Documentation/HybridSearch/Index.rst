@@ -84,8 +84,10 @@ permitted chunks:
 
 Measured with the :ref:`script <hybrid-search-measuring>` and random vectors of
 768 dimensions, in the DDEV demo with MariaDB 11.8 on four cores of an AMD EPYC
-server. Only chunks that pass the conditions of the search count: starting
-points, language, filters, user groups, start and end time.
+server. The measurement compares all of its chunks; a real search only compares
+the chunks that pass its conditions, such as starting points, language, filters,
+user groups, start and end time, so the number of chunks a visitor may find is
+what counts.
 
 ..  _hybrid-search-data:
 
