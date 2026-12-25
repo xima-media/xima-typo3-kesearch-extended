@@ -16,7 +16,9 @@ use Xima\XimaTypo3KesearchExtended\Ranking\RankingFactorModifier;
  * Finds the records nearest to a search among the rows that pass ke_search's own
  * WHERE, so starting points, language, facets, user groups and start and end time
  * apply exactly like in the keyword search. MariaDB's vector index cannot be combined
- * with such a WHERE, so all permitted chunks are compared.
+ * with such a WHERE, so all permitted chunks are compared. The search vector comes
+ * from a derived table, because MariaDB parses VEC_FromText() in the distance
+ * expression again for every chunk.
  */
 final readonly class SemanticSearch
 {
@@ -34,7 +36,7 @@ final readonly class SemanticSearch
      */
     public function nearest(Embedding $search, string $where, int $limit, float $maxDistance): array
     {
-        $distance = sprintf('VEC_DISTANCE_COSINE(e.%s, VEC_FromText(:vector))', EmbeddingSchema::VECTOR_COLUMN);
+        $distance = sprintf('VEC_DISTANCE_COSINE(e.%s, search.embedding)', EmbeddingSchema::VECTOR_COLUMN);
         $similarity = $this->rankingFactorModifier->modifyScore('1 - ' . $distance, '');
         $parameters = ['vector' => $search->toVectorText(), 'model' => $search->model];
         $cutoff = '';
@@ -44,7 +46,8 @@ final readonly class SemanticSearch
         }
 
         $sql = sprintf(
-            'SELECT e.index_uid FROM %1$s e INNER JOIN %2$s ON %2$s.uid = e.index_uid'
+            'SELECT e.index_uid FROM (SELECT VEC_FromText(:vector) AS embedding) search'
+            . ' INNER JOIN %1$s e INNER JOIN %2$s ON %2$s.uid = e.index_uid'
             . ' WHERE e.model = :model AND (%3$s)%4$s'
             . ' GROUP BY e.index_uid ORDER BY MAX(%5$s) DESC, e.index_uid LIMIT %6$d',
             EmbeddingSchema::TABLE,
