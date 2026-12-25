@@ -68,6 +68,10 @@ synonym groups and keywords.
 
         Add the records closest in meaning to the keyword results.
 
+    ..  card:: :ref:`Operating the hybrid search <hybrid-search>`
+
+        Costs, data sent to the provider, changing the model and the way back.
+
     ..  card:: :ref:`Developer <developer>`
 
         Change the relevance score from your own extension.
@@ -87,4 +91,5 @@ synonym groups and keywords.
     Spelling/Index
     Embeddings/Index
     Hybrid/Index
+    HybridSearch/Index
     Developer/Index
