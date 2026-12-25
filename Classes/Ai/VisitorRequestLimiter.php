@@ -24,6 +24,7 @@ final readonly class VisitorRequestLimiter
 {
     private const DEFAULT_REQUESTS_PER_MINUTE = 20;
     private const DEFAULT_REQUESTS_PER_DAY = 5000;
+    private const IPV4_MAPPED_PREFIX = "\0\0\0\0\0\0\0\0\0\0\xff\xff";
 
     public function __construct(
         private ExtensionConfiguration $extensionConfiguration,
@@ -80,13 +81,17 @@ final readonly class VisitorRequestLimiter
 
     /**
      * One IPv6 connection usually owns a whole /64 network, so it counts as one address.
+     * Dual-stack servers report IPv4 visitors as ::ffff:a.b.c.d, which are no such network.
      */
     private function addressKey(ServerRequestInterface $request): string
     {
         $normalizedParams = $request->getAttribute('normalizedParams') ?? NormalizedParams::createFromRequest($request);
         $address = $normalizedParams->getRemoteAddress();
         if (filter_var($address, FILTER_VALIDATE_IP, FILTER_FLAG_IPV6) !== false) {
-            $address = (string)inet_ntop(substr((string)inet_pton($address), 0, 8) . str_repeat("\0", 8));
+            $packedAddress = (string)inet_pton($address);
+            $address = str_starts_with($packedAddress, self::IPV4_MAPPED_PREFIX)
+                ? (string)inet_ntop(substr($packedAddress, 12))
+                : (string)inet_ntop(substr($packedAddress, 0, 8) . str_repeat("\0", 8));
         }
 
         return $this->hashService->hmac($address, self::class);

@@ -216,6 +216,9 @@ visitors are protected by this extension:
 
 *   AiM logs them with the privacy level *reduced*, or stricter if the AiM
     configuration says so: tokens, costs and duration, never the search words.
+*   They go to one provider only: the one set in :confval:`extconf-aim-provider`
+    or, if that is empty, AiM's default provider for embeddings. AiM's fallback
+    chain is not used, because AiM logs the errors of fallback providers.
 *   Failures are logged by their error code only, because provider messages can
     quote the input. IP addresses are only stored as a keyed hash.
 *   AiM adds no system prompt to embedding requests.

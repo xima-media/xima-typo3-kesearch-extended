@@ -23,11 +23,13 @@ final readonly class AimClient implements AimClientInterface
 {
     /**
      * @param PrivacyLevel|null $privacyLevel only raises the level of the AiM configuration, never lowers it
+     * @param bool $fallbackAllowed AiM logs the errors of fallback providers, which can quote the input
      */
     public function __construct(
         private ProviderResolver $providerResolver,
         private AiMiddlewarePipeline $pipeline,
         private ?PrivacyLevel $privacyLevel = null,
+        private bool $fallbackAllowed = true,
     ) {
     }
 
@@ -43,7 +45,7 @@ final readonly class AimClient implements AimClientInterface
             privacyLevelOverride: $this->privacyLevel,
         );
 
-        $response = $provider === ''
+        $response = $provider === '' && $this->fallbackAllowed
             ? $this->pipeline->dispatchWithFallback(
                 $request,
                 $this->providerResolver->buildFallbackChain(EmbeddingCapableInterface::class, $resolvedProvider),

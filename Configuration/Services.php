@@ -39,7 +39,8 @@ return static function (ContainerConfigurator $configurator, ContainerBuilder $c
     $services->alias(EmbeddingProviderInterface::class, AimEmbeddingProvider::class)->public();
 
     $services->set('xima_typo3_kesearch_extended.visitor_aim_client', AimClient::class)
-        ->arg('$privacyLevel', PrivacyLevel::Reduced);
+        ->arg('$privacyLevel', PrivacyLevel::Reduced)
+        ->arg('$fallbackAllowed', false);
     $services->set('xima_typo3_kesearch_extended.visitor_embedding_provider', AimEmbeddingProvider::class)
         ->arg('$client', service('xima_typo3_kesearch_extended.visitor_aim_client'));
     $services->alias($visitorEmbeddingProvider, 'xima_typo3_kesearch_extended.visitor_embedding_provider');

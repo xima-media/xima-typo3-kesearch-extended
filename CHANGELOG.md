@@ -10,7 +10,7 @@ All notable changes to this project are documented in this file. The format foll
 
 - Optional AiM (`b13/aim` 0.5) support: services that need AiM are only registered when it is installed, otherwise embeddings fail with a message naming the package
 - Extension configuration `embeddingModel`, `embeddingDimensions` and `aimProvider`; responses from another model or with other dimensions are rejected, and with `aimProvider` set no other AiM provider is asked
-- Protection for AI requests made for visitors: AiM logs them without their text, failures are logged without the search words, and extension configuration `visitorRequestsPerMinute` (per IP address) and `visitorRequestsPerDay` (all visitors) limit them; at a limit the keyword search answers alone
+- Protection for AI requests made for visitors: AiM logs them without their text, failures are logged without the search words, they never use AiM's fallback chain, and extension configuration `visitorRequestsPerMinute` (per IP address) and `visitorRequestsPerDay` (all visitors) limit them; at a limit the keyword search answers alone
 
 ## [0.3.0] - 2026-12-25
 

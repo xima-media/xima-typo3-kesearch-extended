@@ -102,6 +102,30 @@ final class VisitorQueryTest extends FunctionalTestCase
     }
 
     #[Test]
+    public function withoutAChosenProviderNoOtherProviderIsAsked(): void
+    {
+        $GLOBALS['TYPO3_CONF_VARS']['EXTENSIONS']['xima_typo3_kesearch_extended']['aimProvider'] = '';
+        $connection = $this->getConnectionPool()->getConnectionForTable('tx_aim_configuration');
+        $connection->update('tx_aim_configuration', ['rerouting_allowed' => 1], ['ai_provider' => 'recording']);
+        $other = new RecordingEmbeddingProvider();
+        $other->throwing = true;
+        $this->get(AiProviderRegistry::class)->addProvider($other->manifest('other'));
+        $connection->insert('tx_aim_configuration', [
+            'pid' => 0,
+            'ai_provider' => 'other',
+            'title' => 'other',
+            'model' => 'demo-model',
+            'accepts_rerouted_requests' => 1,
+        ]);
+        $this->provider->failing = true;
+
+        self::assertNull($this->embed());
+        self::assertCount(1, $this->provider->requests);
+        self::assertSame([], $other->requests);
+        $this->assertSearchWordIsInNoLog();
+    }
+
+    #[Test]
     public function atTheLimitNoRequestReachesTheProvider(): void
     {
         self::assertNotNull($this->embed());

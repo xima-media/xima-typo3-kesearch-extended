@@ -84,6 +84,16 @@ final class VisitorRequestLimiterTest extends UnitTestCase
     }
 
     #[Test]
+    public function countsAnIpv4MappedAddressAsItsIpv4Address(): void
+    {
+        $limiter = $this->limiter(['visitorRequestsPerMinute' => '1']);
+
+        self::assertTrue($limiter->accept($this->request('::ffff:203.0.113.7')));
+        self::assertTrue($limiter->accept($this->request('::ffff:203.0.113.8')));
+        self::assertFalse($limiter->accept($this->request('203.0.113.7')));
+    }
+
+    #[Test]
     public function refusesAllVisitorsOnceTheDailyBudgetIsUsedUp(): void
     {
         $limiter = $this->limiter(['visitorRequestsPerDay' => '2']);
