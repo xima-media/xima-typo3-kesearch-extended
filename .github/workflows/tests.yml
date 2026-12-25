@@ -96,8 +96,10 @@ jobs:
         with:
           autostart: false
 
-      - name: Start DDEV
-        run: ddev start
+      - name: Configure and start DDEV
+        run: |
+          ddev config --database=mariadb:11.8
+          ddev start
 
       - name: Install Composer dependencies
         run: |
@@ -109,7 +111,9 @@ jobs:
 
       # `ddev composer` always runs with XDEBUG_MODE=off, so call composer via `ddev exec`.
       - name: Run unit and functional tests with coverage
-        run: ddev exec XDEBUG_MODE=coverage composer test:coverage
+        run: |
+          ddev exec XDEBUG_MODE=coverage composer test:coverage:unit
+          ddev exec XDEBUG_MODE=coverage composer test:coverage:functional -- --fail-on-skipped
 
       # Uploaded separately so both suites stay distinguishable as flags in Codecov.
       - name: Upload unit coverage to Codecov
