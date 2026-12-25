@@ -19,6 +19,10 @@ All notable changes to this project are documented in this file. The format foll
 - Semantic autocomplete: with site setting `kesearchExtended.autocomplete.semantic.enabled` (off by default) records close in meaning to the typed text fill the places the matching titles leave free, with the same starting points, language, user groups and start and end time; without an embedding only the matching titles are suggested
 - Documentation on operating the hybrid search: requests, storage, measured search times, data sent to the provider, changing the model and going back; the repository contains a neutral corpus and a script to repeat the measurements
 
+### Fixed
+
+- The TER package contains all classes: the 0.3.0 package lacked `SpellingCorrector`, which broke classic installations
+
 ## [0.3.0] - 2026-12-25
 
 ### Added
