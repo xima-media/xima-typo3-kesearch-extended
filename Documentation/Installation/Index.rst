@@ -25,3 +25,20 @@ The extension adds columns to :sql:`pages`, :sql:`tx_kesearch_indexerconfig` and
 
 Add the site set ``xima/kesearch-extended`` to switch the ranking factor off per site, see
 :ref:`configuration`.
+
+..  _installation-ai:
+
+Optional AI services
+====================
+
+AI features need the extension `AiM <https://packagist.org/packages/b13/aim>`__
+(``b13/aim`` 0.5); the vector search that builds on it will need MariaDB 11.8 or
+later. Everything else works without them, and installing AiM does not change
+search results.
+
+..  code-block:: bash
+
+    composer require b13/aim
+
+Without AiM, a feature that needs embeddings fails with a message that names
+the missing package.

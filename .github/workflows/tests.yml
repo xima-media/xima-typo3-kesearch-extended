@@ -44,18 +44,20 @@ jobs:
         run: composer test:unit
 
   functional-tests:
-    name: Functional (PHP ${{ matrix.php-version }}, TYPO3 ${{ matrix.typo3-version }})
+    name: Functional (PHP ${{ matrix.php-version }}, TYPO3 ${{ matrix.typo3-version }}, ${{ matrix.aim && 'with' || 'without' }} AiM)
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
         include:
-          - { typo3-version: "13.4", php-version: "8.2" }
-          - { typo3-version: "13.4", php-version: "8.3" }
-          - { typo3-version: "13.4", php-version: "8.4" }
-          - { typo3-version: "14.3", php-version: "8.2" }
-          - { typo3-version: "14.3", php-version: "8.4" }
-          - { typo3-version: "14.3", php-version: "8.5" }
+          - { typo3-version: "13.4", php-version: "8.2", database: "mariadb:10.11", aim: false }
+          - { typo3-version: "13.4", php-version: "8.3", database: "mariadb:10.11", aim: false }
+          - { typo3-version: "13.4", php-version: "8.4", database: "mariadb:10.11", aim: false }
+          - { typo3-version: "14.3", php-version: "8.2", database: "mariadb:10.11", aim: false }
+          - { typo3-version: "14.3", php-version: "8.4", database: "mariadb:10.11", aim: false }
+          - { typo3-version: "14.3", php-version: "8.5", database: "mariadb:10.11", aim: false }
+          - { typo3-version: "13.4", php-version: "8.4", database: "mariadb:11.8", aim: true }
+          - { typo3-version: "14.3", php-version: "8.5", database: "mariadb:11.8", aim: true }
 
     steps:
       - uses: actions/checkout@v7
@@ -67,16 +69,21 @@ jobs:
 
       - name: Configure and start DDEV
         run: |
-          ddev config --php-version=${{ matrix.php-version }}
+          ddev config --php-version=${{ matrix.php-version }} --database=${{ matrix.database }}
           ddev start
+
+      - name: Remove AiM
+        if: ${{ !matrix.aim }}
+        run: ddev composer remove --dev --no-update b13/aim
 
       - name: Install Composer dependencies
         run: |
           ddev composer config github-oauth.github.com ${{ secrets.GITHUB_TOKEN }}
           ddev composer update --no-progress --with=typo3/cms-core:"^${{ matrix.typo3-version }}"
 
+      # With AiM, no test may be skipped for a missing package.
       - name: Run functional tests
-        run: ddev composer test:functional
+        run: ddev composer test:functional -- ${{ matrix.aim && '--fail-on-skipped' || '' }}
 
   coverage:
     name: Coverage

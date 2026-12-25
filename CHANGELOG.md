@@ -6,6 +6,11 @@ All notable changes to this project are documented in this file. The format foll
 
 ## [Unreleased]
 
+### Added
+
+- Optional AiM (`b13/aim` 0.5) support: services that need AiM are only registered when it is installed, otherwise embeddings fail with a message naming the package
+- Extension configuration `embeddingModel`, `embeddingDimensions` and `aimProvider`; responses from another model or with other dimensions are rejected
+
 ## [0.3.0] - 2026-12-25
 
 ### Added

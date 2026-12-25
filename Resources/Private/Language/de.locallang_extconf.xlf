@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8" standalone="yes" ?>
+<xliff version="1.2" xmlns="urn:oasis:names:tc:xliff:document:1.2">
+    <file source-language="en" target-language="de" datatype="plaintext" original="messages" date="2026-12-25T00:00:00Z" product-name="xima_typo3_kesearch_extended">
+        <header/>
+        <body>
+            <trans-unit id="embeddingModel">
+                <source>Embedding model: used for all embeddings. Changing it requires embedding the whole index again.</source>
+                <target>Embedding-Modell: wird für alle Embeddings verwendet. Nach einem Wechsel muss der ganze Index neu berechnet werden.</target>
+            </trans-unit>
+            <trans-unit id="embeddingDimensions">
+                <source>Embedding dimensions: number of values the model returns per text.</source>
+                <target>Embedding-Dimensionen: Anzahl der Werte, die das Modell je Text liefert.</target>
+            </trans-unit>
+            <trans-unit id="aimProvider">
+                <source>AiM provider: identifier of the AiM provider for embeddings, for example "ollama". Empty lets AiM choose, which may switch to another model.</source>
+                <target>AiM-Provider: Kennung des AiM-Providers für Embeddings, zum Beispiel „ollama“. Leer lässt AiM wählen, das dabei auf ein anderes Modell wechseln kann.</target>
+            </trans-unit>
+        </body>
+    </file>
+</xliff>
