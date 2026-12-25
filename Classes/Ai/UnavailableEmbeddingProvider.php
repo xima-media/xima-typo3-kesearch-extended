@@ -17,12 +17,12 @@ final readonly class UnavailableEmbeddingProvider implements EmbeddingProviderIn
 
     public function embed(string $text): Embedding
     {
-        throw $this->unavailable();
+        throw self::unavailable();
     }
 
     public function embedBatch(array $texts): array
     {
-        throw $this->unavailable();
+        throw self::unavailable();
     }
 
     public function model(): string
@@ -35,7 +35,7 @@ final readonly class UnavailableEmbeddingProvider implements EmbeddingProviderIn
         return $this->configuration->dimensions();
     }
 
-    private function unavailable(): EmbeddingFailedException
+    public static function unavailable(): EmbeddingFailedException
     {
         return new EmbeddingFailedException(
             'Embeddings need the extension b13/aim. Install it with "composer require b13/aim" and configure an AiM provider that offers embeddings.',

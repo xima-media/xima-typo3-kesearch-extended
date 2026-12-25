@@ -32,7 +32,7 @@ Optional AI services
 ====================
 
 AI features need the extension `AiM <https://packagist.org/packages/b13/aim>`__
-(``b13/aim`` 0.5); the vector search that builds on it will need MariaDB 11.8 or
+(``b13/aim`` 0.5), and :ref:`embeddings <embeddings>` also need MariaDB 11.8 or
 later. Everything else works without them, and installing AiM does not change
 search results.
 

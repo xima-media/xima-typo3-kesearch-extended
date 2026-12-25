@@ -7,10 +7,12 @@ use B13\Aim\Governance\PrivacyLevel;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
 use Symfony\Component\DependencyInjection\Loader\Configurator\ContainerConfigurator;
 use function Symfony\Component\DependencyInjection\Loader\Configurator\service;
+use TYPO3\CMS\Reports\StatusProviderInterface;
 use Xima\XimaTypo3KesearchExtended\Ai\Aim\AimClient;
 use Xima\XimaTypo3KesearchExtended\Ai\Aim\AimClientInterface;
 use Xima\XimaTypo3KesearchExtended\Ai\Aim\AimEmbeddingProvider;
 use Xima\XimaTypo3KesearchExtended\Ai\EmbeddingProviderInterface;
+use Xima\XimaTypo3KesearchExtended\Ai\Index\EmbeddingStatusProvider;
 use Xima\XimaTypo3KesearchExtended\Ai\UnavailableEmbeddingProvider;
 
 /**
@@ -21,11 +23,17 @@ use Xima\XimaTypo3KesearchExtended\Ai\UnavailableEmbeddingProvider;
  *
  * Visitor queries get an own embedding provider, autowired by the argument name
  * $visitorEmbeddingProvider, whose requests AiM logs without their text.
+ *
+ * typo3/cms-reports is optional too, and its interface is needed to load the status.
  */
 return static function (ContainerConfigurator $configurator, ContainerBuilder $container): void {
     $services = $configurator->services();
     $services->defaults()->autowire()->autoconfigure();
     $visitorEmbeddingProvider = EmbeddingProviderInterface::class . ' $visitorEmbeddingProvider';
+
+    if (interface_exists(StatusProviderInterface::class)) {
+        $services->set(EmbeddingStatusProvider::class);
+    }
 
     if (!$container->hasDefinition(Ai::class)) {
         $services->alias(EmbeddingProviderInterface::class, UnavailableEmbeddingProvider::class)->public();

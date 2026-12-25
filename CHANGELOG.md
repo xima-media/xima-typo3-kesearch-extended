@@ -11,6 +11,9 @@ All notable changes to this project are documented in this file. The format foll
 - Optional AiM (`b13/aim` 0.5) support: services that need AiM are only registered when it is installed, otherwise embeddings fail with a message naming the package
 - Extension configuration `embeddingModel`, `embeddingDimensions` and `aimProvider`; responses from another model or with other dimensions are rejected, and with `aimProvider` set no other AiM provider is asked
 - Protection for AI requests made for visitors: AiM logs them without their text, failures are logged without the search words, they never use AiM's fallback chain, and extension configuration `visitorRequestsPerMinute` (per IP address) and `visitorRequestsPerDay` (all visitors) limit them; at a limit the keyword search answers alone
+- Embeddings of the index records on MariaDB 11.8: command `kesearch-extended:embeddings` stores them in chunks and only sends new and changed records to the AI provider
+- Status report shows whether all index records have an embedding and names a missing package or an unsupported database
+- The database analyser of the install tool reads tables with `VECTOR` columns
 
 ## [0.3.0] - 2026-12-25
 

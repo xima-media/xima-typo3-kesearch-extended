@@ -60,6 +60,10 @@ synonym groups and keywords.
 
         Offer a corrected search phrase when a search finds nothing.
 
+    ..  card:: :ref:`Embeddings <embeddings>`
+
+        Store embeddings of the index records for semantic search.
+
     ..  card:: :ref:`Developer <developer>`
 
         Change the relevance score from your own extension.
@@ -77,4 +81,5 @@ synonym groups and keywords.
     Keywords/Index
     Autocomplete/Index
     Spelling/Index
+    Embeddings/Index
     Developer/Index

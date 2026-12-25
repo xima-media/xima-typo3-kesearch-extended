@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use Xima\XimaTypo3KesearchExtended\Ai\Index\VectorTypeDriverMiddleware;
 use Xima\XimaTypo3KesearchExtended\Autocomplete\AutocompleteMiddleware;
 use Xima\XimaTypo3KesearchExtended\Hook\RankingHook;
 use Xima\XimaTypo3KesearchExtended\Query\SearchQueryHook;
@@ -16,3 +17,7 @@ $GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['ke_search']['modifySearchWords'][] = Sea
 $GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['ke_search']['modifySearchWordsInSearchExecutionContext'][] = SearchWordHook::class;
 $GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['ke_search']['noResultsHandler'][] = SpellingSuggestionHook::class;
 $GLOBALS['TYPO3_CONF_VARS']['FE']['cacheHash']['excludedParameters'][] = AutocompleteMiddleware::PARAMETER;
+$GLOBALS['TYPO3_CONF_VARS']['DB']['globalDriverMiddlewares']['xima/kesearch-extended-vector-type'] = [
+    'target' => VectorTypeDriverMiddleware::class,
+    'after' => ['typo3/core/custom-platform-driver-middleware', 'typo3/core/custom-pdo-driver-result-middleware'],
+];

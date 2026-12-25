@@ -9,6 +9,7 @@ services:
     exclude:
       - '../Classes/Ai/Aim/*'
       - '../Classes/Ai/{Embedding,EmbeddingFailedException}.php'
+      - '../Classes/Ai/Index/{EmbeddingSchemaException,EmbeddingStatusProvider,SynchronisationResult,VectorTypeDriverMiddleware}.php'
       - '../Classes/Synonym/{ExpandedSearchWords,SynonymExpander,SynonymGroup}.php'
 
   Xima\XimaTypo3KesearchExtended\Query\SearchQueryHook:

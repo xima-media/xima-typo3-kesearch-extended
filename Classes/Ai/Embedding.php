@@ -18,4 +18,12 @@ final readonly class Embedding
         public string $model,
     ) {
     }
+
+    /**
+     * The text form of MariaDB's VEC_FromText().
+     */
+    public function toVectorText(): string
+    {
+        return json_encode($this->vector, JSON_THROW_ON_ERROR | JSON_PRESERVE_ZERO_FRACTION);
+    }
 }

@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="utf-8" standalone="yes" ?>
+<xliff version="1.2" xmlns="urn:oasis:names:tc:xliff:document:1.2">
+    <file source-language="en" target-language="de" datatype="plaintext" original="messages" date="2026-12-25T00:00:00Z" product-name="xima_typo3_kesearch_extended">
+        <header/>
+        <body>
+            <trans-unit id="label">
+                <source>ke_search extended</source>
+                <target>ke_search extended</target>
+            </trans-unit>
+            <trans-unit id="title">
+                <source>Embeddings</source>
+                <target>Embeddings</target>
+            </trans-unit>
+            <trans-unit id="value.unavailable">
+                <source>Not available</source>
+                <target>Nicht verfügbar</target>
+            </trans-unit>
+            <trans-unit id="value.incomplete">
+                <source>Incomplete</source>
+                <target>Unvollständig</target>
+            </trans-unit>
+            <trans-unit id="value.complete">
+                <source>Complete</source>
+                <target>Vollständig</target>
+            </trans-unit>
+            <trans-unit id="message.missingAim">
+                <source>Embeddings need the extension b13/aim. Install it with "composer require b13/aim". All other features work without it.</source>
+                <target>Embeddings benötigen die Extension b13/aim. Installieren Sie sie mit „composer require b13/aim“. Alle anderen Funktionen arbeiten ohne sie.</target>
+            </trans-unit>
+            <trans-unit id="message.unsupportedDatabase">
+                <source>Embeddings need MariaDB 11.8 or later, the database is %s. All other features work without it.</source>
+                <target>Embeddings benötigen MariaDB 11.8 oder neuer, die Datenbank ist %s. Alle anderen Funktionen arbeiten ohne sie.</target>
+            </trans-unit>
+            <trans-unit id="message.missingTable">
+                <source>The table %s is missing. Update the database schema.</source>
+                <target>Die Tabelle %s fehlt. Aktualisieren Sie das Datenbankschema.</target>
+            </trans-unit>
+            <trans-unit id="message.missingColumn">
+                <source>The vector column is missing. Run "vendor/bin/typo3 kesearch-extended:embeddings".</source>
+                <target>Die Vektorspalte fehlt. Führen Sie „vendor/bin/typo3 kesearch-extended:embeddings“ aus.</target>
+            </trans-unit>
+            <trans-unit id="message.otherDimensions">
+                <source>The vector column has %d dimensions, %d are configured. Remove the column with "ALTER TABLE %s DROP COLUMN %s" and run "vendor/bin/typo3 kesearch-extended:embeddings" to calculate all embeddings again.</source>
+                <target>Die Vektorspalte hat %d Dimensionen, eingestellt sind %d. Entfernen Sie die Spalte mit „ALTER TABLE %s DROP COLUMN %s“ und führen Sie „vendor/bin/typo3 kesearch-extended:embeddings“ aus, um alle Embeddings neu zu berechnen.</target>
+            </trans-unit>
+            <trans-unit id="message.missingEmbeddings">
+                <source>%d index records have no embedding of the model "%s". Run "vendor/bin/typo3 kesearch-extended:embeddings" after every ke_search:indexing.</source>
+                <target>%d Indexeinträge haben kein Embedding des Modells „%s“. Führen Sie „vendor/bin/typo3 kesearch-extended:embeddings“ nach jedem ke_search:indexing aus.</target>
+            </trans-unit>
+            <trans-unit id="message.allEmbedded">
+                <source>%d index records have an embedding of the model "%s".</source>
+                <target>%d Indexeinträge haben ein Embedding des Modells „%s“.</target>
+            </trans-unit>
+        </body>
+    </file>
+</xliff>
