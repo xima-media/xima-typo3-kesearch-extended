@@ -32,6 +32,10 @@ synonym groups and keywords.
 
         Requirements and Composer installation.
 
+    ..  card:: :ref:`Migration <migration>`
+
+        Switch an existing ke_search site and go back if needed.
+
     ..  card:: :ref:`Configuration <configuration>`
 
         Switch the features on and off per site.
@@ -66,6 +70,7 @@ synonym groups and keywords.
     :hidden:
 
     Installation/Index
+    Migration/Index
     Configuration/Index
     Ranking/Index
     Synonyms/Index
