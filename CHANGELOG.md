@@ -16,6 +16,7 @@ All notable changes to this project are documented in this file. The format foll
 - The database analyser of the install tool reads tables with `VECTOR` columns
 - Semantic results: with site setting `kesearchExtended.hybrid.enabled` (off by default) the records closest in meaning to the search word join the keyword results, with the same starting points, language, filters, user groups and start and end time; both lists are merged by rank and weighted with the ranking factor, and the keyword search answers alone when no embedding is available
 - Site setting `kesearchExtended.hybrid.semanticResults` and extension configuration `semanticMaxDistance`
+- Semantic autocomplete: with site setting `kesearchExtended.autocomplete.semantic.enabled` (off by default) records close in meaning to the typed text fill the places the matching titles leave free, with the same starting points, language, user groups and start and end time; without an embedding only the matching titles are suggested
 
 ## [0.3.0] - 2026-12-25
 

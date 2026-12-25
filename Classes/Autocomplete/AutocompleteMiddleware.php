@@ -11,6 +11,7 @@ use Psr\Http\Server\RequestHandlerInterface;
 use TYPO3\CMS\Core\Http\JsonResponse;
 use TYPO3\CMS\Core\Site\Entity\Site;
 use TYPO3\CMS\Core\Site\Entity\SiteLanguage;
+use Xima\XimaTypo3KesearchExtended\Ai\Autocomplete\SemanticRecordSuggestions;
 use Xima\XimaTypo3KesearchExtended\Configuration\FeatureSettings;
 
 /**
@@ -27,6 +28,7 @@ final readonly class AutocompleteMiddleware implements MiddlewareInterface
     public function __construct(
         private FeatureSettings $featureSettings,
         private RecordSuggestionFinder $recordSuggestionFinder,
+        private SemanticRecordSuggestions $semanticRecordSuggestions,
         private SearchPhraseFinder $searchPhraseFinder,
     ) {
     }
@@ -48,6 +50,9 @@ final readonly class AutocompleteMiddleware implements MiddlewareInterface
         if ($startingPoints !== [] && $termLength >= max(1, $this->featureSettings->getAutocompleteMinLength($site)) && $termLength <= self::MAX_TERM_LENGTH) {
             $limit = min(max(1, $this->featureSettings->getAutocompleteMaxSuggestions($site)), self::MAX_SUGGESTIONS);
             $records = $this->recordSuggestionFinder->find($term, $startingPoints, $language->getLanguageId(), $limit, $request);
+            if ($this->featureSettings->isAutocompleteSemanticEnabled($site)) {
+                $records = $this->semanticRecordSuggestions->addTo($records, $term, $startingPoints, $language->getLanguageId(), $limit, $request);
+            }
             if ($this->featureSettings->isAutocompletePhrasesEnabled($site)) {
                 $phrases = $this->searchPhraseFinder->find(
                     $term,

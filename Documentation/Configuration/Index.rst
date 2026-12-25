@@ -131,6 +131,15 @@ site configuration module, category :guilabel:`ke_search extended`.
     never suggested. A phrase that contains one of them as whole words is left
     out, regardless of upper and lower case.
 
+..  confval:: kesearchExtended.autocomplete.semantic.enabled
+    :name: setting-autocomplete-semantic-enabled
+    :type: bool
+    :default: false
+
+    Label :guilabel:`Suggest similar records`. Fills free places of the
+    suggestions with :ref:`records similar in meaning <autocomplete-semantic>`.
+    Needs AiM and the :ref:`embeddings <embeddings>` of the index.
+
 ..  confval:: kesearchExtended.spelling.enabled
     :name: setting-spelling-enabled
     :type: bool
@@ -231,7 +240,9 @@ Settings that shape the shared index apply to all sites. Change them in
 
     Cosine distance, from ``0`` (same meaning) to ``2``, that a record may have
     from the search at most to join the results as a
-    :ref:`semantic result <hybrid>`. Distances depend on the model, so measure
+    :ref:`semantic result <hybrid>` or the
+    :ref:`autocomplete suggestions <autocomplete-semantic>`. Distances depend
+    on the model, so measure
     them with relevant and irrelevant searches of your own content before
     setting a value. ``0`` takes the closest records at any distance.
 

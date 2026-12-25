@@ -27,6 +27,7 @@ final class FeatureSettings
     public const AUTOCOMPLETE_PHRASES = 'kesearchExtended.autocomplete.phrases.enabled';
     public const AUTOCOMPLETE_PHRASES_MIN_DAYS = 'kesearchExtended.autocomplete.phrases.minDays';
     public const AUTOCOMPLETE_PHRASES_BLOCKLIST = 'kesearchExtended.autocomplete.phrases.blocklist';
+    public const AUTOCOMPLETE_SEMANTIC = 'kesearchExtended.autocomplete.semantic.enabled';
     public const SPELLING = 'kesearchExtended.spelling.enabled';
     public const HYBRID = 'kesearchExtended.hybrid.enabled';
     public const HYBRID_SEMANTIC_RESULTS = 'kesearchExtended.hybrid.semanticResults';
@@ -43,6 +44,7 @@ final class FeatureSettings
         self::AUTOCOMPLETE_PHRASES => false,
         self::AUTOCOMPLETE_PHRASES_MIN_DAYS => 3,
         self::AUTOCOMPLETE_PHRASES_BLOCKLIST => [],
+        self::AUTOCOMPLETE_SEMANTIC => false,
         self::SPELLING => false,
         self::HYBRID => false,
         self::HYBRID_SEMANTIC_RESULTS => 20,
@@ -111,6 +113,11 @@ final class FeatureSettings
         $entries = (array)$this->get(self::AUTOCOMPLETE_PHRASES_BLOCKLIST, $site);
 
         return array_values(array_filter(array_map(static fn (mixed $entry): string => trim((string)$entry), $entries), static fn (string $entry): bool => $entry !== ''));
+    }
+
+    public function isAutocompleteSemanticEnabled(?Site $site = null): bool
+    {
+        return (bool)$this->get(self::AUTOCOMPLETE_SEMANTIC, $site);
     }
 
     public function isSpellingEnabled(?Site $site = null): bool
