@@ -41,7 +41,6 @@ return [
         'phpunit.functional.xml',
         'phpunit.result.cache',
         'phpunit.unit.xml',
-        'rector.php',
         'renovate.json',
         'typoscript-lint.yml',
     ],

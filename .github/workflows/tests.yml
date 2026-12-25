@@ -157,3 +157,6 @@ jobs:
           grep -qx 'Configuration/Services.yaml' contents.txt
           grep -qx 'ext_emconf.php' contents.txt
           ! grep -qE '^(Tests|config|\.github|\.ddev|vendor)/|^AGENTS\.md$' contents.txt
+          git ls-files Classes Configuration Resources | sort > runtime.txt
+          missing=$(comm -23 runtime.txt contents.txt)
+          if [ -n "$missing" ]; then echo "Missing in the package:"; echo "$missing"; exit 1; fi
