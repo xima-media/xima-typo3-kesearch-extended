@@ -81,6 +81,18 @@
             <trans-unit id="settings.description.kesearchExtended.spelling.enabled">
                 <source>Suggests a corrected search phrase when a search finds nothing. Needs the vocabulary built by the command kesearch-extended:vocabulary.</source>
             </trans-unit>
+            <trans-unit id="settings.kesearchExtended.hybrid.enabled">
+                <source>Semantic results</source>
+            </trans-unit>
+            <trans-unit id="settings.description.kesearchExtended.hybrid.enabled">
+                <source>Adds the records closest in meaning to the keyword results. Needs AiM and the embeddings calculated by the command kesearch-extended:embeddings.</source>
+            </trans-unit>
+            <trans-unit id="settings.kesearchExtended.hybrid.semanticResults">
+                <source>Number of semantic results</source>
+            </trans-unit>
+            <trans-unit id="settings.description.kesearchExtended.hybrid.semanticResults">
+                <source>How many of the records closest in meaning join the keyword results.</source>
+            </trans-unit>
         </body>
     </file>
 </xliff>

@@ -6,14 +6,16 @@ namespace Xima\XimaTypo3KesearchExtended\Query;
 
 use Psr\Log\LoggerInterface;
 use Tpwd\KeSearch\Lib\Db;
+use Xima\XimaTypo3KesearchExtended\Ai\Hybrid\HybridResults;
 
 /**
  * The only getQueryParts hook of this extension. It finds the score expression
  * of ke_search once and lets the score modifiers change it, so no feature has
  * to parse the SQL itself.
  *
- * Only the score in the SELECT changes: the facet query of ke_search reuses
- * FROM and WHERE, which therefore have to stay untouched.
+ * Score modifiers only change the score in the SELECT, because the facet query
+ * of ke_search reuses FROM and WHERE. The last step, the hybrid results,
+ * changes the WHERE on purpose, so the facets count its results too.
  */
 final class SearchQueryHook
 {
@@ -27,6 +29,7 @@ final class SearchQueryHook
     public function __construct(
         private readonly iterable $scoreModifiers,
         private readonly LoggerInterface $logger,
+        private readonly ?HybridResults $hybridResults = null,
     ) {
     }
 
@@ -56,7 +59,7 @@ final class SearchQueryHook
         }
         $queryParts['SELECT'] = substr_replace($select, $modifiedScoreExpression, $match[0][1], strlen($scoreExpression));
 
-        return $queryParts;
+        return $this->hybridResults?->addTo($queryParts, $db, $scoreExpression, $modifiedScoreExpression) ?? $queryParts;
     }
 
     /**

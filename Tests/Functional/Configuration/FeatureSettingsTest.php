@@ -61,6 +61,8 @@ final class FeatureSettingsTest extends FunctionalTestCase
                 FeatureSettings::AUTOCOMPLETE_PHRASES_MIN_DAYS,
                 FeatureSettings::AUTOCOMPLETE_PHRASES_BLOCKLIST,
                 FeatureSettings::SPELLING,
+                FeatureSettings::HYBRID,
+                FeatureSettings::HYBRID_SEMANTIC_RESULTS,
             ],
             array_map(static fn (SettingDefinition $setting): string => $setting->key, $settings)
         );
@@ -108,6 +110,8 @@ final class FeatureSettingsTest extends FunctionalTestCase
                 FeatureSettings::AUTOCOMPLETE_PHRASES_MIN_DAYS => $featureSettings->getAutocompletePhrasesMinDays(),
                 FeatureSettings::AUTOCOMPLETE_PHRASES_BLOCKLIST => $featureSettings->getAutocompletePhrasesBlocklist(),
                 FeatureSettings::SPELLING => $featureSettings->isSpellingEnabled(),
+                FeatureSettings::HYBRID => $featureSettings->isHybridEnabled(),
+                FeatureSettings::HYBRID_SEMANTIC_RESULTS => $featureSettings->getHybridSemanticResults(),
             ],
             $defaults
         );

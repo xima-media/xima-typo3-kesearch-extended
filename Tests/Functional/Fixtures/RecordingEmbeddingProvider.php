@@ -26,6 +26,11 @@ final class RecordingEmbeddingProvider implements AiProviderInterface, Embedding
      */
     public bool $throwing = false;
 
+    /**
+     * @var list<float>
+     */
+    public array $vector = [0.1, 0.2, 0.3];
+
     public function processEmbeddingRequest(EmbeddingRequest $request): EmbeddingResponse
     {
         $this->requests[] = $request;
@@ -36,7 +41,7 @@ final class RecordingEmbeddingProvider implements AiProviderInterface, Embedding
             return new EmbeddingResponse(errors: [sprintf('Cannot embed "%s".', implode('", "', $request->input))]);
         }
 
-        return new EmbeddingResponse(array_fill(0, count($request->input), [0.1, 0.2, 0.3]));
+        return new EmbeddingResponse(array_fill(0, count($request->input), $this->vector));
     }
 
     public function manifest(string $identifier): AiProviderManifest

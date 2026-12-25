@@ -1,0 +1,29 @@
+"pages",,,,,,,,,,,,
+,"uid","pid","title","slug","is_siteroot","doktype",,,,,,
+,1,0,"Root","/",1,1,,,,,,
+,20,1,"Storage","/storage",0,254,,,,,,
+,30,1,"Other storage","/other-storage",0,254,,,,,,
+"tx_kesearch_index",,,,,,,,,,,,
+,"uid","pid","title","content","type","tags","sortdate","language","fe_group","starttime","endtime","tx_ximatypo3kesearchextended_ranking"
+,1,20,"Notebook fair","The notebook fair shows every notebook","page","#event#",1700000000,0,"",0,0,1.00
+,2,20,"Notebook sleeve","A sleeve for one notebook","page","#product#",1700000500,0,"",0,0,1.00
+,3,20,"Portable computer","Light machines for travelling","page","#product#",1700001000,0,"",0,0,1.00
+,4,20,"Travel guide","Work anywhere on the road","page","#event#",1700001500,0,"",0,0,1.00
+,5,20,"Members area","Only for registered members","page","#product#",1700002000,0,"1",0,0,1.00
+,6,20,"Coming soon","Published in the future","page","#product#",1700002500,0,"",2100000000,0,1.00
+,7,20,"Archive","No longer published","page","#product#",1700003000,0,"",0,946684800,1.00
+,8,20,"Reisecomputer","Leichte Geräte für unterwegs","page","#product#",1700003500,1,"",0,0,1.00
+,9,30,"Other site","Belongs to another site","page","#product#",1700004000,0,"",0,0,1.00
+,10,20,"Library","A new reading room","page","#event#",1700004500,0,"",0,0,1.00
+,11,20,"Contact","Call our office","page","",1700005000,0,"",0,0,1.00
+,12,20,"Delivery","Parcels arrive soon","page","#product#",1700005500,0,"",0,0,1.00
+,13,20,"Imprint","Example company","page","",1700006000,0,"",0,0,1.00
+,14,20,"Garden","Plants and flowers","page","",1700006500,0,"",0,0,1.00
+,15,20,"Kitchen","Pots and pans","page","#product#",1700007000,0,"",0,0,1.00
+"tx_kesearch_filters",,,,,,,,,,,,
+,"uid","pid","title","rendertype","options",,,,,,,
+,1,20,"Type","select","1,2",,,,,,,
+"tx_kesearch_filteroptions",,,,,,,,,,,,
+,"uid","pid","title","tag",,,,,,,,
+,1,20,"Product","product",,,,,,,,
+,2,20,"Event","event",,,,,,,,

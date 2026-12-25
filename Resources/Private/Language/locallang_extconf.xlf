@@ -18,6 +18,9 @@
             <trans-unit id="visitorRequestsPerDay">
                 <source>Visitor requests per day: AI requests of all visitors together per day. 0 sends no visitor requests to the AI provider.</source>
             </trans-unit>
+            <trans-unit id="semanticMaxDistance">
+                <source>Semantic maximum distance: cosine distance (0 to 2) a record may have from the search to join the results as a semantic hit. Depends on the model, 0 takes the closest records at any distance.</source>
+            </trans-unit>
         </body>
     </file>
 </xliff>

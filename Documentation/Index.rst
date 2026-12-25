@@ -64,6 +64,10 @@ synonym groups and keywords.
 
         Store embeddings of the index records for semantic search.
 
+    ..  card:: :ref:`Semantic results <hybrid>`
+
+        Add the records closest in meaning to the keyword results.
+
     ..  card:: :ref:`Developer <developer>`
 
         Change the relevance score from your own extension.
@@ -82,4 +86,5 @@ synonym groups and keywords.
     Autocomplete/Index
     Spelling/Index
     Embeddings/Index
+    Hybrid/Index
     Developer/Index

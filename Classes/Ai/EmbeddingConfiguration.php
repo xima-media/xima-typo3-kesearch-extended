@@ -46,6 +46,16 @@ final readonly class EmbeddingConfiguration
         return trim((string)$this->read('aimProvider'));
     }
 
+    /**
+     * Distances depend on the model, so a cutoff only makes sense for the model of the index.
+     */
+    public function semanticMaxDistance(): float
+    {
+        $distance = $this->read('semanticMaxDistance');
+
+        return is_numeric($distance) ? max(0.0, (float)$distance) : 0.0;
+    }
+
     private function read(string $path): mixed
     {
         try {

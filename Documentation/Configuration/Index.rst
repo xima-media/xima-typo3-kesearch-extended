@@ -140,6 +140,23 @@ site configuration module, category :guilabel:`ke_search extended`.
     :ref:`corrected search phrase <spelling>` when a search finds nothing.
     Needs the vocabulary built by the command ``kesearch-extended:vocabulary``.
 
+..  confval:: kesearchExtended.hybrid.enabled
+    :name: setting-hybrid-enabled
+    :type: bool
+    :default: false
+
+    Label :guilabel:`Semantic results`. Adds the records closest in meaning to
+    the keyword results, see :ref:`hybrid`. Needs AiM and the
+    :ref:`embeddings <embeddings>` of the index.
+
+..  confval:: kesearchExtended.hybrid.semanticResults
+    :name: setting-hybrid-semantic-results
+    :type: int
+    :default: 20
+
+    Label :guilabel:`Number of semantic results`. How many of the records
+    closest in meaning join the keyword results. Values below 1 count as 1.
+
 The settings editor writes the changed values to the ``settings.yaml`` of the
 site, which can also be edited directly:
 
@@ -206,6 +223,17 @@ Settings that shape the shared index apply to all sites. Change them in
 
     AI requests of all visitors together per day, a budget for the provider
     shared by all sites. ``0`` sends no visitor requests to the AI provider.
+
+..  confval:: semanticMaxDistance
+    :name: extconf-semantic-max-distance
+    :type: float
+    :default: 0
+
+    Cosine distance, from ``0`` (same meaning) to ``2``, that a record may have
+    from the search at most to join the results as a
+    :ref:`semantic result <hybrid>`. Distances depend on the model, so measure
+    them with relevant and irrelevant searches of your own content before
+    setting a value. ``0`` takes the closest records at any distance.
 
 ..  _configuration-visitor-queries:
 
