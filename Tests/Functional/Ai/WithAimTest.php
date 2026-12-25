@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Xima\XimaTypo3KesearchExtended\Tests\Functional\Ai;
 
 use B13\Aim\Ai;
+use B13\Aim\Exception\ProviderNotFoundException;
 use PHPUnit\Framework\Attributes\RequiresMethod;
 use PHPUnit\Framework\Attributes\Test;
 use TYPO3\TestingFramework\Core\Functional\FunctionalTestCase;
@@ -34,9 +35,12 @@ final class WithAimTest extends FunctionalTestCase
     #[Test]
     public function withoutAnAimProviderEmbeddingsFail(): void
     {
-        $this->expectException(EmbeddingFailedException::class);
-        $this->expectExceptionCode(1798190006);
-
-        $this->get(EmbeddingProviderInterface::class)->embed('text');
+        try {
+            $this->get(EmbeddingProviderInterface::class)->embed('text');
+            self::fail('Embedding without an AiM provider succeeded.');
+        } catch (EmbeddingFailedException $exception) {
+            self::assertSame(1798190006, $exception->getCode());
+            self::assertInstanceOf(ProviderNotFoundException::class, $exception->getPrevious());
+        }
     }
 }
