@@ -16,6 +16,7 @@ All notable changes to this project are documented in this file. The format foll
 - Spelling suggestions: when a search finds nothing, the result list offers the phrase with unknown words replaced by the closest word of the plugin's starting points and language
 - Command `kesearch-extended:vocabulary` that rebuilds the vocabulary from public index records only, without protected, scheduled or expired content
 - Site setting `kesearchExtended.spelling.enabled` (off by default)
+- Migration guide: switching an existing ke_search site, what changes, and the way back
 
 ## [0.2.0] - 2026-12-24
 
