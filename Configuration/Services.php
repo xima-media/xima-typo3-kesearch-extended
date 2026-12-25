@@ -3,8 +3,10 @@
 declare(strict_types=1);
 
 use B13\Aim\Ai;
+use B13\Aim\Governance\PrivacyLevel;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
 use Symfony\Component\DependencyInjection\Loader\Configurator\ContainerConfigurator;
+use function Symfony\Component\DependencyInjection\Loader\Configurator\service;
 use Xima\XimaTypo3KesearchExtended\Ai\Aim\AimClient;
 use Xima\XimaTypo3KesearchExtended\Ai\Aim\AimClientInterface;
 use Xima\XimaTypo3KesearchExtended\Ai\Aim\AimEmbeddingProvider;
@@ -16,18 +18,29 @@ use Xima\XimaTypo3KesearchExtended\Ai\UnavailableEmbeddingProvider;
  * services are in the container: an installed but inactive package (for example in a
  * functional test that does not load it) has autoloadable classes but no services.
  * AiM is a suggestion of this extension, so its services are loaded before these.
+ *
+ * Visitor queries get an own embedding provider, autowired by the argument name
+ * $visitorEmbeddingProvider, whose requests AiM logs without their text.
  */
 return static function (ContainerConfigurator $configurator, ContainerBuilder $container): void {
     $services = $configurator->services();
     $services->defaults()->autowire()->autoconfigure();
+    $visitorEmbeddingProvider = EmbeddingProviderInterface::class . ' $visitorEmbeddingProvider';
 
     if (!$container->hasDefinition(Ai::class)) {
         $services->alias(EmbeddingProviderInterface::class, UnavailableEmbeddingProvider::class)->public();
+        $services->alias($visitorEmbeddingProvider, UnavailableEmbeddingProvider::class);
         return;
     }
 
-    $services->set(AimClient::class);
+    $services->set(AimClient::class)->arg('$privacyLevel', null);
     $services->alias(AimClientInterface::class, AimClient::class);
     $services->set(AimEmbeddingProvider::class);
     $services->alias(EmbeddingProviderInterface::class, AimEmbeddingProvider::class)->public();
+
+    $services->set('xima_typo3_kesearch_extended.visitor_aim_client', AimClient::class)
+        ->arg('$privacyLevel', PrivacyLevel::Reduced);
+    $services->set('xima_typo3_kesearch_extended.visitor_embedding_provider', AimEmbeddingProvider::class)
+        ->arg('$client', service('xima_typo3_kesearch_extended.visitor_aim_client'));
+    $services->alias($visitorEmbeddingProvider, 'xima_typo3_kesearch_extended.visitor_embedding_provider');
 };

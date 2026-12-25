@@ -189,3 +189,38 @@ Settings that shape the shared index apply to all sites. Change them in
     :confval:`extconf-embedding-model`, and fail if AiM has no configuration
     of it. Empty lets AiM choose a provider, which may switch to another model.
     A response from another model is rejected.
+
+..  confval:: visitorRequestsPerMinute
+    :name: extconf-visitor-requests-per-minute
+    :type: int
+    :default: 20
+
+    AI requests one IP address may send per minute. IPv6 addresses count per
+    /64 network. ``0`` sends no visitor requests to the AI provider.
+
+..  confval:: visitorRequestsPerDay
+    :name: extconf-visitor-requests-per-day
+    :type: int
+    :default: 5000
+
+    AI requests of all visitors together per day, a budget for the provider
+    shared by all sites. ``0`` sends no visitor requests to the AI provider.
+
+..  _configuration-visitor-queries:
+
+Visitor queries
+---------------
+
+AiM's budgets and rate limits apply to backend users only, so requests made for
+visitors are protected by this extension:
+
+*   AiM logs them with the privacy level *reduced*, or stricter if the AiM
+    configuration says so: tokens, costs and duration, never the search words.
+*   Failures are logged by their error code only, because provider messages can
+    quote the input. IP addresses are only stored as a keyed hash.
+*   AiM adds no system prompt to embedding requests.
+*   At a limit, without AiM or when the provider fails, the search answers with
+    the keyword search alone.
+
+Listeners of AiM's own events receive the search words; check that such
+listeners log no request content.

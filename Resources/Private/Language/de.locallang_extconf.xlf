@@ -15,6 +15,14 @@
                 <source>AiM provider: identifier of the AiM provider for embeddings, for example "ollama". Embeddings go to this provider only. Empty lets AiM choose, which may switch to another model.</source>
                 <target>AiM-Provider: Kennung des AiM-Providers für Embeddings, zum Beispiel „ollama“. Embeddings gehen nur an diesen Provider. Leer lässt AiM wählen, das dabei auf ein anderes Modell wechseln kann.</target>
             </trans-unit>
+            <trans-unit id="visitorRequestsPerMinute">
+                <source>Visitor requests per minute: AI requests one IP address may send per minute. 0 sends no visitor requests to the AI provider.</source>
+                <target>Besucheranfragen pro Minute: KI-Anfragen, die eine IP-Adresse pro Minute senden darf. Bei 0 gehen keine Besucheranfragen an den KI-Provider.</target>
+            </trans-unit>
+            <trans-unit id="visitorRequestsPerDay">
+                <source>Visitor requests per day: AI requests of all visitors together per day. 0 sends no visitor requests to the AI provider.</source>
+                <target>Besucheranfragen pro Tag: KI-Anfragen aller Besucher zusammen pro Tag. Bei 0 gehen keine Besucheranfragen an den KI-Provider.</target>
+            </trans-unit>
         </body>
     </file>
 </xliff>
