@@ -72,3 +72,6 @@ Operation
     of the search. The time this takes grows with the number of index records.
 *   Switching :confval:`setting-hybrid-enabled` off returns to the keyword
     search immediately; the stored embeddings stay.
+
+Costs, measured search times and the way back are described in
+:ref:`hybrid-search`.
