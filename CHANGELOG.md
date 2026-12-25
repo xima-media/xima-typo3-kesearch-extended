@@ -6,6 +6,8 @@ All notable changes to this project are documented in this file. The format foll
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-25
+
 ### Added
 
 - Autocomplete endpoint that suggests titles of indexed content with their link, limited to the starting points, language, user groups and start and end time like the search
