@@ -10,6 +10,7 @@ use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Input\InputOption;
 use Symfony\Component\Console\Output\OutputInterface;
 use Symfony\Component\Console\Style\SymfonyStyle;
+use Xima\XimaTypo3KesearchExtended\Ai\EmbeddingFailedException;
 use Xima\XimaTypo3KesearchExtended\Ai\Index\EmbeddingSchemaException;
 use Xima\XimaTypo3KesearchExtended\Ai\Index\EmbeddingSynchronizer;
 
@@ -38,7 +39,7 @@ final class SynchroniseEmbeddingsCommand extends Command
         $start = microtime(true);
         try {
             $result = $this->synchronizer->synchronise((bool)$input->getOption('all'));
-        } catch (EmbeddingSchemaException $exception) {
+        } catch (EmbeddingFailedException|EmbeddingSchemaException $exception) {
             $io->error($exception->getMessage());
             return Command::FAILURE;
         }

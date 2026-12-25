@@ -62,10 +62,9 @@ final readonly class EmbeddingSchema
     }
 
     /**
-     * @return bool whether the column was added
      * @throws EmbeddingSchemaException
      */
-    public function ensureVectorColumn(int $dimensions): bool
+    public function ensureVectorColumn(int $dimensions): void
     {
         if (!$this->databaseSupportsVectors()) {
             throw new EmbeddingSchemaException(
@@ -82,7 +81,7 @@ final readonly class EmbeddingSchema
 
         $existing = $this->vectorColumnDimensions();
         if ($existing === $dimensions) {
-            return false;
+            return;
         }
         if ($existing !== null) {
             throw new EmbeddingSchemaException(
@@ -105,8 +104,6 @@ final readonly class EmbeddingSchema
             self::VECTOR_COLUMN,
             $dimensions,
         ));
-
-        return true;
     }
 
     private function connection(): Connection

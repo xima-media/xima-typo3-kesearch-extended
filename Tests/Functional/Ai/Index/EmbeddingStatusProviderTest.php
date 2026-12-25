@@ -79,7 +79,7 @@ final class EmbeddingStatusProviderTest extends FunctionalTestCase
         $this->createIndexRecord('Library', 'The library lends books and games.');
         $this->synchronizer($provider)->synchronise();
         $this->createIndexRecord('Swimming pool', 'The pool opens at seven.');
-        $this->createIndexRecord('', '');
+        $this->createIndexRecord('', "\n\t\n");
 
         $status = $this->onlyStatus($this->statusProvider($provider));
         self::assertSame(ContextualFeedbackSeverity::WARNING, $status->getSeverity());

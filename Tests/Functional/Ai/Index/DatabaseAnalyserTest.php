@@ -34,13 +34,14 @@ final class DatabaseAnalyserTest extends FunctionalTestCase
         $statements = $sqlReader->getCreateTableStatementArray($sqlReader->getTablesDefinitionString());
         $schemaMigrator = $this->get(SchemaMigrator::class);
         $updates = $schemaMigrator->getUpdateSuggestions($statements);
-        $schemaMigrator->getUpdateSuggestions($statements, true);
+        $removals = $schemaMigrator->getUpdateSuggestions($statements, true);
 
         $tableUpdates = array_filter(
             array_merge(...array_values($updates['Default'])),
             static fn (string $statement): bool => str_contains($statement, EmbeddingSchema::TABLE),
         );
         self::assertSame([], $tableUpdates);
+        self::assertStringContainsString('zzz_deleted_embedding', implode("\n", $removals['Default']['change']));
         self::assertSame(8, $this->get(EmbeddingSchema::class)->vectorColumnDimensions());
     }
 }

@@ -9,6 +9,7 @@ use TYPO3\CMS\Core\Database\ConnectionPool;
 use Xima\XimaTypo3KesearchExtended\Ai\Embedding;
 use Xima\XimaTypo3KesearchExtended\Ai\EmbeddingFailedException;
 use Xima\XimaTypo3KesearchExtended\Ai\EmbeddingProviderInterface;
+use Xima\XimaTypo3KesearchExtended\Ai\UnavailableEmbeddingProvider;
 
 /**
  * Compares a hash of each index record's text with the stored one instead of hooking
@@ -41,10 +42,14 @@ final readonly class EmbeddingSynchronizer
 
     /**
      * @param bool $all also embeds unchanged records, for example after switching to a provider with the same model name
+     * @throws EmbeddingFailedException when b13/aim is not available
      * @throws EmbeddingSchemaException
      */
     public function synchronise(bool $all = false): SynchronisationResult
     {
+        if ($this->embeddingProvider instanceof UnavailableEmbeddingProvider) {
+            throw UnavailableEmbeddingProvider::unavailable();
+        }
         $this->schema->ensureVectorColumn($this->embeddingProvider->dimensions());
         $result = new SynchronisationResult();
         $result->removed = $this->repository->deleteOtherModels($this->embeddingProvider->model())

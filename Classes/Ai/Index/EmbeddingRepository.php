@@ -120,7 +120,7 @@ final readonly class EmbeddingRepository
     {
         return (int)$this->connection()->executeQuery(
             sprintf(
-                "SELECT COUNT(*) FROM %s i WHERE TRIM(CONCAT(i.title, COALESCE(i.content, ''))) <> '' AND NOT EXISTS (SELECT 1 FROM %s e WHERE e.index_uid = i.uid AND e.model = ?)",
+                "SELECT COUNT(*) FROM %s i WHERE CONCAT(i.title, COALESCE(i.content, '')) REGEXP '[^[:space:]]' AND NOT EXISTS (SELECT 1 FROM %s e WHERE e.index_uid = i.uid AND e.model = ?)",
                 self::INDEX_TABLE,
                 EmbeddingSchema::TABLE,
             ),
