@@ -139,6 +139,43 @@ The typed text has to be at least
 :confval:`kesearchExtended.autocomplete.minLength <setting-autocomplete-min-length>`
 and at most 100 characters long. Longer input gets an empty list.
 
+..  _autocomplete-semantic:
+
+Records similar in meaning
+==========================
+
+With :ref:`AiM <installation-ai>` and the :ref:`embeddings <embeddings>` of the
+index, the endpoint can also suggest records whose content is close in meaning
+to the typed text, for example "laptop" for a page titled "Notebook fair".
+Switch it on with
+:confval:`kesearchExtended.autocomplete.semantic.enabled <setting-autocomplete-semantic-enabled>`:
+
+..  code-block:: yaml
+    :caption: config/sites/my-site/settings.yaml
+
+    kesearchExtended:
+      autocomplete:
+        enabled: true
+        startingPoints: '20'
+        semantic:
+          enabled: true
+
+*   These records only fill the places the matching titles leave free, after
+    them and without repeating a title. If the titles already fill
+    :confval:`maxSuggestions <setting-autocomplete-max-suggestions>`, the AI
+    provider is not asked.
+*   They follow the same rules as the matching titles: starting points,
+    language, user groups, start and end time.
+*   The typed text is sent to the AI provider as a
+    :ref:`visitor query <configuration-visitor-queries>`, with the same request
+    limits and without being logged. The script asks for suggestions while
+    visitors type, so every typed text that leaves free places costs one
+    request.
+*   :confval:`semanticMaxDistance <extconf-semantic-max-distance>` applies
+    too.
+*   Without AiM, without embeddings, at a request limit or when the provider
+    fails, only the matching titles are suggested.
+
 ..  _autocomplete-phrases:
 
 Frequent search phrases

@@ -1,0 +1,14 @@
+{
+	"name": "xima/aim-probe",
+	"description": "Registers an AiM provider that survives the container of frontend sub-requests.",
+	"license": "GPL-2.0-or-later",
+	"type": "typo3-cms-extension",
+	"require": {
+		"b13/aim": "*"
+	},
+	"extra": {
+		"typo3/cms": {
+			"extension-key": "aim_probe"
+		}
+	}
+}

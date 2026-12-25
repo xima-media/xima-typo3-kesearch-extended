@@ -57,6 +57,11 @@ settings:
     default: []
     category: kesearchExtended
 
+  kesearchExtended.autocomplete.semantic.enabled:
+    type: bool
+    default: false
+    category: kesearchExtended
+
   kesearchExtended.spelling.enabled:
     type: bool
     default: false

@@ -99,6 +99,14 @@
                 <source>Words or word groups that are never suggested. A phrase containing one of them is not suggested.</source>
                 <target>Wörter oder Wortgruppen, die nie vorgeschlagen werden. Eine Phrase, die eines davon enthält, wird nicht vorgeschlagen.</target>
             </trans-unit>
+            <trans-unit id="settings.kesearchExtended.autocomplete.semantic.enabled">
+                <source>Suggest similar records</source>
+                <target>Ähnliche Datensätze vorschlagen</target>
+            </trans-unit>
+            <trans-unit id="settings.description.kesearchExtended.autocomplete.semantic.enabled">
+                <source>Fills free suggestion slots with records similar in meaning to the input. Needs b13/aim and stored embeddings and sends the input to the AI provider.</source>
+                <target>Füllt freie Plätze der Vorschläge mit Datensätzen, die der Eingabe inhaltlich ähneln. Braucht b13/aim und gespeicherte Embeddings und sendet die Eingabe an den KI-Anbieter.</target>
+            </trans-unit>
             <trans-unit id="settings.kesearchExtended.spelling.enabled">
                 <source>Spelling suggestions</source>
                 <target>Rechtschreibvorschläge</target>
