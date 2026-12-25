@@ -10,7 +10,7 @@
                 <source>Embedding dimensions: number of values the model returns per text.</source>
             </trans-unit>
             <trans-unit id="aimProvider">
-                <source>AiM provider: identifier of the AiM provider for embeddings, for example "ollama". Empty lets AiM choose, which may switch to another model.</source>
+                <source>AiM provider: identifier of the AiM provider for embeddings, for example "ollama". Embeddings go to this provider only. Empty lets AiM choose, which may switch to another model.</source>
             </trans-unit>
         </body>
     </file>

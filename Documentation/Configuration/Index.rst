@@ -185,5 +185,7 @@ Settings that shape the shared index apply to all sites. Change them in
     :default: (empty)
 
     Identifier of the AiM provider for embeddings, for example ``ollama``.
-    Empty lets AiM choose a provider, which may switch to another model. A
-    response from another model is rejected.
+    Embeddings then go to this provider only, with
+    :confval:`extconf-embedding-model`, and fail if AiM has no configuration
+    of it. Empty lets AiM choose a provider, which may switch to another model.
+    A response from another model is rejected.
