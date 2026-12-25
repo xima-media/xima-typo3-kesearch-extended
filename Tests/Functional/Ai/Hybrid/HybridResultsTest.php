@@ -203,6 +203,21 @@ final class HybridResultsTest extends FunctionalTestCase
     }
 
     #[Test]
+    public function filterOptionCountsMatchTheResultsOfTheOption(): void
+    {
+        $this->storeVectors();
+        $this->get(EmbeddingRepository::class)->replaceChunks(12, 'hash', [new Embedding([0.8, 0.2, 0.0], 'demo-model')]);
+        $this->enableHybrid();
+
+        $tagCounts = $this->tagCounts(self::SEARCH_WORD);
+
+        self::assertSame(['event' => 1, 'product' => 3], $tagCounts);
+        foreach ($tagCounts as $tag => $count) {
+            self::assertCount($count, $this->searchResults(self::SEARCH_WORD, [self::TYPE_FILTER => $tag]), $tag);
+        }
+    }
+
+    #[Test]
     public function theProviderIsAskedOncePerSearchWord(): void
     {
         $this->storeVectors();

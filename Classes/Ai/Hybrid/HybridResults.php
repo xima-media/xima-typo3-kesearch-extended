@@ -90,11 +90,13 @@ final class HybridResults
             return $queryParts;
         }
 
-        $searchKey = hash('sha256', $db->searchContext->getSword() . "\0" . $where . "\0" . $rankingScoreExpression);
-        $nearest = $this->nearestBySearch[$searchKey] ??= $this->findNearest(
+        $whereWithoutKeywords = substr_replace($where, ' ', $position, strlen($keywordCondition));
+        $candidateWhere = $this->withoutSelectedFilterOptions($whereWithoutKeywords, $db);
+        $candidateKey = hash('sha256', $db->searchContext->getSword() . "\0" . $candidateWhere . "\0" . $rankingScoreExpression);
+        $nearest = $this->nearestBySearch[$candidateKey] ??= $this->findNearest(
             $db->searchContext->getSword(),
             $request,
-            substr_replace($where, ' ', $position, strlen($keywordCondition)),
+            $candidateWhere,
         );
         if ($nearest === []) {
             return $queryParts;
@@ -111,6 +113,7 @@ final class HybridResults
             return $queryParts;
         }
 
+        $searchKey = hash('sha256', $db->searchContext->getSword() . "\0" . $where . "\0" . $rankingScoreExpression);
         $ranking = $this->rankingBySearch[$searchKey] ??= ReciprocalRankFusion::fuse(
             $this->keywordRanking($queryParts, $where, $rankingScoreExpression),
             $nearest,
@@ -123,9 +126,41 @@ final class HybridResults
     }
 
     /**
+     * The nearest records are chosen before the filter options of the visitor apply,
+     * so the count of a filter option predicts the results a click on it returns.
+     * The conditions are rebuilt like Db::createQueryForTags() builds them.
+     */
+    private function withoutSelectedFilterOptions(string $where, Db $db): string
+    {
+        $selectedFilters = $db->searchContext->getPiVars()['filter'] ?? [];
+        $connection = $this->connectionPool->getConnectionForTable(self::TABLE);
+        foreach ($db->searchContext->getTagsAgainst() as $filterUid => $tags) {
+            if (!$this->isSelected($selectedFilters[$filterUid] ?? null)) {
+                continue;
+            }
+            $condition = ' AND MATCH (tx_kesearch_index.tags) AGAINST (' . $connection->quote((string)$tags) . ' IN BOOLEAN MODE) ';
+            $position = strpos($where, $condition);
+            if ($position !== false) {
+                $where = substr_replace($where, ' ', $position, strlen($condition));
+            }
+        }
+
+        return $where;
+    }
+
+    /**
+     * Mirrors Searchphrase::buildPreselectedTagsAgainst(): a one-character value only
+     * serves the routing, and the preselected options of the filter apply instead.
+     */
+    private function isSelected(mixed $value): bool
+    {
+        return $value !== null && (!is_string($value) || strlen($value) !== 1);
+    }
+
+    /**
      * @return list<int>
      */
-    private function findNearest(string $searchWord, ServerRequestInterface $request, string $whereWithoutKeywords): array
+    private function findNearest(string $searchWord, ServerRequestInterface $request, string $candidateWhere): array
     {
         if (!array_key_exists($searchWord, $this->embeddingBySearchWord)) {
             $this->embeddingBySearchWord[$searchWord] = $this->visitorQueryEmbedder->embed($searchWord, $request);
@@ -138,7 +173,7 @@ final class HybridResults
         try {
             return $this->semanticSearch->nearest(
                 $embedding,
-                $whereWithoutKeywords,
+                $candidateWhere,
                 $this->featureSettings->getHybridSemanticResults(),
                 $this->embeddingConfiguration->semanticMaxDistance(),
             );

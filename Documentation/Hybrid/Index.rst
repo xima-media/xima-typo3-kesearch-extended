@@ -31,9 +31,13 @@ Which records are added
 The :confval:`setting-hybrid-semantic-results` records closest in meaning are
 added, optionally only up to :confval:`extconf-semantic-max-distance`. They are
 chosen with the same conditions as the keyword results: starting points,
-language, the selected filter options, the date filter, the user groups of the
+language, preselected filter options, the date filter, the user groups of the
 visitor and start and end time. Records the visitor may not see are never
 added, even if their embedding is the closest.
+
+Filter options the visitor selects narrow the added records like the keyword
+results, but do not choose others: the count of a filter option shows the
+number of results a click on it returns.
 
 Every keyword result stays in the list. The number of results and the counts of
 the filter options include the added records.
