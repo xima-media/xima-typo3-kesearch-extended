@@ -30,3 +30,13 @@ create table tx_ximatypo3kesearchextended_vocabulary (
 	primary key (uid),
 	KEY tx_ximatypo3kesearchextended_lookup (pid,language,word)
 );
+
+# The column "embedding VECTOR(n)" is added by EmbeddingSchema, TYPO3 cannot parse the type.
+create table tx_ximatypo3kesearchextended_embedding (
+	index_uid int(11) unsigned default '0' not null,
+	chunk smallint(5) unsigned default '0' not null,
+	content_hash char(64) default '' not null,
+	model varchar(255) default '' not null,
+
+	primary key (index_uid,chunk)
+) ENGINE=InnoDB;

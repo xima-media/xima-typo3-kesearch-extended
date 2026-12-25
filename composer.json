@@ -49,13 +49,15 @@
 		"typo3/cms-felogin": "^13.4 || ^14.3",
 		"typo3/cms-fluid-styled-content": "^13.4 || ^14.3",
 		"typo3/cms-lowlevel": "^13.4 || ^14.3",
+		"typo3/cms-reports": "^13.4 || ^14.3",
 		"typo3/testing-framework": "^9.0"
 	},
 	"conflict": {
 		"tpwd/ke_search_premium": "*"
 	},
 	"suggest": {
-		"b13/aim": "Embeddings and other AI services, all other features work without it"
+		"b13/aim": "Embeddings and other AI services, all other features work without it",
+		"typo3/cms-reports": "Shows in the status report whether embeddings are complete"
 	},
 	"autoload": {
 		"psr-4": {

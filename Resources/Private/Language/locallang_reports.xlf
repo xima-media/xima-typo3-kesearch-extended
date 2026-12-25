@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8" standalone="yes" ?>
+<xliff version="1.2" xmlns="urn:oasis:names:tc:xliff:document:1.2">
+    <file source-language="en" datatype="plaintext" original="messages" date="2026-12-25T00:00:00Z" product-name="xima_typo3_kesearch_extended">
+        <header/>
+        <body>
+            <trans-unit id="label">
+                <source>ke_search extended</source>
+            </trans-unit>
+            <trans-unit id="title">
+                <source>Embeddings</source>
+            </trans-unit>
+            <trans-unit id="value.unavailable">
+                <source>Not available</source>
+            </trans-unit>
+            <trans-unit id="value.incomplete">
+                <source>Incomplete</source>
+            </trans-unit>
+            <trans-unit id="value.complete">
+                <source>Complete</source>
+            </trans-unit>
+            <trans-unit id="message.missingAim">
+                <source>Embeddings need the extension b13/aim. Install it with "composer require b13/aim". All other features work without it.</source>
+            </trans-unit>
+            <trans-unit id="message.unsupportedDatabase">
+                <source>Embeddings need MariaDB 11.8 or later, the database is %s. All other features work without it.</source>
+            </trans-unit>
+            <trans-unit id="message.missingTable">
+                <source>The table %s is missing. Update the database schema.</source>
+            </trans-unit>
+            <trans-unit id="message.missingColumn">
+                <source>The vector column is missing. Run "vendor/bin/typo3 kesearch-extended:embeddings".</source>
+            </trans-unit>
+            <trans-unit id="message.otherDimensions">
+                <source>The vector column has %d dimensions, %d are configured. Remove the column with "ALTER TABLE %s DROP COLUMN %s" and run "vendor/bin/typo3 kesearch-extended:embeddings" to calculate all embeddings again.</source>
+            </trans-unit>
+            <trans-unit id="message.missingEmbeddings">
+                <source>%d index records have no embedding of the model "%s". Run "vendor/bin/typo3 kesearch-extended:embeddings" after every ke_search:indexing.</source>
+            </trans-unit>
+            <trans-unit id="message.allEmbedded">
+                <source>%d index records have an embedding of the model "%s".</source>
+            </trans-unit>
+        </body>
+    </file>
+</xliff>

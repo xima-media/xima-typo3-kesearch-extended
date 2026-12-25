@@ -170,14 +170,15 @@ Settings that shape the shared index apply to all sites. Change them in
     :default: embeddinggemma
 
     Model for all embeddings. Changing it requires embedding the whole index
-    again.
+    again, which the next :ref:`command run <embeddings-command>` does.
 
 ..  confval:: embeddingDimensions
     :name: extconf-embedding-dimensions
     :type: int
     :default: 768
 
-    Number of values the model returns per text.
+    Number of values the model returns per text. Changing it needs a new
+    vector column, see :ref:`embeddings-schema`.
 
 ..  confval:: aimProvider
     :name: extconf-aim-provider
