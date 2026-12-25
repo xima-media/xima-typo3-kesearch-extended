@@ -74,10 +74,6 @@ final class SemanticAutocompleteTest extends FunctionalTestCase
         parent::setUp();
         $this->skipWithoutVectorSupport();
         $this->importCSVDataSet(__DIR__ . '/../../Fixtures/autocomplete.csv');
-        $this->writeSite('other', 50, 'https://other.example.com/', [
-            FeatureSettings::AUTOCOMPLETE => true,
-            FeatureSettings::AUTOCOMPLETE_STARTING_POINTS => '60',
-        ]);
         $this->get(CacheManager::class)->getCache('ratelimiter')->flush();
 
         $this->provider = new RecordingEmbeddingProvider();
