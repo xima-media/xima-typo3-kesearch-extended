@@ -28,6 +28,8 @@ final class FeatureSettings
     public const AUTOCOMPLETE_PHRASES_MIN_DAYS = 'kesearchExtended.autocomplete.phrases.minDays';
     public const AUTOCOMPLETE_PHRASES_BLOCKLIST = 'kesearchExtended.autocomplete.phrases.blocklist';
     public const SPELLING = 'kesearchExtended.spelling.enabled';
+    public const HYBRID = 'kesearchExtended.hybrid.enabled';
+    public const HYBRID_SEMANTIC_RESULTS = 'kesearchExtended.hybrid.semanticResults';
 
     private const DEFAULTS = [
         self::RANKING_FACTOR => true,
@@ -42,6 +44,8 @@ final class FeatureSettings
         self::AUTOCOMPLETE_PHRASES_MIN_DAYS => 3,
         self::AUTOCOMPLETE_PHRASES_BLOCKLIST => [],
         self::SPELLING => false,
+        self::HYBRID => false,
+        self::HYBRID_SEMANTIC_RESULTS => 20,
     ];
 
     public function isRankingFactorEnabled(): bool
@@ -112,6 +116,16 @@ final class FeatureSettings
     public function isSpellingEnabled(?Site $site = null): bool
     {
         return (bool)$this->get(self::SPELLING, $site);
+    }
+
+    public function isHybridEnabled(): bool
+    {
+        return (bool)$this->get(self::HYBRID);
+    }
+
+    public function getHybridSemanticResults(): int
+    {
+        return max(1, (int)$this->get(self::HYBRID_SEMANTIC_RESULTS));
     }
 
     /**

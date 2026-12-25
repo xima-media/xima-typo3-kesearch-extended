@@ -107,6 +107,22 @@
                 <source>Suggests a corrected search phrase when a search finds nothing. Needs the vocabulary built by the command kesearch-extended:vocabulary.</source>
                 <target>Schlägt eine korrigierte Suchphrase vor, wenn eine Suche nichts findet. Benötigt das Vokabular, das der Befehl kesearch-extended:vocabulary erstellt.</target>
             </trans-unit>
+            <trans-unit id="settings.kesearchExtended.hybrid.enabled">
+                <source>Semantic results</source>
+                <target>Semantische Treffer</target>
+            </trans-unit>
+            <trans-unit id="settings.description.kesearchExtended.hybrid.enabled">
+                <source>Adds the records closest in meaning to the keyword results. Needs AiM and the embeddings calculated by the command kesearch-extended:embeddings.</source>
+                <target>Ergänzt die Stichworttreffer um die inhaltlich ähnlichsten Datensätze. Benötigt AiM und die Embeddings, die der Befehl kesearch-extended:embeddings berechnet.</target>
+            </trans-unit>
+            <trans-unit id="settings.kesearchExtended.hybrid.semanticResults">
+                <source>Number of semantic results</source>
+                <target>Anzahl semantischer Treffer</target>
+            </trans-unit>
+            <trans-unit id="settings.description.kesearchExtended.hybrid.semanticResults">
+                <source>How many of the records closest in meaning join the keyword results.</source>
+                <target>Wie viele der inhaltlich ähnlichsten Datensätze zu den Stichworttreffern hinzukommen.</target>
+            </trans-unit>
         </body>
     </file>
 </xliff>

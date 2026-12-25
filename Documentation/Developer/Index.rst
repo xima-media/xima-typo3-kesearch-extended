@@ -86,3 +86,5 @@ Rules
 *   If the query does not contain the score expression of ke_search, for
     example because another extension replaced it, the score stays unchanged
     and a warning is logged once per request.
+*   With :ref:`semantic results <hybrid>`, the modified score ranks the keyword
+    list before both lists are merged.

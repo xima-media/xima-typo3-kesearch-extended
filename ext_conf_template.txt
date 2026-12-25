@@ -12,3 +12,6 @@ visitorRequestsPerMinute = 20
 
 # cat=ai; type=int+; label=LLL:EXT:xima_typo3_kesearch_extended/Resources/Private/Language/locallang_extconf.xlf:visitorRequestsPerDay
 visitorRequestsPerDay = 5000
+
+# cat=ai; type=string; label=LLL:EXT:xima_typo3_kesearch_extended/Resources/Private/Language/locallang_extconf.xlf:semanticMaxDistance
+semanticMaxDistance = 0

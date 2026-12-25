@@ -15,16 +15,28 @@ use Xima\XimaTypo3KesearchExtended\Ai\Index\EmbeddingSchema;
 use Xima\XimaTypo3KesearchExtended\Ai\UnavailableEmbeddingProvider;
 use Xima\XimaTypo3KesearchExtended\Ai\VisitorQueryEmbedder;
 use Xima\XimaTypo3KesearchExtended\Command\SynchroniseEmbeddingsCommand;
+use Xima\XimaTypo3KesearchExtended\Configuration\FeatureSettings;
+use Xima\XimaTypo3KesearchExtended\Tests\Functional\Configuration\SiteTrait;
+use Xima\XimaTypo3KesearchExtended\Tests\Functional\Query\SearchIndexTrait;
 
 /**
  * Runs with b13/aim missing or installed but not loaded, depending on the Composer setup.
  */
 final class WithoutAimTest extends FunctionalTestCase
 {
+    use SearchIndexTrait;
+    use SiteTrait;
+
     protected array $testExtensionsToLoad = [
         'tpwd/ke_search',
         'xima/xima-typo3-kesearch-extended',
     ];
+
+    protected function tearDown(): void
+    {
+        unset($GLOBALS['TYPO3_REQUEST']);
+        parent::tearDown();
+    }
 
     #[Test]
     public function embeddingsFailWithAHintToInstallAim(): void
@@ -57,5 +69,17 @@ final class WithoutAimTest extends FunctionalTestCase
         $request = new ServerRequest('https://example.com/search', 'GET', null, [], ['REMOTE_ADDR' => '203.0.113.7']);
 
         self::assertNull($this->get(VisitorQueryEmbedder::class)->embed('text', $request));
+    }
+
+    #[Test]
+    public function withSemanticResultsEnabledTheKeywordSearchAnswers(): void
+    {
+        $this->importCSVDataSet(__DIR__ . '/../Fixtures/index.csv');
+        $keywordResults = $this->searchScores('notebook');
+
+        $this->setRequestSite($this->createSite('hybrid-without-aim', 1, [FeatureSettings::HYBRID => true]));
+
+        self::assertCount(2, $keywordResults);
+        self::assertSame($keywordResults, $this->searchScores('notebook'));
     }
 }

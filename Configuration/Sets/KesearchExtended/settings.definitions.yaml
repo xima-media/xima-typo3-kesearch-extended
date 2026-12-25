@@ -61,3 +61,13 @@ settings:
     type: bool
     default: false
     category: kesearchExtended
+
+  kesearchExtended.hybrid.enabled:
+    type: bool
+    default: false
+    category: kesearchExtended
+
+  kesearchExtended.hybrid.semanticResults:
+    type: int
+    default: 20
+    category: kesearchExtended

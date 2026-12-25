@@ -14,6 +14,8 @@ All notable changes to this project are documented in this file. The format foll
 - Embeddings of the index records on MariaDB 11.8: command `kesearch-extended:embeddings` stores them in chunks and only sends new and changed records to the AI provider
 - Status report shows whether all index records have an embedding and names a missing package or an unsupported database
 - The database analyser of the install tool reads tables with `VECTOR` columns
+- Semantic results: with site setting `kesearchExtended.hybrid.enabled` (off by default) the records closest in meaning to the search word join the keyword results, with the same starting points, language, filters, user groups and start and end time; both lists are merged by rank and weighted with the ranking factor, and the keyword search answers alone when no embedding is available
+- Site setting `kesearchExtended.hybrid.semanticResults` and extension configuration `semanticMaxDistance`
 
 ## [0.3.0] - 2026-12-25
 
