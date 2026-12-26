@@ -5,3 +5,5 @@ services:
     public: false
 
   Xima\XimaTypo3KesearchExtended\Tests\Functional\Fixtures\ProbeEmbeddingProvider: ~
+
+  Xima\XimaTypo3KesearchExtended\Tests\Functional\Fixtures\ProbeConversationProvider: ~

@@ -70,6 +70,7 @@ final class FeatureSettingsTest extends FunctionalTestCase
                 FeatureSettings::ANSWER_MAX_SOURCES,
                 FeatureSettings::ANSWER_MAX_SOURCE_LENGTH,
                 FeatureSettings::ANSWER_SOURCE_TYPES,
+                FeatureSettings::ANSWER_PROMPT,
             ],
             array_map(static fn (SettingDefinition $setting): string => $setting->key, $settings)
         );
@@ -126,6 +127,7 @@ final class FeatureSettingsTest extends FunctionalTestCase
                 FeatureSettings::ANSWER_MAX_SOURCES => $featureSettings->getAnswerMaxSources(),
                 FeatureSettings::ANSWER_MAX_SOURCE_LENGTH => $featureSettings->getAnswerMaxSourceLength(),
                 FeatureSettings::ANSWER_SOURCE_TYPES => implode(',', $featureSettings->getAnswerSourceTypes()),
+                FeatureSettings::ANSWER_PROMPT => $featureSettings->getAnswerPrompt(),
             ],
             $defaults
         );

@@ -106,3 +106,8 @@ settings:
     type: string
     default: 'page'
     category: kesearchExtended
+
+  kesearchExtended.answer.prompt:
+    type: text
+    default: 'Answer briefly, in plain text and in the language of the question.'
+    category: kesearchExtended

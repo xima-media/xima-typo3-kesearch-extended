@@ -8,7 +8,7 @@ services:
     resource: '../Classes/*'
     exclude:
       - '../Classes/Ai/Aim/*'
-      - '../Classes/Ai/Answer/{AnswerFailedException,AnswerRefusal,AnswerSource,AnswerTextFilter}.php'
+      - '../Classes/Ai/Answer/{AnswerEventStream,AnswerFailedException,AnswerRefusal,AnswerSource,AnswerTextFilter}.php'
       - '../Classes/Ai/{Embedding,EmbeddingFailedException}.php'
       - '../Classes/Ai/Index/{EmbeddingSchemaException,EmbeddingStatusProvider,SynchronisationResult,VectorTypeDriverMiddleware}.php'
       - '../Classes/Synonym/{ExpandedSearchWords,SynonymExpander,SynonymGroup}.php'

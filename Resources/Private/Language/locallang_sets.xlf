@@ -135,6 +135,12 @@
             <trans-unit id="settings.description.kesearchExtended.answer.sourceTypes">
                 <source>Comma-separated types of the index records an answer may use. Only for pages is a newer access restriction checked before the next indexing run.</source>
             </trans-unit>
+            <trans-unit id="settings.kesearchExtended.answer.prompt">
+                <source>Instruction for answers</source>
+            </trans-unit>
+            <trans-unit id="settings.description.kesearchExtended.answer.prompt">
+                <source>Tells the AI how to answer, for example how long and in which tone. The rules to answer only from the sources and to cite them always apply.</source>
+            </trans-unit>
         </body>
     </file>
 </xliff>

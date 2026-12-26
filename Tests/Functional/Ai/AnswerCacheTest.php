@@ -28,9 +28,9 @@ final class AnswerCacheTest extends FunctionalTestCase
             ->withAttribute('language', $site->getDefaultLanguage());
         $cache = $this->get(AnswerCache::class);
 
-        $cache->set($request, 'When are you open?', 'Daily.');
+        $cache->set($request, 'When are you open?', 'Answer briefly.', [], 'Daily.');
 
-        self::assertSame('Daily.', $cache->get($request, 'When are you open?'));
-        self::assertNull($cache->get($request->withAttribute('language', $site->getLanguageById(1)), 'When are you open?'));
+        self::assertSame('Daily.', $cache->get($request, 'When are you open?', 'Answer briefly.', []));
+        self::assertNull($cache->get($request->withAttribute('language', $site->getLanguageById(1)), 'When are you open?', 'Answer briefly.', []));
     }
 }
