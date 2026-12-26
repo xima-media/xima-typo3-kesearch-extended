@@ -147,6 +147,24 @@
             <trans-unit id="settings.description.kesearchExtended.searchApi.enabled">
                 <source>Answers requests to the page of a ke_search plugin with its search results as JSON, for headless frontends.</source>
             </trans-unit>
+            <trans-unit id="settings.kesearchExtended.export.enabled">
+                <source>Index export</source>
+            </trans-unit>
+            <trans-unit id="settings.description.kesearchExtended.export.enabled">
+                <source>Lets other TYPO3 installations with a token read the public index records of this site, to show them in their search.</source>
+            </trans-unit>
+            <trans-unit id="settings.kesearchExtended.export.tokenEnv">
+                <source>Environment variable with the export tokens</source>
+            </trans-unit>
+            <trans-unit id="settings.description.kesearchExtended.export.tokenEnv">
+                <source>Name of the environment variable that holds the tokens, comma-separated, one per consumer. Without a token the export answers no request.</source>
+            </trans-unit>
+            <trans-unit id="settings.kesearchExtended.export.startingPoints">
+                <source>Export starting points</source>
+            </trans-unit>
+            <trans-unit id="settings.description.kesearchExtended.export.startingPoints">
+                <source>Comma-separated IDs of the pages that hold the search index of the site. Only pages inside the site count; without one nothing is exported.</source>
+            </trans-unit>
         </body>
     </file>
 </xliff>

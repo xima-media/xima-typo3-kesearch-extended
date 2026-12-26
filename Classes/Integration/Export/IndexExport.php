@@ -1,0 +1,129 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Xima\XimaTypo3KesearchExtended\Integration\Export;
+
+use Psr\Http\Message\ServerRequestInterface;
+use TYPO3\CMS\Core\Context\Context;
+use TYPO3\CMS\Core\Database\Connection;
+use TYPO3\CMS\Core\Database\ConnectionPool;
+use TYPO3\CMS\Core\Database\Query\QueryBuilder;
+use TYPO3\CMS\Core\Site\Entity\Site;
+use TYPO3\CMS\Core\Site\Entity\SiteLanguage;
+use Xima\XimaTypo3KesearchExtended\Configuration\FeatureSettings;
+use Xima\XimaTypo3KesearchExtended\Configuration\SiteStartingPoints;
+use Xima\XimaTypo3KesearchExtended\Query\ResultUrlBuilder;
+
+/**
+ * Lists the index records of a site that an anonymous visitor finds, page by
+ * page: in the starting points of the export that lie inside the site, in a
+ * language of the site or in all languages, without user group and within
+ * their start and end time. The user groups of the request do not count.
+ *
+ * Only the documented fields leave the site, never the hidden content, tags
+ * or user groups. The id identifies a record across indexing runs, because
+ * the uid of an index row changes when ke_search stores it again.
+ *
+ * @phpstan-type Document array{id: string, url: ?string, title: string, content: string, abstract: string, locale: ?string, sortdate: int, starttime: int, endtime: int}
+ * @phpstan-type Response array{page: int, pages: int, total: int, documents: list<Document>}
+ */
+final readonly class IndexExport
+{
+    public const DOCUMENTS_PER_PAGE = 50;
+
+    private const INDEX_TABLE = 'tx_kesearch_index';
+
+    private const ALL_LANGUAGES = -1;
+
+    public function __construct(
+        private FeatureSettings $featureSettings,
+        private SiteStartingPoints $siteStartingPoints,
+        private ConnectionPool $connectionPool,
+        private Context $context,
+        private ResultUrlBuilder $resultUrlBuilder,
+    ) {
+    }
+
+    /**
+     * @return Response
+     */
+    public function export(Site $site, int $page, ServerRequestInterface $request): array
+    {
+        $startingPoints = $this->siteStartingPoints->inside($site, $this->featureSettings->getExportStartingPoints($site));
+        if ($startingPoints === []) {
+            return ['page' => $page, 'pages' => 0, 'total' => 0, 'documents' => []];
+        }
+        $languages = [];
+        foreach ($site->getLanguages() as $language) {
+            $languages[$language->getLanguageId()] = $language;
+        }
+
+        $total = (int)$this->publicRows($startingPoints, array_keys($languages))
+            ->count('uid')
+            ->executeQuery()
+            ->fetchOne();
+        $rows = $this->publicRows($startingPoints, array_keys($languages))
+            ->select('type', 'targetpid', 'params', 'orig_uid', 'orig_pid', 'hash', 'directory', 'language', 'title', 'content', 'abstract', 'sortdate', 'starttime', 'endtime')
+            ->orderBy('uid')
+            ->setFirstResult(($page - 1) * self::DOCUMENTS_PER_PAGE)
+            ->setMaxResults(self::DOCUMENTS_PER_PAGE)
+            ->executeQuery()
+            ->fetchAllAssociative();
+
+        return [
+            'page' => $page,
+            'pages' => (int)ceil($total / self::DOCUMENTS_PER_PAGE),
+            'total' => $total,
+            'documents' => array_map(fn (array $row): array => $this->document($row, $languages[(int)$row['language']] ?? null, $request), $rows),
+        ];
+    }
+
+    /**
+     * @param list<int> $startingPoints
+     * @param list<int> $languageIds
+     */
+    private function publicRows(array $startingPoints, array $languageIds): QueryBuilder
+    {
+        $accessTime = (int)$this->context->getPropertyFromAspect('date', 'accessTime');
+        $queryBuilder = $this->connectionPool->getQueryBuilderForTable(self::INDEX_TABLE);
+        $queryBuilder->getRestrictions()->removeAll();
+        $expr = $queryBuilder->expr();
+
+        return $queryBuilder
+            ->from(self::INDEX_TABLE)
+            ->where(
+                $expr->in('pid', $queryBuilder->createNamedParameter($startingPoints, Connection::PARAM_INT_ARRAY)),
+                $expr->in('language', $queryBuilder->createNamedParameter([...$languageIds, self::ALL_LANGUAGES], Connection::PARAM_INT_ARRAY)),
+                $expr->in('fe_group', $queryBuilder->createNamedParameter(['', '0'], Connection::PARAM_STR_ARRAY)),
+                $expr->lte('starttime', $queryBuilder->createNamedParameter($accessTime, Connection::PARAM_INT)),
+                $expr->or(
+                    $expr->eq('endtime', $queryBuilder->createNamedParameter(0, Connection::PARAM_INT)),
+                    $expr->gt('endtime', $queryBuilder->createNamedParameter($accessTime, Connection::PARAM_INT)),
+                ),
+            );
+    }
+
+    /**
+     * @param array<string, mixed> $row
+     * @param ?SiteLanguage $language null for a record of all languages
+     * @return Document
+     */
+    private function document(array $row, ?SiteLanguage $language, ServerRequestInterface $request): array
+    {
+        $locale = $language?->getLocale()->getName();
+        $url = $this->resultUrlBuilder->build($row, $request, $language?->getLanguageId());
+
+        return [
+            'id' => implode(':', [$row['type'], $row['orig_uid'], $row['orig_pid'], $row['targetpid'], $row['params'], $row['hash'], $locale ?? '*']),
+            'url' => $url === '' ? null : $url,
+            'title' => (string)$row['title'],
+            'content' => (string)$row['content'],
+            'abstract' => (string)$row['abstract'],
+            'locale' => $locale,
+            'sortdate' => (int)$row['sortdate'],
+            'starttime' => (int)$row['starttime'],
+            'endtime' => (int)$row['endtime'],
+        ];
+    }
+}

@@ -1,0 +1,14 @@
+{
+	"name": "xima/external-source-probe",
+	"description": "Provides indexer configurations set by a test.",
+	"license": "GPL-2.0-or-later",
+	"type": "typo3-cms-extension",
+	"require": {
+		"xima/xima-typo3-kesearch-extended": "*"
+	},
+	"extra": {
+		"typo3/cms": {
+			"extension-key": "external_source_probe"
+		}
+	}
+}

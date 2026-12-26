@@ -65,6 +65,10 @@ search and AI answers with sources.
 
         Search results, facets and pages of a plugin for headless frontends.
 
+    ..  card:: :ref:`External sources <external-sources>`
+
+        Find the content of another TYPO3 installation in the search.
+
     ..  card:: :ref:`Spelling suggestions <spelling>`
 
         Offer a corrected search phrase when a search finds nothing.
@@ -103,6 +107,7 @@ search and AI answers with sources.
     WordParts/Index
     Autocomplete/Index
     SearchApi/Index
+    ExternalSources/Index
     Spelling/Index
     Embeddings/Index
     Hybrid/Index
