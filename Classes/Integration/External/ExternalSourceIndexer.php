@@ -19,11 +19,12 @@ use TYPO3\CMS\Core\Site\SiteFinder;
  *
  * A run that is not complete keeps the rows of the source instead: an invalid
  * configuration, an unavailable source, an unexpected error of the adapter, no
- * stored document or fewer than min_ratio times the rows before. It refreshes
- * their timestamp, so the cleanup of ke_search keeps them, and reports an
- * error. Once the last complete run is more than max_stale_days ago, the
- * timestamp is set to 0 instead and the cleanup removes the rows, so content
- * withdrawn from a failing source does not stay searchable.
+ * stored document, more than 10 % failed documents or fewer than min_ratio
+ * times the rows before. It refreshes their timestamp, so the cleanup of
+ * ke_search keeps them, and reports an error. Once the last complete run is
+ * more than max_stale_days ago, the timestamp is set to 0 instead and the
+ * cleanup removes the rows, so content withdrawn from a failing source does
+ * not stay searchable.
  */
 final readonly class ExternalSourceIndexer
 {
@@ -34,6 +35,8 @@ final readonly class ExternalSourceIndexer
     private const SECONDS_PER_DAY = 86400;
 
     private const ALL_LANGUAGES = -1;
+
+    private const MAX_FAILED_PERCENT = 10;
 
     /**
      * @param iterable<ExternalSourceAdapterInterface> $adapters
@@ -61,12 +64,15 @@ final readonly class ExternalSourceIndexer
             $configuration = SourceConfiguration::fromIndexerConfiguration($indexerConfiguration);
             $adapter = $this->adapterFor($configuration);
             $languageOf = $this->languageResolver($configuration);
-            [$stored, $skipped] = $this->store($adapter->fetch($configuration), $configuration, $languageOf, $indexerRunner);
+            [$stored, $skipped, $failed] = $this->store($adapter->fetch($configuration), $configuration, $languageOf, $indexerRunner);
             if ($stored === 0) {
                 throw new SourceUnavailableException('No document was stored.', 1798300101);
             }
-            if ($stored < $configuration->minRatio * $rowsBefore) {
-                throw new SourceUnavailableException(sprintf('Only %d documents were stored, the index had %d.', $stored, $rowsBefore), 1798300102);
+            if ($failed * 100 > ($stored + $skipped + $failed) * self::MAX_FAILED_PERCENT) {
+                throw new SourceUnavailableException(sprintf('%d of %d documents failed.', $failed, $stored + $skipped + $failed), 1798300106);
+            }
+            if ($stored + $failed < $configuration->minRatio * $rowsBefore) {
+                throw new SourceUnavailableException(sprintf('Only %d documents were stored, the index had %d.', $stored + $failed, $rowsBefore), 1798300102);
             }
         } catch (InvalidSourceConfigurationException|SourceUnavailableException $exception) {
             return $this->keepRows($indexerConfiguration, $recordType, $exception->getMessage());
@@ -77,23 +83,34 @@ final readonly class ExternalSourceIndexer
         $this->registry->set(self::REGISTRY_NAMESPACE, $this->lastCompleteRunKey($recordType), time());
 
         return new ExternalSourceReport(
-            sprintf('Stored: %d, skipped: %d.', $stored, $skipped),
+            sprintf('Stored: %d, skipped: %d.', $stored, $skipped) . ($failed > 0 ? sprintf(' Kept after an error: %d.', $failed) : ''),
             [],
         );
     }
 
     /**
-     * @param iterable<ExternalDocument> $documents
+     * @param iterable<ExternalDocument|FailedDocument> $documents
      * @param \Closure(?string): ?int $languageOf
-     * @return array{int, int} the numbers of stored and skipped documents
+     * @return array{int, int, int} the numbers of stored, skipped and failed documents
      */
     private function store(iterable $documents, SourceConfiguration $configuration, \Closure $languageOf, IndexerRunner $indexerRunner): array
     {
         $stored = 0;
         $skipped = 0;
+        $failed = 0;
         $originalUids = [];
         foreach ($documents as $document) {
             $originalUid = $this->originalUid($document->id);
+            if ($document instanceof FailedDocument) {
+                if (isset($originalUids[$originalUid])) {
+                    throw new SourceUnavailableException(sprintf('The adapter yielded document "%s" twice.', $document->id), 1798300107);
+                }
+                $originalUids[$originalUid] = true;
+                $failed++;
+                $this->logger->warning('Kept the row of document "{id}" of external source "{source}": {reason}', ['id' => $document->id, 'source' => $configuration->identifier, 'reason' => $document->reason]);
+                $this->refreshRow($configuration, $originalUid);
+                continue;
+            }
             $language = $languageOf($document->locale);
             $problem = match (true) {
                 trim($document->id) === '' => 'it has no id',
@@ -131,7 +148,21 @@ final readonly class ExternalSourceIndexer
             $stored++;
         }
 
-        return [$stored, $skipped];
+        return [$stored, $skipped, $failed];
+    }
+
+    private function refreshRow(SourceConfiguration $configuration, int $originalUid): void
+    {
+        $queryBuilder = $this->connectionPool->getQueryBuilderForTable(self::INDEX_TABLE);
+        $queryBuilder
+            ->update(self::INDEX_TABLE)
+            ->set('tstamp', time())
+            ->where(
+                $queryBuilder->expr()->eq('type', $queryBuilder->createNamedParameter($configuration->getRecordType())),
+                $queryBuilder->expr()->eq('pid', $queryBuilder->createNamedParameter($configuration->storagePid, Connection::PARAM_INT)),
+                $queryBuilder->expr()->eq('orig_uid', $queryBuilder->createNamedParameter((string)$originalUid)),
+            )
+            ->executeStatement();
     }
 
     /**

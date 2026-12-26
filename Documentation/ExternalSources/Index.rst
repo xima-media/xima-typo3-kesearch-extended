@@ -4,11 +4,12 @@
 External sources
 ================
 
-A search can also find the content of another TYPO3 installation. The other
-installation exports the public records of its search index, and an indexer
-configuration of type ``kesearch_extended_external`` stores them in the own
-index during each full indexing run. They are found, filtered and sorted like
-the own records and link to the other installation.
+A search can also find the content of another TYPO3 installation or of any
+website with a sitemap. The other installation exports the public records of
+its search index, a website is read page by page along its ``sitemap.xml``. An
+indexer configuration of type ``kesearch_extended_external`` stores them in the
+own index during each full indexing run. They are found, filtered and sorted
+like the own records and link to their source.
 
 ..  _external-sources-export:
 
@@ -129,7 +130,8 @@ site package:
     installation are not taken over.
 
 ``adapter``
-    ``typo3`` for the export above.
+    ``typo3`` for the export above, ``sitemap`` for a website, see
+    :ref:`external-sources-sitemap`.
 
 ``source_url``
     The URL of the source, an ``http`` or ``https`` URL for every adapter. For
@@ -153,6 +155,85 @@ The records are stored without user group, with the start and end time of the
 other installation. Only full indexing runs read the source; incremental runs
 skip it and keep its records.
 
+..  _external-sources-sitemap:
+
+Indexing a website by its sitemap
+=================================
+
+The adapter ``sitemap`` reads the pages listed in a sitemap, or in the sitemaps
+of a sitemap index, one level deep. Each page becomes a record with the text of
+its main content:
+
+..  code-block:: yaml
+    :caption: EXT:my_sitepackage/Configuration/KeSearch/IndexerConfigurations/docs_site.yaml
+
+    identifier: docs_site
+    title: 'Documentation'
+    type: kesearch_extended_external
+    storagepid: 42
+    filteroption: 8
+    adapter: sitemap
+    source_url: 'https://docs.example.org/sitemap.xml'
+    content_selector: 'main'
+    exclude_selector: 'nav, footer, .cookie-banner'
+    allowed_hosts: 'www.example.org, cdn.example.org'
+    max_documents: 2000
+
+``source_url``
+    The URL of the sitemap or sitemap index. Gzip compressed sitemaps work too.
+
+``content_selector``
+    Optional, ``body`` by default: the elements whose text is indexed. A page
+    without such an element is skipped.
+
+``exclude_selector``
+    Optional: elements inside the content that are not indexed, like the
+    navigation. ``script``, ``style``, ``noscript``, ``template`` and ``svg``
+    are never indexed.
+
+``allowed_hosts``
+    Optional, comma separated: hosts besides the host of the sitemap whose
+    pages and sitemaps are read. Every other URL is never requested, also when
+    a page or sitemap redirects to it.
+
+``max_documents``
+    Optional, ``1000`` by default: a sitemap with more pages makes the source
+    unavailable before a page is read.
+
+``identifier``, ``storagepid``, ``filteroption``, ``language``, ``min_ratio``
+and ``max_stale_days`` work as above.
+
+The selectors support element names and ``*``, ``#id``, ``.class``,
+``[attribute]`` and ``[attribute="value"]``, the descendant combinator (a
+space), the child combinator ``>`` and lists separated by commas. Other
+selectors are an invalid configuration.
+
+Every request is anonymous, without cookies or token, and verifies TLS as
+configured in ``$GLOBALS['TYPO3_CONF_VARS']['HTTP']['verify']`` (on by
+default). Up to 5 redirects are followed if they stay on an allowed host; the
+record links to the URL that answered. A record gets:
+
+*   the ``<title>`` as title, the meta description as abstract,
+*   the ``<lastmod>`` of the sitemap as date,
+*   the language of the site of the storage folder that matches
+    ``<html lang>``, see ``language`` above. A page without ``lang`` is skipped
+    with ``language: auto`` and gets the configured language otherwise.
+
+A page is skipped and removed from the index with the next full run if it
+
+*   answers with 404, 410, 401, 403 or another status of 400 to 499 but 429,
+*   is no HTML (``text/html`` or ``application/xhtml+xml``) or larger than
+    2 MB,
+*   is marked ``noindex`` or ``none`` by a robots meta tag or an
+    ``X-Robots-Tag`` header,
+*   has a canonical link to another URL; differences in the case of scheme
+    and host, a fragment and a trailing slash do not count,
+*   redirects to a host that is not allowed or more than 5 times.
+
+A page that answers with a timeout, a connection error, 429 or a status of 500
+and more keeps its record from the last run. If that happens to more than 10 %
+of the pages, the source counts as unavailable, see below.
+
 ..  _external-sources-errors:
 
 Removed records and errors
@@ -171,7 +252,12 @@ the indexing report and the notification mail of ke_search:
     export that changed while it was read, a document with missing or mistyped
     fields, a document sent twice, or more or fewer records than the export
     announced,
+*   a sitemap that cannot be read completely: any status other than 200, a
+    redirect to a host that is not allowed, no XML, no sitemap, a sitemap index
+    inside a sitemap index, or more pages than ``max_documents``,
 *   no stored record,
+*   more than 10 % of the documents failing for now, like pages after a
+    timeout,
 *   fewer stored records than ``min_ratio`` (default ``0.5``) times the records
     of the source before the run,
 *   an unexpected error.
@@ -225,5 +311,7 @@ the value of the option ``adapter``:
 It throws ``InvalidSourceConfigurationException`` for a missing or invalid
 option of the adapter, read from ``$configuration->options``, and
 ``SourceUnavailableException`` as soon as the documents would be incomplete.
-The adapter never writes to the index: storing, removing and keeping records
-is the same for all adapters.
+A document that fails only this time, like a page after a timeout, is yielded
+as ``FailedDocument`` with its id and a reason: its record from the last run
+is kept. The adapter never writes to the index: storing, removing and keeping
+records is the same for all adapters.

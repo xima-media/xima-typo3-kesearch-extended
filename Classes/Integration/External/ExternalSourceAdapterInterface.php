@@ -23,9 +23,10 @@ interface ExternalSourceAdapterInterface
 
     /**
      * Yields only documents an anonymous visitor of the source may see, or
-     * throws while doing so.
+     * throws while doing so. A document that fails only this time, like a
+     * page after a timeout, is yielded as FailedDocument to keep its row.
      *
-     * @return iterable<ExternalDocument>
+     * @return iterable<ExternalDocument|FailedDocument>
      * @throws InvalidSourceConfigurationException if an option of the adapter is missing or invalid
      * @throws SourceUnavailableException if the documents would be incomplete
      */
