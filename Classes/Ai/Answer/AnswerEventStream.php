@@ -39,27 +39,39 @@ final class AnswerEventStream extends Stream implements SelfEmittableStreamInter
 
         $filter = new AnswerTextFilter($this->sources);
         $text = '';
+        $html = '';
         try {
             foreach ($this->chunks as $chunk) {
                 $text .= $chunk;
-                $this->sendText($filter->push($chunk));
+                $html .= $this->sendText($filter->push($chunk));
             }
         } catch (AnswerFailedException $exception) {
-            $this->logger->error('An answer failed: {message} {code}', ['message' => $exception->getMessage(), 'code' => $exception->getCode()]);
-            $this->send('error', ['refusal' => AnswerRefusal::Failed->value]);
+            $this->fail($exception->getMessage(), $exception->getCode());
             return;
         }
-        $this->sendText($filter->finish());
+        $html .= $this->sendText($filter->finish());
+        if (trim($html) === '') {
+            $this->fail('The AI provider sent no text.', 1798280002);
+            return;
+        }
         $this->send('done', new \stdClass());
 
         ($this->onAnswered)($text);
     }
 
-    private function sendText(string $html): void
+    private function fail(string $message, int $code): void
+    {
+        $this->logger->error('An answer failed: {message} {code}', ['message' => $message, 'code' => $code]);
+        $this->send('error', ['refusal' => AnswerRefusal::Failed->value]);
+    }
+
+    private function sendText(string $html): string
     {
         if ($html !== '') {
             $this->send('text', $html);
         }
+
+        return $html;
     }
 
     private function send(string $event, mixed $data): void

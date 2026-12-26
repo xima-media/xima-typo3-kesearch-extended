@@ -168,6 +168,18 @@ final class AnswerEndpointTest extends FunctionalTestCase
     }
 
     #[Test]
+    public function anAnswerWithoutTextEndsWithAnErrorAndIsNotCached(): void
+    {
+        $this->provider->chunks = [' ', '[9] '];
+
+        $events = $this->events($this->ask(self::QUESTION));
+        self::assertSame(['error', ['refusal' => 'failed']], $events[count($events) - 1]);
+
+        $this->events($this->ask(self::QUESTION));
+        self::assertCount(2, $this->provider->requests);
+    }
+
+    #[Test]
     public function neitherQuestionNorSourcesNorAnswerAreLogged(): void
     {
         $this->provider->streaming = false;

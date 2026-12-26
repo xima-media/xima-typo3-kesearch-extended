@@ -422,7 +422,8 @@ Answers are cached for an hour, separately for each site, language,
 combination of frontend user groups, instruction and set of sources. The
 sources are searched for every question, so an answer from a source that has
 expired or was restricted since is not reused. The cache identifier contains
-the question as a keyed hash only. Flushing the frontend caches empties it.
+the question as a keyed hash only. Flushing the frontend caches empties it, so
+flush them after changing :confval:`extconf-answer-provider`.
 Every question counts towards the limits, also one answered from the cache.
 
 ..  _configuration-answer-endpoint:
@@ -473,8 +474,9 @@ model writes it. The data of every event is JSON:
     The answer is complete.
 
 ``error``
-    The provider failed, with ``{"refusal": "failed"}``. The text sent so far
-    is incomplete. The failure is logged with its error code only.
+    The provider failed or sent no text, with ``{"refusal": "failed"}``. The
+    text sent so far is incomplete. The failure is logged with its error code,
+    without question, sources or provider message.
 
 ..  code-block:: text
 

@@ -41,7 +41,7 @@ final class AnswerEndpointLimitTest extends FunctionalTestCase
     {
         $this->events($this->ask(self::QUESTION));
 
-        self::assertSame([429, 'limitReached'], $this->refusal($this->ask('Where is the notebook guide?')));
+        self::assertSame([429, 'limitReached'], $this->refusal($this->ask(self::QUESTION)));
         self::assertCount(1, $this->provider->requests);
     }
 }
