@@ -111,6 +111,24 @@
             <trans-unit id="settings.description.kesearchExtended.answer.maxQuestionLength">
                 <source>Longer questions are refused without asking the AI provider.</source>
             </trans-unit>
+            <trans-unit id="settings.kesearchExtended.answer.startingPoints">
+                <source>Starting points for answers</source>
+            </trans-unit>
+            <trans-unit id="settings.description.kesearchExtended.answer.startingPoints">
+                <source>Comma-separated uids of the storage folders of the index records an answer may use. Folders outside this site are ignored.</source>
+            </trans-unit>
+            <trans-unit id="settings.kesearchExtended.answer.maxSources">
+                <source>Number of sources</source>
+            </trans-unit>
+            <trans-unit id="settings.description.kesearchExtended.answer.maxSources">
+                <source>How many of the best search results an answer is generated from.</source>
+            </trans-unit>
+            <trans-unit id="settings.kesearchExtended.answer.maxSourceLength">
+                <source>Maximum source length</source>
+            </trans-unit>
+            <trans-unit id="settings.description.kesearchExtended.answer.maxSourceLength">
+                <source>Characters of each source sent to the AI provider, the rest is cut off.</source>
+            </trans-unit>
         </body>
     </file>
 </xliff>

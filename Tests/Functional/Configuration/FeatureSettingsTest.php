@@ -66,6 +66,9 @@ final class FeatureSettingsTest extends FunctionalTestCase
                 FeatureSettings::HYBRID_SEMANTIC_RESULTS,
                 FeatureSettings::ANSWER,
                 FeatureSettings::ANSWER_MAX_QUESTION_LENGTH,
+                FeatureSettings::ANSWER_STARTING_POINTS,
+                FeatureSettings::ANSWER_MAX_SOURCES,
+                FeatureSettings::ANSWER_MAX_SOURCE_LENGTH,
             ],
             array_map(static fn (SettingDefinition $setting): string => $setting->key, $settings)
         );
@@ -118,6 +121,9 @@ final class FeatureSettingsTest extends FunctionalTestCase
                 FeatureSettings::HYBRID_SEMANTIC_RESULTS => $featureSettings->getHybridSemanticResults(),
                 FeatureSettings::ANSWER => $featureSettings->isAnswerEnabled(),
                 FeatureSettings::ANSWER_MAX_QUESTION_LENGTH => $featureSettings->getAnswerMaxQuestionLength(),
+                FeatureSettings::ANSWER_STARTING_POINTS => implode(',', $featureSettings->getAnswerStartingPoints()),
+                FeatureSettings::ANSWER_MAX_SOURCES => $featureSettings->getAnswerMaxSources(),
+                FeatureSettings::ANSWER_MAX_SOURCE_LENGTH => $featureSettings->getAnswerMaxSourceLength(),
             ],
             $defaults
         );

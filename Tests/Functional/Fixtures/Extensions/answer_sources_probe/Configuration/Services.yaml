@@ -1,0 +1,8 @@
+services:
+  _defaults:
+    autowire: true
+    autoconfigure: true
+    public: false
+
+  Xima\XimaTypo3KesearchExtended\Tests\Functional\Fixtures\AnswerSourcesProbeMiddleware:
+    public: true

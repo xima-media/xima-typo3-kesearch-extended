@@ -33,6 +33,9 @@ final class FeatureSettings
     public const HYBRID_SEMANTIC_RESULTS = 'kesearchExtended.hybrid.semanticResults';
     public const ANSWER = 'kesearchExtended.answer.enabled';
     public const ANSWER_MAX_QUESTION_LENGTH = 'kesearchExtended.answer.maxQuestionLength';
+    public const ANSWER_STARTING_POINTS = 'kesearchExtended.answer.startingPoints';
+    public const ANSWER_MAX_SOURCES = 'kesearchExtended.answer.maxSources';
+    public const ANSWER_MAX_SOURCE_LENGTH = 'kesearchExtended.answer.maxSourceLength';
 
     private const DEFAULTS = [
         self::RANKING_FACTOR => true,
@@ -52,6 +55,9 @@ final class FeatureSettings
         self::HYBRID_SEMANTIC_RESULTS => 20,
         self::ANSWER => false,
         self::ANSWER_MAX_QUESTION_LENGTH => 200,
+        self::ANSWER_STARTING_POINTS => '',
+        self::ANSWER_MAX_SOURCES => 5,
+        self::ANSWER_MAX_SOURCE_LENGTH => 2000,
     ];
 
     public function isRankingFactorEnabled(): bool
@@ -84,9 +90,7 @@ final class FeatureSettings
      */
     public function getAutocompleteStartingPoints(?Site $site = null): array
     {
-        $pageIds = GeneralUtility::intExplode(',', (string)$this->get(self::AUTOCOMPLETE_STARTING_POINTS, $site), true);
-
-        return array_values(array_filter($pageIds, static fn (int $pageId): bool => $pageId > 0));
+        return $this->getPageIds(self::AUTOCOMPLETE_STARTING_POINTS, $site);
     }
 
     public function getAutocompleteMinLength(?Site $site = null): int
@@ -144,9 +148,38 @@ final class FeatureSettings
         return (int)$this->get(self::ANSWER_MAX_QUESTION_LENGTH, $site);
     }
 
+    /**
+     * @return list<int>
+     */
+    public function getAnswerStartingPoints(?Site $site = null): array
+    {
+        return $this->getPageIds(self::ANSWER_STARTING_POINTS, $site);
+    }
+
+    public function getAnswerMaxSources(?Site $site = null): int
+    {
+        return max(1, (int)$this->get(self::ANSWER_MAX_SOURCES, $site));
+    }
+
+    public function getAnswerMaxSourceLength(?Site $site = null): int
+    {
+        return max(1, (int)$this->get(self::ANSWER_MAX_SOURCE_LENGTH, $site));
+    }
+
     public function getHybridSemanticResults(): int
     {
         return max(1, (int)$this->get(self::HYBRID_SEMANTIC_RESULTS));
+    }
+
+    /**
+     * @param key-of<self::DEFAULTS> $key
+     * @return list<int>
+     */
+    private function getPageIds(string $key, ?Site $site): array
+    {
+        $pageIds = GeneralUtility::intExplode(',', (string)$this->get($key, $site), true);
+
+        return array_values(array_filter($pageIds, static fn (int $pageId): bool => $pageId > 0));
     }
 
     /**

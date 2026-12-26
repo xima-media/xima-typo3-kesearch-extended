@@ -147,6 +147,30 @@
                 <source>Longer questions are refused without asking the AI provider.</source>
                 <target>Längere Fragen werden abgelehnt, ohne den KI-Provider zu fragen.</target>
             </trans-unit>
+            <trans-unit id="settings.kesearchExtended.answer.startingPoints">
+                <source>Starting points for answers</source>
+                <target>Startpunkte für Antworten</target>
+            </trans-unit>
+            <trans-unit id="settings.description.kesearchExtended.answer.startingPoints">
+                <source>Comma-separated uids of the storage folders of the index records an answer may use. Folders outside this site are ignored.</source>
+                <target>Kommagetrennte UIDs der Ordner mit den Indexdatensätzen, die eine Antwort verwenden darf. Ordner außerhalb dieser Website werden ignoriert.</target>
+            </trans-unit>
+            <trans-unit id="settings.kesearchExtended.answer.maxSources">
+                <source>Number of sources</source>
+                <target>Anzahl der Quellen</target>
+            </trans-unit>
+            <trans-unit id="settings.description.kesearchExtended.answer.maxSources">
+                <source>How many of the best search results an answer is generated from.</source>
+                <target>Aus wie vielen der besten Suchergebnisse eine Antwort erzeugt wird.</target>
+            </trans-unit>
+            <trans-unit id="settings.kesearchExtended.answer.maxSourceLength">
+                <source>Maximum source length</source>
+                <target>Maximale Länge einer Quelle</target>
+            </trans-unit>
+            <trans-unit id="settings.description.kesearchExtended.answer.maxSourceLength">
+                <source>Characters of each source sent to the AI provider, the rest is cut off.</source>
+                <target>Zeichen jeder Quelle, die an den KI-Provider gehen; der Rest wird abgeschnitten.</target>
+            </trans-unit>
         </body>
     </file>
 </xliff>
