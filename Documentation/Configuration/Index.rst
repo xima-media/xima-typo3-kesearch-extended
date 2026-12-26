@@ -402,9 +402,10 @@ the same restrictions as the result list:
     Their access is checked live, so a record protected, hidden, deleted,
     scheduled or expired since the last indexing run is no source:
 
-    *   A page record links to its page, and no link is built to a page the
-        visitor may not open. The same applies to the page of a content
-        element, which is no source once it was moved to another page.
+    *   The page a record links to is checked with its parent pages that
+        extend their restrictions to subpages, also when
+        ``config.typolinkLinkAccessRestrictedPages`` links protected pages. A
+        content element is no source once it was moved to another page.
     *   Content elements and news are looked up with the restrictions of the
         visitor. A translation connected to a record in the default language
         is only used while that record is visible too.

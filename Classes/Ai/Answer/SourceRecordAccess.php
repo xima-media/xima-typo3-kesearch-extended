@@ -8,12 +8,25 @@ use TYPO3\CMS\Core\Context\Context;
 use TYPO3\CMS\Core\Database\Connection;
 use TYPO3\CMS\Core\Database\ConnectionPool;
 use TYPO3\CMS\Core\Database\Query\Restriction\FrontendRestrictionContainer;
+use TYPO3\CMS\Core\Exception\Page\PageNotFoundException;
+use TYPO3\CMS\Core\LinkHandling\Exception\UnknownLinkHandlerException;
+use TYPO3\CMS\Core\LinkHandling\Exception\UnknownUrnException;
+use TYPO3\CMS\Core\LinkHandling\LinkService;
+use TYPO3\CMS\Core\Utility\GeneralUtility;
+use TYPO3\CMS\Core\Utility\MathUtility;
+use TYPO3\CMS\Core\Utility\RootlineUtility;
 
 /**
- * Checks the record of an index row live with the frontend restrictions of the
- * visitor: deleted, hidden, start and end time and user groups. A connected
+ * Checks an index row live with the frontend restrictions of the visitor:
+ * deleted, hidden, start and end time and user groups. This covers the page
+ * the row links to with its parent pages that extend their restrictions to
+ * subpages, and the record of content elements and news. A connected
  * translation is only shown together with its record in the default language,
  * so both have to pass.
+ *
+ * Building the link checks no access: with
+ * `config.typolinkLinkAccessRestrictedPages` it links protected pages, and it
+ * ignores parent pages.
  */
 final readonly class SourceRecordAccess
 {
@@ -21,6 +34,7 @@ final readonly class SourceRecordAccess
      * Index record types of ke_search and the table of their records.
      */
     private const TABLES = [
+        'page' => 'pages',
         'content' => 'tt_content',
         'news' => 'tx_news_domain_model_news',
     ];
@@ -28,6 +42,7 @@ final readonly class SourceRecordAccess
     public function __construct(
         private ConnectionPool $connectionPool,
         private Context $context,
+        private LinkService $linkService,
     ) {
     }
 
@@ -42,16 +57,82 @@ final readonly class SourceRecordAccess
     public function isVisible(string $type, array $row): bool
     {
         $table = self::TABLES[$type] ?? '';
-        if (!isset($GLOBALS['TCA'][$table])) {
+        $target = $this->targetOf($row);
+        if (!isset($GLOBALS['TCA'][$table]) || $target === null || !$this->isPageVisible($target['page'])) {
             return false;
         }
 
-        if ($type === 'content') {
-            [$pageId, $uid] = $this->contentElementOf($row);
-        } else {
-            $pageId = null;
-            $uid = (int)($row['orig_uid'] ?? 0);
+        return match ($type) {
+            'page' => true,
+            'content' => $this->isRecordVisible($table, $this->contentElementUid($target['fragment']), $target['page']),
+            default => $this->isRecordVisible($table, (int)($row['orig_uid'] ?? 0), null),
+        };
+    }
+
+    /**
+     * @param array<string, mixed> $row
+     * @return array{page: int, fragment: string}|null
+     */
+    private function targetOf(array $row): ?array
+    {
+        try {
+            $link = $this->linkService->resolve((string)($row['targetpid'] ?? ''));
+        } catch (UnknownLinkHandlerException|UnknownUrnException) {
+            return null;
         }
+        $pageId = $link['pageuid'] ?? null;
+        if (($link['type'] ?? '') !== LinkService::TYPE_PAGE || !MathUtility::canBeInterpretedAsInteger($pageId) || (int)$pageId <= 0) {
+            return null;
+        }
+
+        return ['page' => (int)$pageId, 'fragment' => (string)($link['fragment'] ?? '')];
+    }
+
+    /**
+     * ke_search links a content element as `<page>#c<uid>` and stores no
+     * original uid for it.
+     */
+    private function contentElementUid(string $fragment): int
+    {
+        return preg_match('/^c(\d+)$/', $fragment, $matches) === 1 ? (int)$matches[1] : 0;
+    }
+
+    /**
+     * Like in the frontend, a parent page restricts its subpages only with
+     * `extendToSubpages`.
+     */
+    private function isPageVisible(int $pageId): bool
+    {
+        try {
+            $rootline = GeneralUtility::makeInstance(RootlineUtility::class, $pageId, '', $this->context)->get();
+        } catch (PageNotFoundException) {
+            return false;
+        }
+        $restrictingPages = [$pageId];
+        foreach ($rootline as $page) {
+            if ((int)($page['extendToSubpages'] ?? 0) === 1) {
+                $restrictingPages[] = (int)$page['uid'];
+            }
+        }
+        $restrictingPages = array_values(array_unique($restrictingPages));
+
+        $queryBuilder = $this->connectionPool->getQueryBuilderForTable('pages');
+        $queryBuilder->setRestrictions(new FrontendRestrictionContainer($this->context));
+        $visiblePages = (int)$queryBuilder
+            ->count('uid')
+            ->from('pages')
+            ->where($queryBuilder->expr()->in('uid', $queryBuilder->createNamedParameter($restrictingPages, Connection::PARAM_INT_ARRAY)))
+            ->executeQuery()
+            ->fetchOne();
+
+        return $visiblePages === count($restrictingPages);
+    }
+
+    /**
+     * @param int|null $pageId the page the record has to be on, null for any
+     */
+    private function isRecordVisible(string $table, int $uid, ?int $pageId): bool
+    {
         $record = $uid > 0 ? $this->findVisible($table, $uid) : null;
         if ($record === null || ($pageId !== null && (int)$record['pid'] !== $pageId)) {
             return false;
@@ -59,23 +140,6 @@ final readonly class SourceRecordAccess
         $defaultLanguageUid = (int)($record['l10n_source'] ?? 0);
 
         return $defaultLanguageUid <= 0 || $this->findVisible($table, $defaultLanguageUid) !== null;
-    }
-
-    /**
-     * ke_search links a content element as `<page>#c<uid>` and stores no
-     * original uid for it. The link is only checked for its page while the
-     * element is still on that page.
-     *
-     * @param array<string, mixed> $row
-     * @return array{int, int} page and uid
-     */
-    private function contentElementOf(array $row): array
-    {
-        if (preg_match('/^(\d+)#c(\d+)$/', (string)($row['targetpid'] ?? ''), $matches) !== 1) {
-            return [0, 0];
-        }
-
-        return [(int)$matches[1], (int)$matches[2]];
     }
 
     /**

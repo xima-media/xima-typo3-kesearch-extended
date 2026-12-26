@@ -6,6 +6,8 @@ namespace Xima\XimaTypo3KesearchExtended\Tests\Functional\Ai;
 
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
+use TYPO3\CMS\Core\Cache\CacheManager;
+use TYPO3\CMS\Core\Core\Environment;
 use TYPO3\TestingFramework\Core\Functional\Framework\Frontend\InternalRequestContext;
 use TYPO3\TestingFramework\Core\Functional\FunctionalTestCase;
 use Xima\XimaTypo3KesearchExtended\Configuration\FeatureSettings;
@@ -154,6 +156,55 @@ final class AnswerSourceFinderTest extends FunctionalTestCase
         self::assertContains('Notebook element', $this->sortedTitles(self::BASE, self::QUESTION, (new InternalRequestContext())->withFrontendUserId(1)));
     }
 
+    /**
+     * @return array<string, array{array<int, array<string, int|string>>, bool, bool}>
+     */
+    public static function pageRestrictionsSinceTheLastIndexing(): array
+    {
+        $parent = ['uid' => 30, 'pid' => 1, 'title' => 'Club', 'slug' => '/club', 'doktype' => 1];
+
+        return [
+            'protected page' => [[3 => ['fe_group' => '1'], 10 => ['fe_group' => '1']], false, true],
+            'protected parent extending to subpages' => [[30 => $parent + ['fe_group' => '1', 'extendToSubpages' => 1]], false, true],
+            'hidden parent extending to subpages' => [[30 => $parent + ['hidden' => 1, 'extendToSubpages' => 1]], false, false],
+            'expired parent extending to subpages' => [[30 => $parent + ['endtime' => 946684800, 'extendToSubpages' => 1]], false, false],
+            'protected parent' => [[30 => $parent + ['fe_group' => '1']], true, true],
+        ];
+    }
+
+    /**
+     * Links to protected pages are built, so only the live check keeps them
+     * out of the sources.
+     *
+     * @param array<int, array<string, int|string>> $pages changed pages, a new page becomes the parent of pages 3 and 10
+     */
+    #[Test]
+    #[DataProvider('pageRestrictionsSinceTheLastIndexing')]
+    public function pagesRestrictedSinceTheLastIndexingAreNoSourcesEvenIfLinked(array $pages, bool $visitorsSee, bool $membersSee): void
+    {
+        $this->insertContentElementAndNews();
+        $this->writeAnswerSite();
+        file_put_contents(Environment::getConfigPath() . '/sites/autocomplete/setup.typoscript', "config.typolinkLinkAccessRestrictedPages = NONE\n", FILE_APPEND);
+        $onPages = ['Notebook bag', 'Notebook element', 'Notebook fair', 'Notebook news'];
+        $member = (new InternalRequestContext())->withFrontendUserId(1);
+        self::assertSame($onPages, $this->titlesAmong($onPages));
+
+        $connection = $this->getConnectionPool()->getConnectionForTable('pages');
+        foreach ($pages as $uid => $fields) {
+            if (isset($fields['uid'])) {
+                $connection->insert('pages', $fields);
+                $connection->update('pages', ['pid' => $uid], ['uid' => 3]);
+                $connection->update('pages', ['pid' => $uid], ['uid' => 10]);
+            } else {
+                $connection->update('pages', $fields, ['uid' => $uid]);
+            }
+        }
+        $this->get(CacheManager::class)->flushCaches();
+
+        self::assertSame($visitorsSee ? $onPages : [], $this->titlesAmong($onPages));
+        self::assertSame($membersSee ? $onPages : [], $this->titlesAmong($onPages, $member));
+    }
+
     #[Test]
     public function membersGetTheContentElementsAndNewsOfTheirGroup(): void
     {
@@ -247,6 +298,15 @@ final class AnswerSourceFinderTest extends FunctionalTestCase
 
         self::assertCount(2, $sources);
         self::assertSame(['Opens', 'Opens'], array_column($sources, 'content'));
+    }
+
+    /**
+     * @param list<string> $titles
+     * @return list<string> the titles among the sources of the question
+     */
+    private function titlesAmong(array $titles, ?InternalRequestContext $context = null): array
+    {
+        return array_values(array_intersect($titles, $this->sortedTitles(self::BASE, self::QUESTION, $context)));
     }
 
     /**
