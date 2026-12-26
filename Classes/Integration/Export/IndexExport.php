@@ -51,9 +51,9 @@ final readonly class IndexExport
 
     /**
      * @param int $after the value of next of the previous page, 0 for the first page
-     * @return Response
+     * @return ?Response null while the index of the starting points changes
      */
-    public function export(Site $site, int $after, ServerRequestInterface $request): array
+    public function export(Site $site, int $after, ServerRequestInterface $request): ?array
     {
         $startingPoints = $this->siteStartingPoints->inside($site, $this->featureSettings->getExportStartingPoints($site));
         if ($startingPoints === []) {
@@ -64,6 +64,7 @@ final readonly class IndexExport
             $languages[$language->getLanguageId()] = $language;
         }
 
+        $revision = $this->revision($startingPoints);
         $total = (int)$this->publicRows($startingPoints, array_keys($languages))
             ->count('uid')
             ->executeQuery()
@@ -76,6 +77,9 @@ final readonly class IndexExport
             ->setMaxResults(self::DOCUMENTS_PER_PAGE + 1)
             ->executeQuery()
             ->fetchAllAssociative();
+        if ($this->revision($startingPoints) !== $revision) {
+            return null;
+        }
         $hasNextPage = count($rows) > self::DOCUMENTS_PER_PAGE;
         $documents = [];
         $lastUid = $after;
@@ -86,7 +90,7 @@ final readonly class IndexExport
 
         return [
             'total' => $total,
-            'revision' => $this->revision($startingPoints),
+            'revision' => $revision,
             'documents' => $documents,
             'next' => $hasNextPage ? $lastUid : null,
         ];
@@ -94,9 +98,9 @@ final readonly class IndexExport
 
     /**
      * ke_search sets the timestamp of every row it stores and deletes old rows
-     * at the end of a run, so the newest timestamp and the number of all rows
-     * of the starting points change while the site is indexed, also when a row
-     * read before becomes restricted.
+     * at the end of a run. While the site is indexed, the number and the sum of
+     * the timestamps of all rows of the starting points change, also when a row
+     * read before becomes restricted within the second of the newest row.
      *
      * @param list<int> $startingPoints
      */
@@ -105,7 +109,7 @@ final readonly class IndexExport
         $queryBuilder = $this->connectionPool->getQueryBuilderForTable(self::INDEX_TABLE);
         $queryBuilder->getRestrictions()->removeAll();
         $state = $queryBuilder
-            ->selectLiteral('MAX(tstamp)', 'COUNT(*)')
+            ->selectLiteral('COUNT(*)', 'SUM(tstamp)', 'MAX(tstamp)')
             ->from(self::INDEX_TABLE)
             ->where($queryBuilder->expr()->in('pid', $queryBuilder->createNamedParameter($startingPoints, Connection::PARAM_INT_ARRAY)))
             ->executeQuery()

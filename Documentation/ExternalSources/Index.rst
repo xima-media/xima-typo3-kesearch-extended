@@ -86,7 +86,8 @@ of all languages. The dates are Unix timestamps. Pages continue after the last
 record instead of counting from the start, so records removed by an indexing
 run while a consumer reads do not shift the following pages. ``revision``
 changes while the site is indexed; a consumer discards a read during which it
-changed.
+changed. A page whose records change while they are read answers with status
+503 and ``Retry-After``.
 
 Without a valid token the export answers with status 401. Answers are sent
 with ``Cache-Control: no-store``, the parameter is excluded from the cHash.

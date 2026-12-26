@@ -43,12 +43,12 @@ final readonly class IndexExportMiddleware implements MiddlewareInterface
             return new JsonResponse(['error' => 'A valid bearer token is required.'], 401, $headers + ['WWW-Authenticate' => 'Bearer']);
         }
         $after = is_array($parameters) && is_numeric($parameters['after'] ?? null) ? max(0, (int)$parameters['after']) : 0;
+        $page = GlobalRequest::run($request, fn (): ?array => $this->indexExport->export($site, $after, $request));
+        if ($page === null) {
+            return new JsonResponse(['error' => 'The index is being updated, try again later.'], 503, $headers + ['Retry-After' => '300']);
+        }
 
-        return new JsonResponse(
-            GlobalRequest::run($request, fn (): array => $this->indexExport->export($site, $after, $request)),
-            200,
-            $headers,
-        );
+        return new JsonResponse($page, 200, $headers);
     }
 
     private function hasValidToken(ServerRequestInterface $request, Site $site): bool

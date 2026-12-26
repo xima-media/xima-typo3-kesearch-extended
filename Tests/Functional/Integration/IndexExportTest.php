@@ -113,8 +113,9 @@ final class IndexExportTest extends FunctionalTestCase
     public function revisionChangesWhileTheSiteIsIndexed(): void
     {
         $connection = $this->get(ConnectionPool::class)->getConnectionForTable('tx_kesearch_index');
+        $connection->update('tx_kesearch_index', ['tstamp' => 1800000000], ['uid' => 2]);
         $revisions = [$this->export()['revision']];
-        $connection->update('tx_kesearch_index', ['fe_group' => '1', 'tstamp' => time()], ['uid' => 1]);
+        $connection->update('tx_kesearch_index', ['fe_group' => '1', 'tstamp' => 1800000000], ['uid' => 1]);
         $revisions[] = $this->export()['revision'];
         $connection->delete('tx_kesearch_index', ['uid' => 4]);
         $revisions[] = $this->export()['revision'];
