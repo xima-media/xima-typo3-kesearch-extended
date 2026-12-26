@@ -267,6 +267,16 @@ site configuration module, category :guilabel:`ke_search extended`.
     that hold the search index of the site. Only pages inside the site count;
     without one nothing is exported.
 
+..  confval:: kesearchExtended.zeroResults.dismissDays
+    :name: setting-zero-results-dismiss-days
+    :type: int
+    :default: 90
+
+    Label :guilabel:`Searches without results: days dismissed`. Number of days
+    a phrase dismissed in the module :ref:`Searches without results
+    <zero-results>` stays hidden. After that it is listed again if searches
+    made after the dismissal reach the minimum days.
+
 The settings editor writes the changed values to the ``settings.yaml`` of the
 site, which can also be edited directly:
 

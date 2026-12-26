@@ -219,6 +219,14 @@
                 <source>Comma-separated IDs of the pages that hold the search index of the site. Only pages inside the site count; without one nothing is exported.</source>
                 <target>Kommagetrennte IDs der Seiten, die den Suchindex der Site enthalten. Nur Seiten innerhalb der Site zählen; ohne eine wird nichts exportiert.</target>
             </trans-unit>
+            <trans-unit id="settings.kesearchExtended.zeroResults.dismissDays">
+                <source>Searches without results: days dismissed</source>
+                <target>Suchen ohne Treffer: Tage ausgeblendet</target>
+            </trans-unit>
+            <trans-unit id="settings.description.kesearchExtended.zeroResults.dismissDays">
+                <source>Number of days a dismissed phrase stays hidden in the module "Searches without results". After that it is listed again if searches made after the dismissal reach the minimum days.</source>
+                <target>Anzahl Tage, die eine ausgeblendete Phrase im Modul „Suchen ohne Treffer“ verborgen bleibt. Danach erscheint sie wieder, wenn Suchen nach dem Ausblenden die Mindestzahl an Tagen erreichen.</target>
+            </trans-unit>
         </body>
     </file>
 </xliff>

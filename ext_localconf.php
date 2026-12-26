@@ -2,9 +2,11 @@
 
 declare(strict_types=1);
 
+use TYPO3\CMS\Backend\Form\FormDataProvider\DatabaseEditRow;
 use Xima\XimaTypo3KesearchExtended\Ai\Index\VectorTypeDriverMiddleware;
 use Xima\XimaTypo3KesearchExtended\Api\SearchApiMiddleware;
 use Xima\XimaTypo3KesearchExtended\Autocomplete\AutocompleteMiddleware;
+use Xima\XimaTypo3KesearchExtended\Backend\ZeroResults\KeywordPrefill;
 use Xima\XimaTypo3KesearchExtended\Hook\RankingHook;
 use Xima\XimaTypo3KesearchExtended\Integration\Export\IndexExportMiddleware;
 use Xima\XimaTypo3KesearchExtended\Integration\External\ExternalSourceIndexerHook;
@@ -27,6 +29,9 @@ $GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['ke_search']['customIndexer'][] = Externa
 $GLOBALS['TYPO3_CONF_VARS']['FE']['cacheHash']['excludedParameters'][] = AutocompleteMiddleware::PARAMETER;
 $GLOBALS['TYPO3_CONF_VARS']['FE']['cacheHash']['excludedParameters'][] = '^' . SearchApiMiddleware::PARAMETER;
 $GLOBALS['TYPO3_CONF_VARS']['FE']['cacheHash']['excludedParameters'][] = '^' . IndexExportMiddleware::PARAMETER;
+$GLOBALS['TYPO3_CONF_VARS']['SYS']['formEngine']['formDataGroup']['tcaDatabaseRecord'][KeywordPrefill::class] = [
+    'depends' => [DatabaseEditRow::class],
+];
 $GLOBALS['TYPO3_CONF_VARS']['DB']['globalDriverMiddlewares']['xima/kesearch-extended-vector-type'] = [
     'target' => VectorTypeDriverMiddleware::class,
     'after' => ['typo3/core/custom-platform-driver-middleware', 'typo3/core/custom-pdo-driver-result-middleware'],

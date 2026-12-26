@@ -1,4 +1,6 @@
 kesearchExtended:
+  boostKeywords:
+    enabled: true
   autocomplete:
     enabled: true
     startingPoints: '20'

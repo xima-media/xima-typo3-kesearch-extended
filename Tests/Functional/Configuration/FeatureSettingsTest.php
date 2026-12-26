@@ -75,6 +75,7 @@ final class FeatureSettingsTest extends FunctionalTestCase
                 FeatureSettings::EXPORT,
                 FeatureSettings::EXPORT_TOKEN_ENV,
                 FeatureSettings::EXPORT_STARTING_POINTS,
+                FeatureSettings::ZERO_RESULTS_DISMISS_DAYS,
             ],
             array_map(static fn (SettingDefinition $setting): string => $setting->key, $settings)
         );
@@ -136,6 +137,7 @@ final class FeatureSettingsTest extends FunctionalTestCase
                 FeatureSettings::EXPORT => $featureSettings->isExportEnabled(),
                 FeatureSettings::EXPORT_TOKEN_ENV => $featureSettings->getExportTokenEnv(),
                 FeatureSettings::EXPORT_STARTING_POINTS => implode(',', $featureSettings->getExportStartingPoints()),
+                FeatureSettings::ZERO_RESULTS_DISMISS_DAYS => $featureSettings->getZeroResultsDismissDays(),
             ],
             $defaults
         );

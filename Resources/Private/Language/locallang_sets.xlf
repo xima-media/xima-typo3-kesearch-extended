@@ -165,6 +165,12 @@
             <trans-unit id="settings.description.kesearchExtended.export.startingPoints">
                 <source>Comma-separated IDs of the pages that hold the search index of the site. Only pages inside the site count; without one nothing is exported.</source>
             </trans-unit>
+            <trans-unit id="settings.kesearchExtended.zeroResults.dismissDays">
+                <source>Searches without results: days dismissed</source>
+            </trans-unit>
+            <trans-unit id="settings.description.kesearchExtended.zeroResults.dismissDays">
+                <source>Number of days a dismissed phrase stays hidden in the module "Searches without results". After that it is listed again if searches made after the dismissal reach the minimum days.</source>
+            </trans-unit>
         </body>
     </file>
 </xliff>

@@ -21,6 +21,21 @@ create table tx_kesearch_stat_search (
 	KEY tx_ximatypo3kesearchextended_phrase (pid,language,searchphrase(100))
 );
 
+create table tx_kesearch_stat_word (
+	KEY tx_ximatypo3kesearchextended_search (pid,language,resultsfound,tstamp)
+);
+
+create table tx_ximatypo3kesearchextended_dismissed_phrase (
+	uid int(11) unsigned not null auto_increment,
+	pid int(11) default '0' not null,
+	language int(11) default '0' not null,
+	searchphrase text,
+	tstamp int(11) unsigned default '0' not null,
+
+	primary key (uid),
+	KEY tx_ximatypo3kesearchextended_phrase (pid,language,searchphrase(100))
+);
+
 create table tx_ximatypo3kesearchextended_vocabulary (
 	uid bigint unsigned not null auto_increment,
 	pid int(11) default '0' not null,
