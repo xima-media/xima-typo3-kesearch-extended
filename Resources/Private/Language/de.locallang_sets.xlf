@@ -187,6 +187,14 @@
                 <source>Tells the AI how to answer, for example how long and in which tone. The rules to answer only from the sources and to cite them always apply.</source>
                 <target>Sagt der KI, wie sie antworten soll, zum Beispiel wie lang und in welchem Ton. Die Regeln, nur aus den Quellen zu antworten und sie zu nennen, gelten immer.</target>
             </trans-unit>
+            <trans-unit id="settings.kesearchExtended.searchApi.enabled">
+                <source>JSON search</source>
+                <target>JSON-Suche</target>
+            </trans-unit>
+            <trans-unit id="settings.description.kesearchExtended.searchApi.enabled">
+                <source>Answers requests to the page of a ke_search plugin with its search results as JSON, for headless frontends.</source>
+                <target>Beantwortet Anfragen an die Seite eines ke_search-Plugins mit dessen Suchergebnissen als JSON, für Headless-Frontends.</target>
+            </trans-unit>
         </body>
     </file>
 </xliff>

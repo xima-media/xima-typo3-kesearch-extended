@@ -111,3 +111,8 @@ settings:
     type: text
     default: 'Answer briefly, in plain text and in the language of the question.'
     category: kesearchExtended
+
+  kesearchExtended.searchApi.enabled:
+    type: bool
+    default: false
+    category: kesearchExtended

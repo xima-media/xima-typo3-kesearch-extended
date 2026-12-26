@@ -230,6 +230,15 @@ site configuration module, category :guilabel:`ke_search extended`.
     sources, to say so when they do not answer the question and to cite them
     are always added and cannot be changed here.
 
+..  confval:: kesearchExtended.searchApi.enabled
+    :name: setting-search-api-enabled
+    :type: bool
+    :default: false
+
+    Label :guilabel:`JSON search`. Answers requests to the page of a ke_search
+    plugin with its :ref:`search results as JSON <search-api>`. While this is
+    off, the parameter is ignored and the page is rendered.
+
 The settings editor writes the changed values to the ``settings.yaml`` of the
 site, which can also be edited directly:
 

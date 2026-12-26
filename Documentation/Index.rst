@@ -57,6 +57,10 @@ search and AI answers with sources.
 
         Suggest titles with their link while visitors type.
 
+    ..  card:: :ref:`JSON search <search-api>`
+
+        Search results, facets and pages of a plugin for headless frontends.
+
     ..  card:: :ref:`Spelling suggestions <spelling>`
 
         Offer a corrected search phrase when a search finds nothing.
@@ -93,6 +97,7 @@ search and AI answers with sources.
     Synonyms/Index
     Keywords/Index
     Autocomplete/Index
+    SearchApi/Index
     Spelling/Index
     Embeddings/Index
     Hybrid/Index

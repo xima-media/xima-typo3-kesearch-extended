@@ -12,6 +12,7 @@ use TYPO3\CMS\Core\Exception\SiteNotFoundException;
 use TYPO3\CMS\Core\Site\Entity\Site;
 use TYPO3\CMS\Core\Site\SiteFinder;
 use Xima\XimaTypo3KesearchExtended\Configuration\FeatureSettings;
+use Xima\XimaTypo3KesearchExtended\Query\GlobalRequest;
 use Xima\XimaTypo3KesearchExtended\Query\ResultUrlBuilder;
 
 /**
@@ -117,36 +118,23 @@ final readonly class AnswerSourceFinder
     }
 
     /**
-     * The features of this extension read the site settings from the global
-     * request, which the frontend sets only after all middlewares.
-     *
      * @param list<int> $startingPoints
      * @return list<array<string, mixed>>
      */
     private function search(string $question, array $startingPoints, int $limit, ServerRequestInterface $request): array
     {
-        $globalRequest = $GLOBALS['TYPO3_REQUEST'] ?? null;
-        $GLOBALS['TYPO3_REQUEST'] = $request;
-        try {
-            return array_values($this->searchService->search(new SearchRequest(
-                searchWord: $question,
-                startingPoints: implode(',', $startingPoints),
-                limit: $limit,
-                conf: [
-                    'resultsPerPage' => $limit,
-                    'filters' => '',
-                    'hiddenfilters' => '',
-                    'sortByAdmin' => 'score desc',
-                    'sortWithoutSearchword' => 'sortdate desc',
-                ],
-                request: $request,
-            ))->getResults());
-        } finally {
-            if ($globalRequest === null) {
-                unset($GLOBALS['TYPO3_REQUEST']);
-            } else {
-                $GLOBALS['TYPO3_REQUEST'] = $globalRequest;
-            }
-        }
+        return GlobalRequest::run($request, fn (): array => array_values($this->searchService->search(new SearchRequest(
+            searchWord: $question,
+            startingPoints: implode(',', $startingPoints),
+            limit: $limit,
+            conf: [
+                'resultsPerPage' => $limit,
+                'filters' => '',
+                'hiddenfilters' => '',
+                'sortByAdmin' => 'score desc',
+                'sortWithoutSearchword' => 'sortdate desc',
+            ],
+            request: $request,
+        ))->getResults()));
     }
 }

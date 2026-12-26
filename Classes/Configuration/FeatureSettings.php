@@ -38,6 +38,7 @@ final class FeatureSettings
     public const ANSWER_MAX_SOURCE_LENGTH = 'kesearchExtended.answer.maxSourceLength';
     public const ANSWER_SOURCE_TYPES = 'kesearchExtended.answer.sourceTypes';
     public const ANSWER_PROMPT = 'kesearchExtended.answer.prompt';
+    public const SEARCH_API = 'kesearchExtended.searchApi.enabled';
 
     private const DEFAULTS = [
         self::RANKING_FACTOR => true,
@@ -62,6 +63,7 @@ final class FeatureSettings
         self::ANSWER_MAX_SOURCE_LENGTH => 2000,
         self::ANSWER_SOURCE_TYPES => 'page,content,news',
         self::ANSWER_PROMPT => 'Answer briefly, in plain text and in the language of the question.',
+        self::SEARCH_API => false,
     ];
 
     public function isRankingFactorEnabled(): bool
@@ -181,6 +183,11 @@ final class FeatureSettings
     public function getAnswerPrompt(?Site $site = null): string
     {
         return trim((string)$this->get(self::ANSWER_PROMPT, $site));
+    }
+
+    public function isSearchApiEnabled(?Site $site = null): bool
+    {
+        return (bool)$this->get(self::SEARCH_API, $site);
     }
 
     public function getHybridSemanticResults(): int
