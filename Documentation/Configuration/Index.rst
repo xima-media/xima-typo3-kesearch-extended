@@ -392,12 +392,17 @@ the same restrictions as the result list:
     deleted since the last indexing run is no source. Records of other types,
     for example content elements indexed on their own or news, keep the access
     of the last indexing run until the next one, so add them only if the index
-    is renewed often enough. Changed text, including a newly protected content
-    element inside a page, also applies with the next indexing run, as in the
-    result list.
+    is renewed often enough.
 *   A question without a word of the minimum length of ke_search
     (``searchWordLength``) has no sources, because ke_search would then return
     every record.
+
+..  important::
+    The text of a source is the text of the last indexing run. Content that is
+    protected, hidden or expired after that run, for example a content element
+    on a public page, can still be sent to the AI provider and appear in an
+    answer until the next run. Run the indexer often, and right after
+    restricting content.
 
 The answer is escaped before a visitor sees it. Links are only created for
 citations like ``[1]`` and point to the URL of that source. Links and URLs
