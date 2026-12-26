@@ -19,11 +19,12 @@ use TYPO3\CMS\Core\Http\NormalizedParams;
  * AiM limits and budgets belong to backend users, so visitors get their own: a limit
  * per address and a daily budget shared by all visitors, because the provider and its
  * costs are shared by all sites. Addresses are only stored as a keyed hash.
+ *
+ * Each scope has its own counters and settings `<scope>RequestsPerMinute` and
+ * `<scope>RequestsPerDay`, because an answer costs far more than an embedding.
  */
 final readonly class VisitorRequestLimiter
 {
-    private const DEFAULT_REQUESTS_PER_MINUTE = 20;
-    private const DEFAULT_REQUESTS_PER_DAY = 5000;
     private const IPV4_MAPPED_PREFIX = "\0\0\0\0\0\0\0\0\0\0\xff\xff";
 
     public function __construct(
@@ -31,6 +32,9 @@ final readonly class VisitorRequestLimiter
         private StorageInterface $storage,
         private HashService $hashService,
         private LoggerInterface $logger,
+        private string $scope = 'visitor',
+        private int $defaultRequestsPerMinute = 20,
+        private int $defaultRequestsPerDay = 5000,
     ) {
     }
 
@@ -39,22 +43,22 @@ final readonly class VisitorRequestLimiter
      */
     public function accept(ServerRequestInterface $request): bool
     {
-        $requestsPerMinute = $this->limit('visitorRequestsPerMinute', self::DEFAULT_REQUESTS_PER_MINUTE);
-        $requestsPerDay = $this->limit('visitorRequestsPerDay', self::DEFAULT_REQUESTS_PER_DAY);
+        $requestsPerMinute = $this->limit($this->scope . 'RequestsPerMinute', $this->defaultRequestsPerMinute);
+        $requestsPerDay = $this->limit($this->scope . 'RequestsPerDay', $this->defaultRequestsPerDay);
         if ($requestsPerMinute === 0 || $requestsPerDay === 0) {
             return false;
         }
 
         try {
-            $address = $this->limiter('visitor-address', 'sliding_window', $requestsPerMinute, '1 minute', $this->addressKey($request));
+            $address = $this->limiter($this->scope . '-address', 'sliding_window', $requestsPerMinute, '1 minute', $this->addressKey($request));
             if (!$address->consume()->isAccepted()) {
-                $this->logger->info('A visitor reached the limit of AI requests per minute.');
+                $this->logger->info('A visitor reached the limit of {scope} requests per minute.', ['scope' => $this->scope]);
                 return false;
             }
 
-            $budget = $this->limiter('visitor-budget', 'fixed_window', $requestsPerDay, '1 day', 'all');
+            $budget = $this->limiter($this->scope . '-budget', 'fixed_window', $requestsPerDay, '1 day', 'all');
             if (!$budget->consume()->isAccepted()) {
-                $this->logger->warning('The daily budget of AI requests for visitors is used up.');
+                $this->logger->warning('The daily budget of {scope} requests for visitors is used up.', ['scope' => $this->scope]);
                 return false;
             }
         } catch (\Throwable $exception) {

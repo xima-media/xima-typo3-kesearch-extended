@@ -76,3 +76,13 @@ settings:
     type: int
     default: 20
     category: kesearchExtended
+
+  kesearchExtended.answer.enabled:
+    type: bool
+    default: false
+    category: kesearchExtended
+
+  kesearchExtended.answer.maxQuestionLength:
+    type: int
+    default: 200
+    category: kesearchExtended

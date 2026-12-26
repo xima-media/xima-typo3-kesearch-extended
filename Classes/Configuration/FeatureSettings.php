@@ -31,6 +31,8 @@ final class FeatureSettings
     public const SPELLING = 'kesearchExtended.spelling.enabled';
     public const HYBRID = 'kesearchExtended.hybrid.enabled';
     public const HYBRID_SEMANTIC_RESULTS = 'kesearchExtended.hybrid.semanticResults';
+    public const ANSWER = 'kesearchExtended.answer.enabled';
+    public const ANSWER_MAX_QUESTION_LENGTH = 'kesearchExtended.answer.maxQuestionLength';
 
     private const DEFAULTS = [
         self::RANKING_FACTOR => true,
@@ -48,6 +50,8 @@ final class FeatureSettings
         self::SPELLING => false,
         self::HYBRID => false,
         self::HYBRID_SEMANTIC_RESULTS => 20,
+        self::ANSWER => false,
+        self::ANSWER_MAX_QUESTION_LENGTH => 200,
     ];
 
     public function isRankingFactorEnabled(): bool
@@ -128,6 +132,16 @@ final class FeatureSettings
     public function isHybridEnabled(): bool
     {
         return (bool)$this->get(self::HYBRID);
+    }
+
+    public function isAnswerEnabled(?Site $site = null): bool
+    {
+        return (bool)$this->get(self::ANSWER, $site);
+    }
+
+    public function getAnswerMaxQuestionLength(?Site $site = null): int
+    {
+        return (int)$this->get(self::ANSWER_MAX_QUESTION_LENGTH, $site);
     }
 
     public function getHybridSemanticResults(): int

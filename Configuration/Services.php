@@ -8,9 +8,12 @@ use Symfony\Component\DependencyInjection\ContainerBuilder;
 use Symfony\Component\DependencyInjection\Loader\Configurator\ContainerConfigurator;
 use function Symfony\Component\DependencyInjection\Loader\Configurator\service;
 use TYPO3\CMS\Reports\StatusProviderInterface;
+use Xima\XimaTypo3KesearchExtended\Ai\Aim\AimAnswerGenerator;
 use Xima\XimaTypo3KesearchExtended\Ai\Aim\AimClient;
 use Xima\XimaTypo3KesearchExtended\Ai\Aim\AimClientInterface;
 use Xima\XimaTypo3KesearchExtended\Ai\Aim\AimEmbeddingProvider;
+use Xima\XimaTypo3KesearchExtended\Ai\Answer\AnswerGeneratorInterface;
+use Xima\XimaTypo3KesearchExtended\Ai\Answer\UnavailableAnswerGenerator;
 use Xima\XimaTypo3KesearchExtended\Ai\EmbeddingProviderInterface;
 use Xima\XimaTypo3KesearchExtended\Ai\Index\EmbeddingStatusProvider;
 use Xima\XimaTypo3KesearchExtended\Ai\UnavailableEmbeddingProvider;
@@ -38,8 +41,12 @@ return static function (ContainerConfigurator $configurator, ContainerBuilder $c
     if (!$container->hasDefinition(Ai::class)) {
         $services->alias(EmbeddingProviderInterface::class, UnavailableEmbeddingProvider::class)->public();
         $services->alias($visitorEmbeddingProvider, UnavailableEmbeddingProvider::class);
+        $services->alias(AnswerGeneratorInterface::class, UnavailableAnswerGenerator::class)->public();
         return;
     }
+
+    $services->set(AimAnswerGenerator::class);
+    $services->alias(AnswerGeneratorInterface::class, AimAnswerGenerator::class)->public();
 
     $services->set(AimClient::class)->arg('$privacyLevel', null);
     $services->alias(AimClientInterface::class, AimClient::class);

@@ -21,3 +21,7 @@ $GLOBALS['TYPO3_CONF_VARS']['DB']['globalDriverMiddlewares']['xima/kesearch-exte
     'target' => VectorTypeDriverMiddleware::class,
     'after' => ['typo3/core/custom-platform-driver-middleware', 'typo3/core/custom-pdo-driver-result-middleware'],
 ];
+$GLOBALS['TYPO3_CONF_VARS']['SYS']['caching']['cacheConfigurations']['xima_typo3_kesearch_extended_answer'] ??= [
+    'groups' => ['pages'],
+    'options' => ['defaultLifetime' => 3600],
+];

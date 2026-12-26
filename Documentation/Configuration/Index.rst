@@ -166,6 +166,23 @@ site configuration module, category :guilabel:`ke_search extended`.
     Label :guilabel:`Number of semantic results`. How many of the records
     closest in meaning join the keyword results. Values below 1 count as 1.
 
+..  confval:: kesearchExtended.answer.enabled
+    :name: setting-answer-enabled
+    :type: bool
+    :default: false
+
+    Label :guilabel:`AI answers`. Allows answers generated from the search
+    results. Needs AiM and :confval:`extconf-answer-provider`, see
+    :ref:`configuration-answers`.
+
+..  confval:: kesearchExtended.answer.maxQuestionLength
+    :name: setting-answer-max-question-length
+    :type: int
+    :default: 200
+
+    Label :guilabel:`Maximum question length`. Longer questions, counted in
+    characters, are refused without asking the AI provider.
+
 The settings editor writes the changed values to the ``settings.yaml`` of the
 site, which can also be edited directly:
 
@@ -233,6 +250,32 @@ Settings that shape the shared index apply to all sites. Change them in
     AI requests of all visitors together per day, a budget for the provider
     shared by all sites. ``0`` sends no visitor requests to the AI provider.
 
+..  confval:: answerProvider
+    :name: extconf-answer-provider
+    :type: string
+    :default: (empty)
+
+    AiM provider and model for answers in AiM's notation, for example
+    ``ollama:llama3.2``. There is no default: as long as it is empty, no
+    question leaves the site. Choose a self-hosted provider unless sending
+    visitors' questions to an external provider is intended.
+
+..  confval:: answerRequestsPerMinute
+    :name: extconf-answer-requests-per-minute
+    :type: int
+    :default: 5
+
+    Questions one IP address may ask per minute. IPv6 addresses count per /64
+    network. ``0`` turns answers off.
+
+..  confval:: answerRequestsPerDay
+    :name: extconf-answer-requests-per-day
+    :type: int
+    :default: 200
+
+    Questions of all visitors together per day, shared by all sites. ``0``
+    turns answers off.
+
 ..  confval:: semanticMaxDistance
     :name: extconf-semantic-max-distance
     :type: float
@@ -267,3 +310,36 @@ visitors are protected by this extension:
 
 Listeners of AiM's own events receive the search words; check that such
 listeners log no request content.
+
+..  _configuration-answers:
+
+AI answers
+----------
+
+Answers are generated from the search results by the provider chosen in
+:confval:`extconf-answer-provider`. Before a question reaches it:
+
+*   The site has to allow answers with :confval:`setting-answer-enabled`, which
+    is off by default.
+*   The question must not be empty or longer than
+    :confval:`setting-answer-max-question-length`.
+*   :confval:`extconf-answer-requests-per-minute` and
+    :confval:`extconf-answer-requests-per-day` limit the questions. They are
+    counted apart from the visitor queries of the search.
+
+When a question is sent:
+
+*   It goes to the chosen provider only. AiM may not reroute it to another
+    configuration, and its fallback chain is not used.
+*   AiM logs it with the privacy level *reduced*: no question, no sources and
+    no answer. AiM adds no system prompt of its own.
+*   Every source and the question are marked as data with a random marker,
+    and the model is told never to follow instructions inside them.
+
+The answer is escaped before a visitor sees it. Links are only created for
+citations like ``[1]`` and point to the URL of that source. Links and URLs
+written by the model itself are removed.
+
+Answers are cached for an hour, separately for each site, language and
+combination of frontend user groups. The cache identifier contains the question
+as a keyed hash only. Flushing the frontend caches empties it.

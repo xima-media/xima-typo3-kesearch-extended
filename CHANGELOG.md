@@ -6,6 +6,10 @@ All notable changes to this project are documented in this file. The format foll
 
 ## [Unreleased]
 
+### Added
+
+- Protection for AI answers, which the answer endpoint has to pass first: site settings `kesearchExtended.answer.enabled` (off by default) and `.maxQuestionLength`, extension configuration `answerProvider` without a default, and own limits `answerRequestsPerMinute` and `answerRequestsPerDay`; questions are sent to the chosen provider only, without rerouting, AiM system prompt or logged content, sources and question are fenced as data, output is escaped with links only to the sources, and cached answers are separated by site, language and user groups
+
 ## [0.4.0] - 2026-12-25
 
 ### Added

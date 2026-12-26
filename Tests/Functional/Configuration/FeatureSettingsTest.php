@@ -64,6 +64,8 @@ final class FeatureSettingsTest extends FunctionalTestCase
                 FeatureSettings::SPELLING,
                 FeatureSettings::HYBRID,
                 FeatureSettings::HYBRID_SEMANTIC_RESULTS,
+                FeatureSettings::ANSWER,
+                FeatureSettings::ANSWER_MAX_QUESTION_LENGTH,
             ],
             array_map(static fn (SettingDefinition $setting): string => $setting->key, $settings)
         );
@@ -114,6 +116,8 @@ final class FeatureSettingsTest extends FunctionalTestCase
                 FeatureSettings::SPELLING => $featureSettings->isSpellingEnabled(),
                 FeatureSettings::HYBRID => $featureSettings->isHybridEnabled(),
                 FeatureSettings::HYBRID_SEMANTIC_RESULTS => $featureSettings->getHybridSemanticResults(),
+                FeatureSettings::ANSWER => $featureSettings->isAnswerEnabled(),
+                FeatureSettings::ANSWER_MAX_QUESTION_LENGTH => $featureSettings->getAnswerMaxQuestionLength(),
             ],
             $defaults
         );

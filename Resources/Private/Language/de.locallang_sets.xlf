@@ -131,6 +131,22 @@
                 <source>How many of the records closest in meaning join the keyword results.</source>
                 <target>Wie viele der inhaltlich ähnlichsten Datensätze zu den Stichworttreffern hinzukommen.</target>
             </trans-unit>
+            <trans-unit id="settings.kesearchExtended.answer.enabled">
+                <source>AI answers</source>
+                <target>KI-Antworten</target>
+            </trans-unit>
+            <trans-unit id="settings.description.kesearchExtended.answer.enabled">
+                <source>Allows answers generated from the search results. Needs AiM and an AiM provider chosen for answers in the extension configuration.</source>
+                <target>Erlaubt Antworten, die aus den Suchergebnissen erzeugt werden. Benötigt AiM und einen AiM-Provider, der in der Extension-Konfiguration für Antworten gewählt ist.</target>
+            </trans-unit>
+            <trans-unit id="settings.kesearchExtended.answer.maxQuestionLength">
+                <source>Maximum question length</source>
+                <target>Maximale Länge der Frage</target>
+            </trans-unit>
+            <trans-unit id="settings.description.kesearchExtended.answer.maxQuestionLength">
+                <source>Longer questions are refused without asking the AI provider.</source>
+                <target>Längere Fragen werden abgelehnt, ohne den KI-Provider zu fragen.</target>
+            </trans-unit>
         </body>
     </file>
 </xliff>

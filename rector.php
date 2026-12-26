@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use Rector\CodeQuality\Rector\Catch_\ThrowWithPreviousExceptionRector;
 use Rector\CodeQuality\Rector\Expression\InlineIfToExplicitIfRector;
 use Rector\Config\RectorConfig;
 use Rector\PostRector\Rector\NameImportingPostRector;
@@ -56,4 +57,8 @@ return RectorConfig::configure()
         Christmas2026::class,
         // Keeps the TYPO3 guard idiom defined('TYPO3') || die();
         InlineIfToExplicitIfRector::class,
+        // Provider exceptions can quote the visitor's question and the sources
+        ThrowWithPreviousExceptionRector::class => [
+            __DIR__ . '/Classes/Ai/Aim/AimAnswerGenerator.php',
+        ],
     ]);
