@@ -77,7 +77,7 @@ when a listed page or one of its parent pages is changed; the page with the
 element also when an editorial link is changed. Scheduled editorial links bound
 the page cache to their upcoming start time, including their translation and
 restricting parents, even without automatic links. The ranking also expires at
-the next start of a page index row in its scope. Clearing the frontend caches
+the next start or end of a page index row in its scope. Clearing the frontend caches
 clears the ranking too.
 
 Only the keyword search ranks the phrases: with :ref:`semantic results

@@ -71,9 +71,9 @@ final readonly class MostSearchedPages
         if (!is_array($ranking)) {
             [$winners, $dependencies] = $this->rank($site, $languageId, $startingPoints, $now - $days * self::SECONDS_PER_DAY, $minDays, $request);
             $lifetime = $this->lifetime($dependencies, $languageId, $this->featureSettings->getMostSearchedCacheLifetime($site), $now);
-            $nextIndexStart = $this->findNextIndexStart($startingPoints, $languageId, $now);
-            if ($nextIndexStart !== null) {
-                $lifetime = min($lifetime, max(1, $nextIndexStart - $now));
+            $nextIndexChange = $this->findNextIndexChange($startingPoints, $languageId, $now);
+            if ($nextIndexChange !== null) {
+                $lifetime = min($lifetime, max(1, $nextIndexChange - $now));
             }
             $tags = $this->sourceRecordAccess->findPageCacheTags($dependencies);
             $ranking = ['pageIds' => array_slice($winners, 0, self::MAX_PAGES), 'tags' => $tags, 'expires' => $now + $lifetime];
@@ -188,24 +188,27 @@ final readonly class MostSearchedPages
     /**
      * @param list<int> $startingPoints
      */
-    private function findNextIndexStart(array $startingPoints, int $languageId, int $now): ?int
+    private function findNextIndexChange(array $startingPoints, int $languageId, int $now): ?int
     {
         $queryBuilder = $this->connectionPool->getQueryBuilderForTable(IndexSearch::TABLE);
         $queryBuilder->setRestrictions(new FrontendRestrictionContainer($this->context));
         $queryBuilder->getRestrictions()->removeByType(StartTimeRestriction::class);
-        $nextStart = $queryBuilder
-            ->selectLiteral('MIN(' . $queryBuilder->quoteIdentifier('starttime') . ')')
+        $changes = $queryBuilder
+            ->selectLiteral(
+                'MIN(CASE WHEN starttime > ' . $queryBuilder->createNamedParameter($now, Connection::PARAM_INT) . ' THEN starttime END) AS next_start',
+                'MIN(CASE WHEN endtime > ' . $queryBuilder->createNamedParameter($now, Connection::PARAM_INT) . ' THEN endtime END) AS next_end',
+            )
             ->from(IndexSearch::TABLE)
             ->where(
                 $queryBuilder->expr()->in('pid', $queryBuilder->createNamedParameter($startingPoints, Connection::PARAM_INT_ARRAY)),
                 $queryBuilder->expr()->in('language', $queryBuilder->createNamedParameter([-1, $languageId], Connection::PARAM_INT_ARRAY)),
                 $queryBuilder->expr()->eq('type', $queryBuilder->createNamedParameter('page')),
-                $queryBuilder->expr()->gt('starttime', $queryBuilder->createNamedParameter($now, Connection::PARAM_INT)),
             )
             ->executeQuery()
-            ->fetchOne();
+            ->fetchAssociative();
+        $timestamps = array_filter($changes ?: [], is_numeric(...));
 
-        return is_numeric($nextStart) ? (int)$nextStart : null;
+        return $timestamps === [] ? null : min(array_map(intval(...), $timestamps));
     }
 
     /**

@@ -93,15 +93,31 @@ final class MostSearchedPagesTest extends FunctionalTestCase
         self::assertSame([], $this->links(self::BASE . 'search'));
     }
 
+    /**
+     * @return array<string, array{string, list<string>, list<string>}>
+     */
+    public static function scheduledIndexChanges(): array
+    {
+        return [
+            'start' => ['starttime', ['Castle museum'], ['Harbour tour', 'Castle museum']],
+            'end' => ['endtime', ['Harbour tour', 'Castle museum'], ['Castle museum']],
+        ];
+    }
+
+    /**
+     * @param list<string> $before
+     * @param list<string> $after
+     */
     #[Test]
-    public function refreshesTheRankingWhenAnIndexRowStarts(): void
+    #[DataProvider('scheduledIndexChanges')]
+    public function refreshesTheRankingWhenAnIndexRowChangesVisibility(string $field, array $before, array $after): void
     {
         $this->writeSite('main', 1, self::BASE, self::SETTINGS);
         $this->search('harbour tour', [1, 2, 3]);
         $this->search('castle museum', [1, 2]);
         $start = (int)(ceil(time() / 60) * 60) + 600;
-        $this->getConnectionPool()->getConnectionForTable('tx_kesearch_index')->update('tx_kesearch_index', ['starttime' => $start], ['uid' => 1]);
-        self::assertSame(['Castle museum'], $this->links(self::BASE . 'search'));
+        $this->getConnectionPool()->getConnectionForTable('tx_kesearch_index')->update('tx_kesearch_index', [$field => $start], ['uid' => 1]);
+        self::assertSame($before, $this->links(self::BASE . 'search'));
         foreach (['cache_pages', 'cache_xima_typo3_kesearch_extended_most_searched'] as $table) {
             $expires = (int)$this->getConnectionPool()->getConnectionForTable($table)->select(['expires'], $table)->fetchOne();
             self::assertGreaterThan(time(), $expires);
@@ -117,7 +133,7 @@ final class MostSearchedPagesTest extends FunctionalTestCase
         try {
             $context->setAspect('date', new DateTimeAspect(new \DateTimeImmutable('@' . ($start + 1))));
             $this->get(CacheManager::class)->getCache('runtime')->flush();
-            self::assertSame(['Harbour tour', 'Castle museum'], $this->links(self::BASE . 'search'));
+            self::assertSame($after, $this->links(self::BASE . 'search'));
         } finally {
             foreach ($clock as $name => $value) {
                 $GLOBALS[$name] = $value;
