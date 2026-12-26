@@ -121,10 +121,12 @@ final readonly class ZeroResultPhraseRepository
 
     public function dismiss(int $startingPoint, int $languageId, string $phrase): void
     {
-        $identifier = ['pid' => $startingPoint, 'language' => $languageId, 'searchphrase' => $phrase];
-        $connection = $this->connectionPool->getConnectionForTable(self::DISMISSED_TABLE);
-        $connection->delete(self::DISMISSED_TABLE, $identifier);
-        $connection->insert(self::DISMISSED_TABLE, $identifier + ['tstamp' => (int)$this->context->getPropertyFromAspect('date', 'timestamp')]);
+        $this->connectionPool->getConnectionForTable(self::DISMISSED_TABLE)->insert(self::DISMISSED_TABLE, [
+            'pid' => $startingPoint,
+            'language' => $languageId,
+            'searchphrase' => $phrase,
+            'tstamp' => (int)$this->context->getPropertyFromAspect('date', 'timestamp'),
+        ]);
     }
 
     /**
