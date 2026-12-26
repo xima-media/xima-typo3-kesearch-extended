@@ -28,8 +28,9 @@ again.
 
     The search finds records only by their word parts while the setting is on.
     Run a full indexing run after every change of the setting, of the
-    :confval:`keywords boost <setting-boost-keywords-enabled>` of a site, and
-    after installing or updating the extension.
+    :confval:`keywords boost <setting-boost-keywords-enabled>` of a site, after
+    moving a storage folder to another site, and after installing or updating
+    the extension.
 
 Switched off, no word parts are stored. A full indexing run after switching off
 empties the stored ones, until then they stay unused.
@@ -58,8 +59,8 @@ Limits
     A search whose site has another keywords boost setting than the site of
     one of its storage folders runs without word parts, and a warning is
     logged. A storage folder outside any site counts as keywords boost off.
-*   A word already highlighted at its beginning for one search word is not
-    highlighted again for another search word inside it.
+*   The highlighting of ke_search at the beginning of a word can keep a search
+    word inside the same word from being highlighted.
 *   Word parts are only searched together with the default search columns of
     ke_search, with or without the keywords. If another extension changes these
     columns, the search stays as it is and a warning is logged.
