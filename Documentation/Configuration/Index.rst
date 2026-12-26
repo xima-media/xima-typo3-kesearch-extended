@@ -183,6 +183,42 @@ site configuration module, category :guilabel:`ke_search extended`.
     Label :guilabel:`Maximum question length`. Longer questions, counted in
     characters, are refused without asking the AI provider.
 
+..  confval:: kesearchExtended.answer.startingPoints
+    :name: setting-answer-starting-points
+    :type: string
+    :default: (empty)
+
+    Label :guilabel:`Starting points for answers`. Comma-separated uids of the
+    folders with the index records an answer may use, see
+    :ref:`answer sources <configuration-answer-sources>`. Folders outside the
+    site are ignored. Without a folder there are no sources and so no answers.
+
+..  confval:: kesearchExtended.answer.maxSources
+    :name: setting-answer-max-sources
+    :type: int
+    :default: 5
+
+    Label :guilabel:`Number of sources`. How many of the best search results an
+    answer is generated from. Values below 1 count as 1.
+
+..  confval:: kesearchExtended.answer.maxSourceLength
+    :name: setting-answer-max-source-length
+    :type: int
+    :default: 2000
+
+    Label :guilabel:`Maximum source length`. Characters of each source sent to
+    the AI provider; the rest of its text is cut off.
+
+..  confval:: kesearchExtended.answer.sourceTypes
+    :name: setting-answer-source-types
+    :type: string
+    :default: page
+
+    Label :guilabel:`Types of sources`. Comma-separated types of the index
+    records an answer may use, for example ``page,news``. A type like
+    ``file:pdf`` matches ``file``. Only for pages is access checked live, see
+    :ref:`answer sources <configuration-answer-sources>`.
+
 The settings editor writes the changed values to the ``settings.yaml`` of the
 site, which can also be edited directly:
 
@@ -335,6 +371,38 @@ When a question is sent:
     no answer. AiM adds no system prompt of its own.
 *   Every source and the question are marked as data with a random marker,
     and the model is told never to follow instructions inside them.
+
+..  _configuration-answer-sources:
+
+The sources are the best results of the search of ke_search for the question,
+with the :ref:`semantic results <hybrid>` if the site uses them. So they pass
+the same restrictions as the result list:
+
+*   Records of protected pages are only used for visitors of the user groups,
+    records before their start or after their end time never.
+*   Only records of the language of the request and of all languages are used.
+*   Only records in the folders of :confval:`setting-answer-starting-points`
+    that lie inside the site are used. Index records of several sites in one
+    folder cannot be told apart, so give each site a folder of its own.
+*   Records without a link are skipped, because an answer has to link its
+    sources.
+*   Only records of the types in :confval:`setting-answer-source-types` are
+    used, by default pages. A page record links to its page, and no link is
+    built to a page the visitor may not open, so a page protected, hidden or
+    deleted since the last indexing run is no source. Records of other types,
+    for example content elements indexed on their own or news, keep the access
+    of the last indexing run until the next one, so add them only if the index
+    is renewed often enough.
+*   A question without a word of the minimum length of ke_search
+    (``searchWordLength``) has no sources, because ke_search would then return
+    every record.
+
+..  important::
+    The text of a source is the text of the last indexing run. Content that is
+    protected, hidden or expired after that run, for example a content element
+    on a public page, can still be sent to the AI provider and appear in an
+    answer until the next run. Run the indexer often, and right after
+    restricting content.
 
 The answer is escaped before a visitor sees it. Links are only created for
 citations like ``[1]`` and point to the URL of that source. Links and URLs

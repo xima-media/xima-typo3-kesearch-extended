@@ -1,0 +1,14 @@
+{
+	"name": "xima/answer-sources-probe",
+	"description": "Returns the answer sources of a frontend request as JSON.",
+	"license": "GPL-2.0-or-later",
+	"type": "typo3-cms-extension",
+	"require": {
+		"xima/xima-typo3-kesearch-extended": "*"
+	},
+	"extra": {
+		"typo3/cms": {
+			"extension-key": "answer_sources_probe"
+		}
+	}
+}

@@ -86,3 +86,23 @@ settings:
     type: int
     default: 200
     category: kesearchExtended
+
+  kesearchExtended.answer.startingPoints:
+    type: string
+    default: ''
+    category: kesearchExtended
+
+  kesearchExtended.answer.maxSources:
+    type: int
+    default: 5
+    category: kesearchExtended
+
+  kesearchExtended.answer.maxSourceLength:
+    type: int
+    default: 2000
+    category: kesearchExtended
+
+  kesearchExtended.answer.sourceTypes:
+    type: string
+    default: 'page'
+    category: kesearchExtended

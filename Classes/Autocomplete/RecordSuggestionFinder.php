@@ -5,12 +5,11 @@ declare(strict_types=1);
 namespace Xima\XimaTypo3KesearchExtended\Autocomplete;
 
 use Psr\Http\Message\ServerRequestInterface;
-use Tpwd\KeSearch\Lib\SearchHelper;
 use TYPO3\CMS\Core\Database\Connection;
 use TYPO3\CMS\Core\Database\ConnectionPool;
 use TYPO3\CMS\Core\Domain\Repository\PageRepository;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
-use TYPO3\CMS\Frontend\ContentObject\ContentObjectRenderer;
+use Xima\XimaTypo3KesearchExtended\Query\ResultUrlBuilder;
 
 /**
  * Finds index records by the start of their title or of a word in it.
@@ -25,6 +24,7 @@ final readonly class RecordSuggestionFinder
 
     public function __construct(
         private ConnectionPool $connectionPool,
+        private ResultUrlBuilder $resultUrlBuilder,
     ) {
     }
 
@@ -104,7 +104,7 @@ final readonly class RecordSuggestionFinder
             if ($title === '' || isset($titles[$titleKey])) {
                 continue;
             }
-            $url = $this->buildUrl($row, $request);
+            $url = $this->resultUrlBuilder->build($row, $request);
             if ($url === '') {
                 continue;
             }
@@ -146,20 +146,4 @@ final readonly class RecordSuggestionFinder
             ->fetchAllAssociative();
     }
 
-    /**
-     * @param array<string, mixed> $row
-     */
-    private function buildUrl(array $row, ServerRequestInterface $request): string
-    {
-        $linkConfiguration = SearchHelper::getResultLinkConfiguration($row);
-        if ((string)($linkConfiguration['parameter'] ?? '') === '') {
-            return '';
-        }
-        $linkConfiguration['forceAbsoluteUrl'] = true;
-
-        $contentObjectRenderer = GeneralUtility::makeInstance(ContentObjectRenderer::class);
-        $contentObjectRenderer->setRequest($request);
-
-        return $contentObjectRenderer->typoLink_URL($linkConfiguration);
-    }
 }
