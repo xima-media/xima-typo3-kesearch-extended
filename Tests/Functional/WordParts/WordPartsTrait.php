@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace Xima\XimaTypo3KesearchExtended\Tests\Functional\WordParts;
 
+use TYPO3\CMS\Core\Configuration\SiteWriter;
 use TYPO3\CMS\Core\Database\ConnectionPool;
+use TYPO3\CMS\Core\Site\SiteFinder;
 use Xima\XimaTypo3KesearchExtended\Ranking\RankingField;
 use Xima\XimaTypo3KesearchExtended\WordParts\WordParts;
 
@@ -17,6 +19,17 @@ trait WordPartsTrait
     private function switchWordParts(bool $enabled): void
     {
         $GLOBALS['TYPO3_CONF_VARS']['EXTENSIONS']['xima_typo3_kesearch_extended']['wordParts'] = $enabled ? '1' : '0';
+    }
+
+    /**
+     * The search compares the keywords boost of its site with the site of the
+     * storage folder, so the sites of one test must not leak into the next.
+     */
+    private function deleteSites(): void
+    {
+        foreach ($this->get(SiteFinder::class)->getAllSites(false) as $site) {
+            $this->get(SiteWriter::class)->delete($site->getIdentifier());
+        }
     }
 
     private function fillWordParts(bool $withKeywords): void

@@ -7,6 +7,7 @@ namespace Xima\XimaTypo3KesearchExtended\WordParts;
 use Psr\Log\LoggerInterface;
 use Tpwd\KeSearch\Lib\Db;
 use TYPO3\CMS\Core\Database\ConnectionPool;
+use TYPO3\CMS\Core\Utility\GeneralUtility;
 use Xima\XimaTypo3KesearchExtended\Ranking\RankingField;
 
 /**
@@ -32,7 +33,7 @@ final class WordPartsQuery
 
     private const KNOWN_MATCH_COLUMNS = [Db::DEFAULT_MATCH_COLUMS, Db::DEFAULT_MATCH_COLUMS . ',' . RankingField::KEYWORDS];
 
-    private bool $hasLoggedUnknownQuery = false;
+    private bool $hasLoggedWarning = false;
 
     public function __construct(
         private readonly WordPartsConfiguration $configuration,
@@ -48,9 +49,9 @@ final class WordPartsQuery
      * @param string $rankingScoreExpression the score after the score modifiers
      * @param string $scoreExpression the score of ke_search, which starts with the match of its search columns
      */
-    public function rankBeginningMatchesFirst(string $rankingScoreExpression, Db $db, string $scoreExpression): string
+    public function rankBeginningMatchesFirst(string $rankingScoreExpression, Db $db, string $scoreExpression, string $where): string
     {
-        $nativeMatch = $this->findNativeMatch($scoreExpression, $db);
+        $nativeMatch = $this->findNativeMatch($scoreExpression, $db, $where);
         if ($nativeMatch === null) {
             return $rankingScoreExpression;
         }
@@ -61,25 +62,19 @@ final class WordPartsQuery
     /**
      * @param array<string, mixed> $queryParts
      * @param string $scoreExpression the score of ke_search, which starts with the match of its search columns
+     * @param string $where the WHERE that the score was ranked for
      * @return array<string, mixed>
      */
-    public function findMatchesInsideWords(array $queryParts, Db $db, string $scoreExpression): array
+    public function findMatchesInsideWords(array $queryParts, Db $db, string $scoreExpression, string $where): array
     {
-        $nativeMatch = $this->findNativeMatch($scoreExpression, $db);
-        if ($nativeMatch === null) {
-            return $queryParts;
-        }
-
-        $where = (string)($queryParts['WHERE'] ?? '');
-        $position = strpos($where, $nativeMatch);
-        if ($position === false) {
-            $this->logUnknownQuery();
-
+        $nativeMatch = $this->findNativeMatch($scoreExpression, $db, $where);
+        $position = $nativeMatch === null ? false : strpos((string)($queryParts['WHERE'] ?? ''), $nativeMatch);
+        if ($nativeMatch === null || $position === false) {
             return $queryParts;
         }
 
         $queryParts['WHERE'] = substr_replace(
-            $where,
+            (string)$queryParts['WHERE'],
             sprintf('MATCH (%s.%s) AGAINST (%s IN BOOLEAN MODE)', self::TABLE, WordParts::COLUMN, $this->quotedWordsAgainst($db)),
             $position,
             strlen($nativeMatch)
@@ -89,22 +84,36 @@ final class WordPartsQuery
     }
 
     /**
-     * Rebuilds the condition of Db::getWhere() for the search words.
+     * Rebuilds the condition of Db::getWhere() for the search words, as long as
+     * the word parts can replace it.
      */
-    private function findNativeMatch(string $scoreExpression, Db $db): ?string
+    private function findNativeMatch(string $scoreExpression, Db $db, string $where): ?string
     {
         if ($db->searchContext->getWordsAgainst() === '' || !$this->configuration->isEnabled()) {
             return null;
         }
 
         $matchColumns = preg_match('/^MATCH \(([^()]+)\) AGAINST \(/', $scoreExpression, $matches) === 1 ? $matches[1] : '';
-        if (!in_array($matchColumns, self::KNOWN_MATCH_COLUMNS, true)) {
-            $this->logUnknownQuery();
+        $nativeMatch = sprintf('MATCH (%s) AGAINST (%s IN BOOLEAN MODE)', $matchColumns, $this->quotedWordsAgainst($db));
+        if (!in_array($matchColumns, self::KNOWN_MATCH_COLUMNS, true) || !str_contains($where, $nativeMatch)) {
+            $this->logWarningOnce('The ke_search query has unknown match columns or no known condition for the search words, word parts are not searched.');
 
             return null;
         }
 
-        return sprintf('MATCH (%s) AGAINST (%s IN BOOLEAN MODE)', $matchColumns, $this->quotedWordsAgainst($db));
+        $searchesKeywords = $matchColumns !== Db::DEFAULT_MATCH_COLUMS;
+        foreach (GeneralUtility::intExplode(',', $db->searchContext->getStartingPoints(), true) as $storagePid) {
+            if ($this->configuration->includesKeywords($storagePid) !== $searchesKeywords) {
+                $this->logWarningOnce(
+                    'The word parts of storage folder {pid} follow another keywords boost than this search, word parts are not searched.',
+                    ['pid' => $storagePid]
+                );
+
+                return null;
+            }
+        }
+
+        return $nativeMatch;
     }
 
     private function quotedWordsAgainst(Db $db): string
@@ -112,12 +121,15 @@ final class WordPartsQuery
         return $this->connectionPool->getConnectionForTable(self::TABLE)->quote($db->searchContext->getWordsAgainst());
     }
 
-    private function logUnknownQuery(): void
+    /**
+     * @param array<string, int> $context
+     */
+    private function logWarningOnce(string $message, array $context = []): void
     {
-        if ($this->hasLoggedUnknownQuery) {
+        if ($this->hasLoggedWarning) {
             return;
         }
-        $this->hasLoggedUnknownQuery = true;
-        $this->logger->warning('The ke_search query has unknown match columns or no known condition for the search words, word parts are not searched.');
+        $this->hasLoggedWarning = true;
+        $this->logger->warning($message, $context);
     }
 }

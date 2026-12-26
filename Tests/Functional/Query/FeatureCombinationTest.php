@@ -61,6 +61,7 @@ final class FeatureCombinationTest extends FunctionalTestCase
     {
         unset($GLOBALS['TYPO3_REQUEST']);
         $this->switchWordParts(false);
+        $this->deleteSites();
         parent::tearDown();
     }
 

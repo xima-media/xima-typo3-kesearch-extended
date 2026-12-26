@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Xima\XimaTypo3KesearchExtended\Tests\Functional\WordParts;
 
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use Tpwd\KeSearch\Indexer\IndexerRunner;
 use TYPO3\CMS\Core\Database\ConnectionPool;
@@ -36,6 +37,7 @@ final class WordPartsTest extends FunctionalTestCase
     {
         unset($GLOBALS['TYPO3_REQUEST'], $GLOBALS['TYPO3_CONF_VARS']['EXTENSIONS']['ke_search']['enableExplicitAnd']);
         $this->switchWordParts(false);
+        $this->deleteSites();
         parent::tearDown();
     }
 
@@ -61,6 +63,29 @@ final class WordPartsTest extends FunctionalTestCase
 
         self::assertSame($nativeOrder, array_slice($titles, 0, count(self::BEGINNING_MATCHES)));
         self::assertSame(self::INSIDE_MATCHES, $this->sorted(array_slice($titles, count(self::BEGINNING_MATCHES))));
+    }
+
+    #[Test]
+    #[DataProvider('otherKeywordsBoostProvider')]
+    public function searchStaysWithoutWordPartsWhereTheStorageFolderFollowsAnotherKeywordsBoost(bool $storageSiteBoost, bool $requestSiteBoost): void
+    {
+        $this->importWordPartsIndex();
+        $this->createSite('storage', 1, [FeatureSettings::BOOST_KEYWORDS => $storageSiteBoost]);
+        $this->setRequestSite($this->createSite('searching', 2, [FeatureSettings::BOOST_KEYWORDS => $requestSiteBoost]));
+        $this->switchWordParts(true);
+
+        self::assertSame(self::BEGINNING_MATCHES, $this->sorted(array_keys($this->searchScores('burg'))));
+    }
+
+    /**
+     * @return array<string, array{bool, bool}>
+     */
+    public static function otherKeywordsBoostProvider(): array
+    {
+        return [
+            'only the storage folder boosts keywords' => [true, false],
+            'only the searching site boosts keywords' => [false, true],
+        ];
     }
 
     /**

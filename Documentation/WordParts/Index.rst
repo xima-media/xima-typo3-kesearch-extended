@@ -53,11 +53,13 @@ Limits
 
 *   A search word with a minus excludes the records that contain it inside a
     word too.
-*   Keywords follow the site of the storage folder of an index record. If sites
-    with different :confval:`keywords boost <setting-boost-keywords-enabled>`
-    settings search the same folder, all of them find records by keywords like
-    the site of the folder: with the boost off there, a record that only its
-    keywords match is not found.
+*   Keywords count where the site of the storage folder of an index record has
+    the :confval:`keywords boost <setting-boost-keywords-enabled>` switched on.
+    A search whose site has another keywords boost setting than the site of
+    one of its storage folders runs without word parts, and a warning is
+    logged. A storage folder outside any site counts as keywords boost off.
+*   A word already highlighted at its beginning for one search word is not
+    highlighted again for another search word inside it.
 *   Word parts are only searched together with the default search columns of
     ke_search, with or without the keywords. If another extension changes these
     columns, the search stays as it is and a warning is logged.

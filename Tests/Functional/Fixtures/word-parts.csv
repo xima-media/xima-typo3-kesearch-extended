@@ -1,6 +1,7 @@
 "pages",,,,,,,
 ,"uid","pid","title","slug","is_siteroot","doktype"
 ,1,0,"Root","/",1,1
+,2,0,"Second root","/",1,1
 ,20,1,"Storage","/storage",0,254
 "tx_kesearch_index",,,,,,,
 ,"uid","pid","title","content","type","language","tags"
