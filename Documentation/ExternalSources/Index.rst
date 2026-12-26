@@ -259,8 +259,9 @@ the indexing report and the notification mail of ke_search:
 *   no stored record,
 *   more than 10 % of the documents failing for now, like pages after a
     timeout,
-*   fewer stored records than ``min_ratio`` (default ``0.5``) times the records
-    of the source before the run,
+*   fewer stored records, plus failed records kept from the last run, than
+    ``min_ratio`` (default ``0.5``) times the records of the source before the
+    run,
 *   an unexpected error.
 
 Single invalid records are skipped and logged: without id, title or language,
