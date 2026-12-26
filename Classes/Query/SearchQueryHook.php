@@ -56,10 +56,11 @@ final class SearchQueryHook
             return $queryParts;
         }
 
-        $modifiedScoreExpression = $this->wordPartsQuery?->rankBeginningMatchesFirst($scoreExpression, $db) ?? $scoreExpression;
+        $modifiedScoreExpression = $scoreExpression;
         foreach ($this->scoreModifiers as $scoreModifier) {
             $modifiedScoreExpression = $scoreModifier->modifyScore($modifiedScoreExpression, $searchwordQuoted);
         }
+        $modifiedScoreExpression = $this->wordPartsQuery?->rankBeginningMatchesFirst($modifiedScoreExpression, $db, $scoreExpression) ?? $modifiedScoreExpression;
         $queryParts['SELECT'] = substr_replace($select, $modifiedScoreExpression, $match[0][1], strlen($scoreExpression));
 
         $queryParts = $this->hybridResults?->addTo($queryParts, $db, $scoreExpression, $modifiedScoreExpression) ?? $queryParts;

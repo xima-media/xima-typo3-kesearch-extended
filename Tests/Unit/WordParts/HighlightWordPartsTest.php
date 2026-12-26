@@ -29,6 +29,14 @@ final class HighlightWordPartsTest extends UnitTestCase
     }
 
     #[Test]
+    public function treatsLettersBeyondAsciiAsPartOfTheWord(): void
+    {
+        $markers = $this->highlight(true, ['highlightSword' => 1], ['ball'], ['title' => 'Fußball', 'teaser' => 'Über <span class="hit">Ball</span>spiele']);
+
+        self::assertSame(['title' => 'Fuß<span class="hit">ball</span>', 'teaser' => 'Über <span class="hit">Ball</span>spiele'], $markers);
+    }
+
+    #[Test]
     public function leavesTheMarkersWithoutWordParts(): void
     {
         self::assertSame(self::HIGHLIGHTED_BY_KE_SEARCH, $this->highlight(false, ['highlightSword' => 1], ['burg']));
@@ -49,9 +57,10 @@ final class HighlightWordPartsTest extends UnitTestCase
     /**
      * @param array<string, mixed> $configuration
      * @param list<string> $searchWords
+     * @param array<string, mixed> $markers
      * @return array<string, mixed>
      */
-    private function highlight(bool $enabled, array $configuration, array $searchWords): array
+    private function highlight(bool $enabled, array $configuration, array $searchWords, array $markers = self::HIGHLIGHTED_BY_KE_SEARCH): array
     {
         $wordPartsConfiguration = self::createStub(WordPartsConfiguration::class);
         $wordPartsConfiguration->method('isEnabled')->willReturn($enabled);
@@ -59,7 +68,6 @@ final class HighlightWordPartsTest extends UnitTestCase
         $pluginBase->method('getConf')->willReturn($configuration);
         $pluginBase->swords = $searchWords;
 
-        $markers = self::HIGHLIGHTED_BY_KE_SEARCH;
         (new HighlightWordParts($wordPartsConfiguration))->additionalResultMarker($markers, [], $pluginBase);
 
         return $markers;

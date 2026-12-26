@@ -84,3 +84,6 @@ services:
 
   Xima\XimaTypo3KesearchExtended\WordParts\HighlightWordParts:
     public: true
+
+  Xima\XimaTypo3KesearchExtended\WordParts\WordPartsFieldHook:
+    public: true

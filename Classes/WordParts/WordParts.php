@@ -23,6 +23,12 @@ final class WordParts
     public const MINIMUM_LENGTH = 4;
 
     /**
+     * The default maximum length of the FULLTEXT words of MyISAM. Longer parts
+     * would not be indexed, and a long token would build a huge text.
+     */
+    private const MAXIMUM_LENGTH = 84;
+
+    /**
      * Returns the texts as they are, so everything they find is still found,
      * followed by every word ending of at least the minimum length.
      */
@@ -34,7 +40,7 @@ final class WordParts
         $parts = [];
         foreach (array_unique($matches[0]) as $word) {
             $length = mb_strlen($word);
-            for ($start = 1; $length - $start >= self::MINIMUM_LENGTH; $start++) {
+            for ($start = max(1, $length - self::MAXIMUM_LENGTH); $length - $start >= self::MINIMUM_LENGTH; $start++) {
                 $parts[mb_substr($word, $start)] = true;
             }
         }

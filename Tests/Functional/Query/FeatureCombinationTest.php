@@ -10,6 +10,7 @@ use TYPO3\TestingFramework\Core\Functional\FunctionalTestCase;
 use Xima\XimaTypo3KesearchExtended\Configuration\FeatureSettings;
 use Xima\XimaTypo3KesearchExtended\Tests\Functional\Configuration\SiteTrait;
 use Xima\XimaTypo3KesearchExtended\Tests\Functional\WordParts\WordPartsTrait;
+use Xima\XimaTypo3KesearchExtended\WordParts\WordPartsQuery;
 
 /**
  * Synonyms, keywords, the ranking factor and word parts all change the same
@@ -107,7 +108,8 @@ final class FeatureCombinationTest extends FunctionalTestCase
             $this->enableFeatures($synonyms, $keywords, false, $wordParts);
             $unweightedScores = $this->searchScores(self::SEARCH_WORD, $filter);
             foreach ($scores as $title => $score) {
-                self::assertEqualsWithDelta(self::RANKING_FACTORS[$title] * $unweightedScores[$title], $score, 0.0001, $title);
+                $lift = $wordParts && !in_array($title, self::FOUND_BY_WORD_PART, true) ? WordPartsQuery::BEGINNING_MATCH_SCORE : 0;
+                self::assertEqualsWithDelta(self::RANKING_FACTORS[$title] * ($unweightedScores[$title] - $lift) + $lift, $score, 0.0001, $title);
             }
         }
 

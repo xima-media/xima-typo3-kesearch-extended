@@ -11,6 +11,7 @@ use TYPO3\CMS\Core\Localization\LanguageServiceFactory;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
 use TYPO3\TestingFramework\Core\Functional\FunctionalTestCase;
 use Xima\XimaTypo3KesearchExtended\Configuration\FeatureSettings;
+use Xima\XimaTypo3KesearchExtended\Indexing\IndexSchema;
 use Xima\XimaTypo3KesearchExtended\Tests\Functional\Configuration\SiteTrait;
 use Xima\XimaTypo3KesearchExtended\Tests\Functional\Query\SearchIndexTrait;
 use Xima\XimaTypo3KesearchExtended\WordParts\WordParts;
@@ -50,21 +51,7 @@ final class WordPartsTest extends FunctionalTestCase
     }
 
     #[Test]
-    public function searchWordFindsWordsThatContainIt(): void
-    {
-        $this->importWordPartsIndex();
-        $this->switchWordParts(true);
-
-        $titles = array_keys($this->searchScores('burg'));
-
-        self::assertSame([...self::BEGINNING_MATCHES, ...self::INSIDE_MATCHES], [
-            ...$this->sorted(array_slice($titles, 0, count(self::BEGINNING_MATCHES))),
-            ...$this->sorted(array_slice($titles, count(self::BEGINNING_MATCHES))),
-        ]);
-    }
-
-    #[Test]
-    public function beginningMatchesKeepTheirOrderAboveInsideMatches(): void
+    public function searchWordFindsWordsThatContainItBelowTheMatchesInTheirOrder(): void
     {
         $this->importWordPartsIndex();
         $nativeOrder = array_keys($this->searchScores('burg'));
@@ -72,7 +59,8 @@ final class WordPartsTest extends FunctionalTestCase
 
         $titles = array_keys($this->searchScores('burg'));
 
-        self::assertSame($nativeOrder, array_slice($titles, 0, count($nativeOrder)));
+        self::assertSame($nativeOrder, array_slice($titles, 0, count(self::BEGINNING_MATCHES)));
+        self::assertSame(self::INSIDE_MATCHES, $this->sorted(array_slice($titles, count(self::BEGINNING_MATCHES))));
     }
 
     /**
@@ -130,6 +118,22 @@ final class WordPartsTest extends FunctionalTestCase
         $this->indexKeywordsFixture([FeatureSettings::BOOST_KEYWORDS => true]);
 
         self::assertStringContainsString(' hibition', $this->storedWordParts()['Trade fair']);
+    }
+
+    #[Test]
+    public function indexingWorksUntilTheSchemaHasTheWordParts(): void
+    {
+        $this->switchWordParts(true);
+        $connection = $this->get(ConnectionPool::class)->getConnectionForTable('tx_kesearch_index');
+        $connection->executeStatement(sprintf('ALTER TABLE tx_kesearch_index DROP INDEX %s, DROP COLUMN %s', IndexSchema::WORD_PARTS_INDEX, WordParts::COLUMN));
+        try {
+            $this->indexKeywordsFixture([]);
+            $titles = $connection->select(['title'], 'tx_kesearch_index')->fetchFirstColumn();
+        } finally {
+            $connection->executeStatement(sprintf('ALTER TABLE tx_kesearch_index ADD %2$s longtext, ADD FULLTEXT INDEX %1$s (%2$s)', IndexSchema::WORD_PARTS_INDEX, WordParts::COLUMN));
+        }
+
+        self::assertContains('Trade fair', $titles);
     }
 
     #[Test]

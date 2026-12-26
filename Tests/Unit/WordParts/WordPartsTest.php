@@ -29,6 +29,18 @@ final class WordPartsTest extends UnitTestCase
     }
 
     #[Test]
+    public function leavesOutPartsLongerThanAFulltextWord(): void
+    {
+        $token = str_repeat('a', 199) . 'z';
+
+        $parts = explode(' ', WordParts::build($token));
+
+        self::assertSame($token, array_shift($parts));
+        self::assertCount(81, $parts);
+        self::assertSame(str_repeat('a', 83) . 'z', $parts[0]);
+    }
+
+    #[Test]
     public function emptyTextsHaveNoWordParts(): void
     {
         self::assertSame('', WordParts::build('', ' '));

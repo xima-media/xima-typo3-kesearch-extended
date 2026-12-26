@@ -42,19 +42,20 @@ final class WordPartsQuery
     }
 
     /**
-     * Runs before the score modifiers, so the ranking factor weights the
-     * whole score.
+     * Runs after the score modifiers, so the lift is the same for every
+     * result that ke_search finds on its own and keeps their order.
      *
+     * @param string $rankingScoreExpression the score after the score modifiers
      * @param string $scoreExpression the score of ke_search, which starts with the match of its search columns
      */
-    public function rankBeginningMatchesFirst(string $scoreExpression, Db $db): string
+    public function rankBeginningMatchesFirst(string $rankingScoreExpression, Db $db, string $scoreExpression): string
     {
         $nativeMatch = $this->findNativeMatch($scoreExpression, $db);
         if ($nativeMatch === null) {
-            return $scoreExpression;
+            return $rankingScoreExpression;
         }
 
-        return sprintf('IF(%s > 0, %d, 0) + (%s)', $nativeMatch, self::BEGINNING_MATCH_SCORE, $scoreExpression);
+        return sprintf('IF(%s > 0, %d, 0) + (%s)', $nativeMatch, self::BEGINNING_MATCH_SCORE, $rankingScoreExpression);
     }
 
     /**

@@ -8,6 +8,7 @@ use Tpwd\KeSearch\Event\ModifyFieldValuesBeforeStoringEvent;
 use TYPO3\CMS\Core\Exception\SiteNotFoundException;
 use TYPO3\CMS\Core\Site\SiteFinder;
 use Xima\XimaTypo3KesearchExtended\Configuration\FeatureSettings;
+use Xima\XimaTypo3KesearchExtended\Indexing\IndexSchema;
 use Xima\XimaTypo3KesearchExtended\Ranking\RankingField;
 
 /**
@@ -15,12 +16,14 @@ use Xima\XimaTypo3KesearchExtended\Ranking\RankingField;
  * where the site of the index row lets them find results, so a site without
  * the keywords boost does not find results by their keywords.
  *
- * Switched off, the column stays empty.
+ * Switched off, the column stays empty. Until the database schema has the
+ * column, nothing is stored, so indexing keeps working.
  */
 final readonly class StoreWordParts
 {
     public function __construct(
         private WordPartsConfiguration $configuration,
+        private IndexSchema $indexSchema,
         private FeatureSettings $featureSettings,
         private SiteFinder $siteFinder,
     ) {
@@ -28,6 +31,10 @@ final readonly class StoreWordParts
 
     public function __invoke(ModifyFieldValuesBeforeStoringEvent $event): void
     {
+        if (!$this->indexSchema->hasWordPartsIndex()) {
+            return;
+        }
+
         $fieldValues = $event->getFieldValues();
         $fieldValues[WordParts::COLUMN] = $this->configuration->isEnabled() ? WordParts::build(...$this->matchedTexts($fieldValues)) : '';
         $event->setFieldValues($fieldValues);
