@@ -35,6 +35,10 @@ Requests to the AI provider
     *   -   Autocomplete with similar records
         -   One per typed text that leaves places free for them.
 
+No request is made while no embeddings exist for the starting points, language
+and configured model of the site: until then the keyword search answers alone
+and the autocomplete suggests title matches only.
+
 The :ref:`visitor limits <configuration-visitor-queries>` cap the requests made
 for visitors, the command is not limited.
 

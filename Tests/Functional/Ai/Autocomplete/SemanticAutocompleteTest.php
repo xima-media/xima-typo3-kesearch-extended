@@ -157,6 +157,30 @@ final class SemanticAutocompleteTest extends FunctionalTestCase
     }
 
     #[Test]
+    public function withoutStoredEmbeddingsTheProviderIsNotAsked(): void
+    {
+        $this->writeSite('autocomplete', 1, self::BASE, self::ENABLED);
+
+        self::assertSame([], $this->titles(self::BASE, 'laptop'));
+        self::assertSame([], $this->provider->requests);
+    }
+
+    #[Test]
+    public function embeddingsOfAnotherModelOrOutsideTheScopeDoNotAskTheProvider(): void
+    {
+        $this->get(EmbeddingSchema::class)->ensureVectorColumn(3);
+        $repository = $this->get(EmbeddingRepository::class);
+        $repository->replaceChunks(1, 'hash', [new Embedding(self::VECTORS[1], 'other-model')]);
+        // 7 belongs to the other site, 3 is English only.
+        $repository->replaceChunks(3, 'hash', [new Embedding(self::VECTORS[3], 'demo-model')]);
+        $repository->replaceChunks(7, 'hash', [new Embedding(self::VECTORS[7], 'demo-model')]);
+        $this->writeSite('autocomplete', 1, self::BASE, self::ENABLED);
+
+        self::assertSame([], $this->titles(self::BASE . 'de/', 'laptop'));
+        self::assertSame([], $this->provider->requests);
+    }
+
+    #[Test]
     public function aFailingProviderLeavesTheTitleMatches(): void
     {
         $this->storeVectors();

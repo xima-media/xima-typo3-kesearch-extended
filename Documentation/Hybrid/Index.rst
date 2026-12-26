@@ -65,8 +65,12 @@ nothing in their teaser.
 Operation
 =========
 
-*   Each search sends the search word to the AI provider once, as typed. Choose
-    a provider that may process what visitors search for.
+*   Each search sends the search word to the AI provider once, as typed, but only
+    while there are embeddings for the starting points, the language and the
+    configured model of the site. Before the first run of the command, after a
+    model change or when the site's pages are not embedded, no request is made and
+    the keyword results answer alone. Choose a provider that may process what
+    visitors search for.
 *   The added records are found by comparing the search with every permitted
     chunk, because MariaDB's vector index cannot be combined with the conditions
     of the search. The time this takes grows with the number of index records.

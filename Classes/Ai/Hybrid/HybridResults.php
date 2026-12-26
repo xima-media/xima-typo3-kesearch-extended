@@ -162,6 +162,9 @@ final class HybridResults
      */
     private function findNearest(string $searchWord, ServerRequestInterface $request, string $candidateWhere): array
     {
+        if (!$this->visitorQueryEmbedder->hasStoredEmbeddings($candidateWhere)) {
+            return [];
+        }
         if (!array_key_exists($searchWord, $this->embeddingBySearchWord)) {
             $this->embeddingBySearchWord[$searchWord] = $this->visitorQueryEmbedder->embed($searchWord, $request);
         }

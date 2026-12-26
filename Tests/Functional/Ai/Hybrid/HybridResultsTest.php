@@ -254,6 +254,30 @@ final class HybridResultsTest extends FunctionalTestCase
     }
 
     #[Test]
+    public function withoutStoredEmbeddingsTheProviderIsNotAsked(): void
+    {
+        $this->enableHybrid();
+
+        self::assertSame(self::KEYWORD_RESULTS, array_keys($this->searchResults(self::SEARCH_WORD)));
+        self::assertSame([], $this->provider->requests);
+    }
+
+    #[Test]
+    public function embeddingsOfAnotherModelOrOutsideTheScopeDoNotAskTheProvider(): void
+    {
+        $this->get(EmbeddingSchema::class)->ensureVectorColumn(3);
+        $repository = $this->get(EmbeddingRepository::class);
+        $repository->replaceChunks(1, 'hash', [new Embedding(self::VECTORS[1], 'other-model')]);
+        // 8 is German, 9 belongs to the other storage.
+        $repository->replaceChunks(8, 'hash', [new Embedding(self::VECTORS[8], 'demo-model')]);
+        $repository->replaceChunks(9, 'hash', [new Embedding(self::VECTORS[9], 'demo-model')]);
+        $this->enableHybrid();
+
+        self::assertSame(self::KEYWORD_RESULTS, array_keys($this->searchResults(self::SEARCH_WORD)));
+        self::assertSame([], $this->provider->requests);
+    }
+
+    #[Test]
     public function aFailingProviderLeavesTheKeywordSearch(): void
     {
         $this->storeVectors();
