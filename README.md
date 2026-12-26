@@ -27,14 +27,15 @@ Extends [ke_search](https://extensions.typo3.org/extension/ke_search), the facet
 * **Autocomplete:** suggest titles with their link and frequent search phrases while visitors type, with an accessible script for the ke_search form.
 * **Spelling suggestions:** offer a corrected search phrase when a search finds nothing.
 * **Hybrid search:** add the results closest in meaning to the keyword results and to the autocomplete, based on embeddings from an AI provider.
+* **AI answers:** answer a visitor's question from the search results they may see, streamed below the search form with links to its sources and labelled as AI-generated.
 
 ## Requirements
 
 | Extension | TYPO3 | ke_search | PHP |
 |-----------|-------|-----------|-----|
-| 0.1 to 0.4 | 13.4 or 14.3 LTS | ^7.5 | ^8.2, within TYPO3's supported range |
+| 0.1 to 0.5 | 13.4 or 14.3 LTS | ^7.5 | ^8.2, within TYPO3's supported range |
 
-The hybrid search also needs [AiM](https://github.com/b13/aim) (`b13/aim` 0.5) and MariaDB 11.8 or later. All other features work without them.
+The hybrid search also needs [AiM](https://github.com/b13/aim) (`b13/aim` 0.5) and MariaDB 11.8 or later. AI answers need AiM as well. All other features work without them.
 
 ## Installation
 

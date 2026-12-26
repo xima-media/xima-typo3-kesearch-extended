@@ -20,7 +20,8 @@ ke_search extended
     |today|
 
 Extends ke_search, the faceted search for TYPO3, with weighted ranking,
-synonym groups and keywords.
+synonym groups, keywords, autocomplete, spelling suggestions, hybrid semantic
+search and AI answers with sources.
 
 ..  card-grid::
     :columns: 1
@@ -71,6 +72,10 @@ synonym groups and keywords.
     ..  card:: :ref:`Operating the hybrid search <hybrid-search>`
 
         Costs, data sent to the provider, changing the model and the way back.
+
+    ..  card:: :ref:`AI answers <configuration-answers>`
+
+        Answer questions from the permitted search results, with sources.
 
     ..  card:: :ref:`Developer <developer>`
 
