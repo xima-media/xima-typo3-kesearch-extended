@@ -34,8 +34,9 @@ final class AnswerCacheTest extends UnitTestCase
     {
         $this->cache([0, -2, 3, 1])->set($this->request('main', 0), self::QUESTION, self::INSTRUCTION, $this->sources(), 'Daily.');
 
-        self::assertSame('Daily.', $this->cache([1, 3, -2, 0])->get($this->request('main', 0), "  When are\n you open? ", self::INSTRUCTION, $this->sources()));
+        self::assertSame('Daily.', $this->cache([1, 3, -2, 0])->get($this->request('main', 0), "  When are you open? \n", self::INSTRUCTION, $this->sources()));
         self::assertNull($this->cache([1, 3, -2, 0])->get($this->request('main', 0), 'When are YOU open?', self::INSTRUCTION, $this->sources()));
+        self::assertNull($this->cache([1, 3, -2, 0])->get($this->request('main', 0), 'When are  you open?', self::INSTRUCTION, $this->sources()));
     }
 
     #[Test]
