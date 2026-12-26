@@ -39,18 +39,18 @@ final class AnswerEventStream extends Stream implements SelfEmittableStreamInter
 
         $filter = new AnswerTextFilter($this->sources);
         $text = '';
-        $html = '';
+        $hasText = false;
         try {
             foreach ($this->chunks as $chunk) {
                 $text .= $chunk;
-                $html .= $this->sendText($filter->push($chunk));
+                $hasText = $this->sendText($filter->push($chunk)) || $hasText;
             }
         } catch (AnswerFailedException $exception) {
             $this->fail($exception->getMessage(), $exception->getCode());
             return;
         }
-        $html .= $this->sendText($filter->finish());
-        if (trim($html) === '') {
+        $hasText = $this->sendText($filter->finish()) || $hasText;
+        if (!$hasText) {
             $this->fail('The AI provider sent no text.', 1798280002);
             return;
         }
@@ -65,13 +65,16 @@ final class AnswerEventStream extends Stream implements SelfEmittableStreamInter
         $this->send('error', ['refusal' => AnswerRefusal::Failed->value]);
     }
 
-    private function sendText(string $html): string
+    /**
+     * @return bool whether the HTML shows any text
+     */
+    private function sendText(string $html): bool
     {
         if ($html !== '') {
             $this->send('text', $html);
         }
 
-        return $html;
+        return trim($html) !== '';
     }
 
     private function send(string $event, mixed $data): void

@@ -59,7 +59,7 @@ final readonly class AnswerCache
             $site instanceof Site ? $site->getIdentifier() : '',
             $language instanceof SiteLanguage ? $language->getLanguageId() : 0,
             array_values(array_unique($groupIds)),
-            mb_strtolower(preg_replace('/\s+/u', ' ', trim($question)) ?? $question),
+            preg_replace('/\s+/u', ' ', trim($question)) ?? $question,
             $instruction,
             array_map(static fn (AnswerSource $source): array => [$source->title, $source->url, $source->content], $sources),
         ]), self::class);

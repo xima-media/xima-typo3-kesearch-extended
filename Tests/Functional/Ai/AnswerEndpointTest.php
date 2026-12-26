@@ -135,7 +135,7 @@ final class AnswerEndpointTest extends FunctionalTestCase
     public function answersAreCachedPerUserGroupsInstructionAndSources(): void
     {
         $first = $this->text($this->events($this->ask(self::QUESTION)));
-        self::assertSame($first, $this->text($this->events($this->ask(' where IS the notebook  fair? '))));
+        self::assertSame($first, $this->text($this->events($this->ask("  Where is the notebook\n fair? "))));
         self::assertCount(1, $this->provider->requests);
 
         $this->events($this->ask(self::QUESTION, (new InternalRequestContext())->withFrontendUserId(1)));
