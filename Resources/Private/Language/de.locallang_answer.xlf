@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="utf-8" standalone="yes" ?>
+<xliff version="1.2" xmlns="urn:oasis:names:tc:xliff:document:1.2">
+    <file source-language="en" target-language="de" datatype="plaintext" original="messages" date="2026-12-26T00:00:00Z" product-name="xima_typo3_kesearch_extended">
+        <header/>
+        <body>
+            <trans-unit id="label">
+                <source>ke_search extended: answer script</source>
+                <target>ke_search extended: Antwort-Skript</target>
+            </trans-unit>
+            <trans-unit id="heading">
+                <source>AI-generated answer</source>
+                <target>KI-generierte Antwort</target>
+            </trans-unit>
+            <trans-unit id="ask">
+                <source>Answer the search with AI</source>
+                <target>Suche mit KI beantworten</target>
+            </trans-unit>
+            <trans-unit id="sources">
+                <source>Sources</source>
+                <target>Quellen</target>
+            </trans-unit>
+            <trans-unit id="status.writing">
+                <source>The answer is being written…</source>
+                <target>Die Antwort wird geschrieben …</target>
+            </trans-unit>
+            <trans-unit id="status.done">
+                <source>The answer is complete. It may contain mistakes, check the sources.</source>
+                <target>Die Antwort ist vollständig. Sie kann Fehler enthalten, prüfen Sie die Quellen.</target>
+            </trans-unit>
+            <trans-unit id="refusal.noQuestion">
+                <source>Enter a search first.</source>
+                <target>Geben Sie zuerst einen Suchbegriff ein.</target>
+            </trans-unit>
+            <trans-unit id="refusal.questionTooLong">
+                <source>The search is too long for an answer. Shorten it and try again.</source>
+                <target>Die Suche ist für eine Antwort zu lang. Kürzen Sie sie und versuchen Sie es erneut.</target>
+            </trans-unit>
+            <trans-unit id="refusal.limitReached">
+                <source>Too many questions right now. Try again later.</source>
+                <target>Gerade gibt es zu viele Fragen. Versuchen Sie es später erneut.</target>
+            </trans-unit>
+            <trans-unit id="refusal.noSources">
+                <source>No content of this website answers the search.</source>
+                <target>Kein Inhalt dieser Website beantwortet die Suche.</target>
+            </trans-unit>
+            <trans-unit id="refusal.failed">
+                <source>No answer is available right now. Try again later.</source>
+                <target>Gerade ist keine Antwort verfügbar. Versuchen Sie es später erneut.</target>
+            </trans-unit>
+        </body>
+    </file>
+</xliff>

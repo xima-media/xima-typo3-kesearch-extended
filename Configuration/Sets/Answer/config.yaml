@@ -1,0 +1,4 @@
+name: xima/kesearch-extended-answer
+labels: 'EXT:xima_typo3_kesearch_extended/Resources/Private/Language/locallang_answer.xlf'
+dependencies:
+  - xima/kesearch-extended

@@ -1,0 +1,86 @@
+page {
+  includeCSS.kesearchExtendedAnswer = EXT:xima_typo3_kesearch_extended/Resources/Public/Css/answer.css
+  includeCSS.kesearchExtendedAnswer.if.isTrue = {$kesearchExtended.answer.enabled}
+
+  includeJSFooter.kesearchExtendedAnswer = EXT:xima_typo3_kesearch_extended/Resources/Public/JavaScript/answer.js
+  includeJSFooter.kesearchExtendedAnswer {
+    type = module
+    if.isTrue = {$kesearchExtended.answer.enabled}
+  }
+
+  footerData.1736 = COA
+  footerData.1736 {
+    if.isTrue = {$kesearchExtended.answer.enabled}
+    wrap = <div hidden data-kesearch-extended-answer|></div>
+
+    10 = TEXT
+    10 {
+      data = LLL:EXT:xima_typo3_kesearch_extended/Resources/Private/Language/locallang_answer.xlf:heading
+      htmlSpecialChars = 1
+      noTrimWrap = | data-label-heading="|"|
+    }
+
+    20 = TEXT
+    20 {
+      data = LLL:EXT:xima_typo3_kesearch_extended/Resources/Private/Language/locallang_answer.xlf:ask
+      htmlSpecialChars = 1
+      noTrimWrap = | data-label-ask="|"|
+    }
+
+    30 = TEXT
+    30 {
+      data = LLL:EXT:xima_typo3_kesearch_extended/Resources/Private/Language/locallang_answer.xlf:sources
+      htmlSpecialChars = 1
+      noTrimWrap = | data-label-sources="|"|
+    }
+
+    40 = TEXT
+    40 {
+      data = LLL:EXT:xima_typo3_kesearch_extended/Resources/Private/Language/locallang_answer.xlf:status.writing
+      htmlSpecialChars = 1
+      noTrimWrap = | data-label-writing="|"|
+    }
+
+    50 = TEXT
+    50 {
+      data = LLL:EXT:xima_typo3_kesearch_extended/Resources/Private/Language/locallang_answer.xlf:status.done
+      htmlSpecialChars = 1
+      noTrimWrap = | data-label-done="|"|
+    }
+
+    60 = TEXT
+    60 {
+      data = LLL:EXT:xima_typo3_kesearch_extended/Resources/Private/Language/locallang_answer.xlf:refusal.noQuestion
+      htmlSpecialChars = 1
+      noTrimWrap = | data-label-no-question="|"|
+    }
+
+    70 = TEXT
+    70 {
+      data = LLL:EXT:xima_typo3_kesearch_extended/Resources/Private/Language/locallang_answer.xlf:refusal.questionTooLong
+      htmlSpecialChars = 1
+      noTrimWrap = | data-label-question-too-long="|"|
+    }
+
+    80 = TEXT
+    80 {
+      data = LLL:EXT:xima_typo3_kesearch_extended/Resources/Private/Language/locallang_answer.xlf:refusal.limitReached
+      htmlSpecialChars = 1
+      noTrimWrap = | data-label-limit-reached="|"|
+    }
+
+    90 = TEXT
+    90 {
+      data = LLL:EXT:xima_typo3_kesearch_extended/Resources/Private/Language/locallang_answer.xlf:refusal.noSources
+      htmlSpecialChars = 1
+      noTrimWrap = | data-label-no-sources="|"|
+    }
+
+    100 = TEXT
+    100 {
+      data = LLL:EXT:xima_typo3_kesearch_extended/Resources/Private/Language/locallang_answer.xlf:refusal.failed
+      htmlSpecialChars = 1
+      noTrimWrap = | data-label-failed="|"|
+    }
+  }
+}

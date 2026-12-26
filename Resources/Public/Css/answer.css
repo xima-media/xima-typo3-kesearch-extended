@@ -1,0 +1,29 @@
+.tx-ximatypo3kesearchextended-answer {
+  margin: 1rem 0;
+  padding: 0.75rem 1rem;
+  color: CanvasText;
+  background: Canvas;
+  border: 1px solid GrayText;
+}
+
+.tx-ximatypo3kesearchextended-answer__heading,
+.tx-ximatypo3kesearchextended-answer__sources-heading {
+  margin: 0 0 0.5rem;
+  font-weight: bold;
+}
+
+.tx-ximatypo3kesearchextended-answer__status {
+  margin: 0.5rem 0;
+}
+
+.tx-ximatypo3kesearchextended-answer__status--error {
+  font-weight: bold;
+}
+
+.tx-ximatypo3kesearchextended-answer__text {
+  white-space: pre-line;
+}
+
+.tx-ximatypo3kesearchextended-answer__ask[aria-disabled="true"] {
+  cursor: progress;
+}

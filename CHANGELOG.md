@@ -12,6 +12,7 @@ All notable changes to this project are documented in this file. The format foll
 - Sources for AI answers from the search of ke_search with its restrictions for user groups, start and end time and language: site settings `kesearchExtended.answer.startingPoints` (only folders inside the site count), `.maxSources`, `.maxSourceLength` and `.sourceTypes` (pages by default, whose access is checked live); a question without a word of the minimum length has no sources
 - Answer endpoint: a `POST` with the form field `tx_ximatypo3kesearchextended_answer` to any page streams the answer as Server-Sent Events, starting with its sources; without a matching source the provider is not asked, refusals are JSON with their reason, and site setting `kesearchExtended.answer.prompt` sets the instruction while the rules to answer only from the sources and cite them stay fixed
 - Cached answers are also separated by instruction and sources, so an answer from an expired or restricted source is not reused
+- Answer script: site set `xima/kesearch-extended-answer` adds a panel below the filled ke_search form while `kesearchExtended.answer.enabled` is on; visitors ask with its button, the answer streams in with its sources, is labelled as AI-generated in every state, and status, limits and errors are shown and announced through `aria-live`, without inline script
 
 ## [0.4.0] - 2026-12-25
 

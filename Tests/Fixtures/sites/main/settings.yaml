@@ -4,3 +4,6 @@ kesearchExtended:
     startingPoints: '20'
   spelling:
     enabled: true
+  answer:
+    enabled: true
+    startingPoints: '20'
