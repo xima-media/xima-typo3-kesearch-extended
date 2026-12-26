@@ -11,9 +11,9 @@ use TYPO3\CMS\Core\Database\Query\Restriction\FrontendRestrictionContainer;
 
 /**
  * Checks the record of an index row live with the frontend restrictions of the
- * visitor: deleted, hidden, start and end time and user groups. A translation
- * is only shown together with its record in the default language, so both have
- * to pass.
+ * visitor: deleted, hidden, start and end time and user groups. A connected
+ * translation is only shown together with its record in the default language,
+ * so both have to pass.
  */
 final readonly class SourceRecordAccess
 {
