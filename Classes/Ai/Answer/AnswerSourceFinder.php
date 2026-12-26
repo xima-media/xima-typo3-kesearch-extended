@@ -20,9 +20,19 @@ use Xima\XimaTypo3KesearchExtended\Query\ResultUrlBuilder;
  * groups, start and end time and language of the context, and the starting
  * points. Only starting points of the setting that lie inside the site of the
  * request count.
+ *
+ * Only records of the source types of the setting are used. Pages and content
+ * elements link to a page, and no link is built to a page the visitor may not
+ * open, so page access is checked live. Records of other types only carry the
+ * access of the last indexing run.
  */
 final readonly class AnswerSourceFinder
 {
+    /**
+     * Results of other types and without a link are skipped, so more are fetched.
+     */
+    private const CANDIDATES_PER_SOURCE = 4;
+
     public function __construct(
         private FeatureSettings $featureSettings,
         private SearchService $searchService,
@@ -45,9 +55,17 @@ final readonly class AnswerSourceFinder
             return [];
         }
 
+        $maxSources = $this->featureSettings->getAnswerMaxSources($site);
         $maxLength = $this->featureSettings->getAnswerMaxSourceLength($site);
+        $types = $this->featureSettings->getAnswerSourceTypes($site);
         $sources = [];
-        foreach ($this->search($question, $startingPoints, $this->featureSettings->getAnswerMaxSources($site), $request) as $row) {
+        foreach ($this->search($question, $startingPoints, $maxSources * self::CANDIDATES_PER_SOURCE, $request) as $row) {
+            if (count($sources) >= $maxSources) {
+                break;
+            }
+            if (!in_array(explode(':', (string)$row['type'])[0], $types, true)) {
+                continue;
+            }
             $url = $this->resultUrlBuilder->build($row, $request);
             if ($url === '') {
                 continue;

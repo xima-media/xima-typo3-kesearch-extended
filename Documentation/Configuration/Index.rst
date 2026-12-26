@@ -209,6 +209,17 @@ site configuration module, category :guilabel:`ke_search extended`.
     Label :guilabel:`Maximum source length`. Characters of each source sent to
     the AI provider; the rest of its text is cut off.
 
+..  confval:: kesearchExtended.answer.sourceTypes
+    :name: setting-answer-source-types
+    :type: string
+    :default: page,content
+
+    Label :guilabel:`Types of sources`. Comma-separated types of the index
+    records an answer may use, for example ``page,content,news``. A type like
+    ``file:pdf`` matches ``file``. Only for pages and content elements is
+    access checked live, see
+    :ref:`answer sources <configuration-answer-sources>`.
+
 The settings editor writes the changed values to the ``settings.yaml`` of the
 site, which can also be edited directly:
 
@@ -375,10 +386,15 @@ the same restrictions as the result list:
     that lie inside the site are used. Index records of several sites in one
     folder cannot be told apart, so give each site a folder of its own.
 *   Records without a link are skipped, because an answer has to link its
-    sources. Pages protected, hidden or deleted since the last indexing run
-    have no link for the visitor, so their records are skipped too. For other
-    records, for example news, changed access applies with the next indexing
-    run, as in the result list.
+    sources.
+*   Only records of the types in :confval:`setting-answer-source-types` are
+    used, by default pages and content elements. Their link goes to a page, and
+    no link is built to a page the visitor may not open, so a page protected,
+    hidden or deleted since the last indexing run is no source. Records of
+    other types, for example news, keep the access of the last indexing run
+    until the next one, so add them only if the index is renewed often enough.
+    Changed text, including a newly protected content element inside a page,
+    also applies with the next indexing run, as in the result list.
 *   A question without a word of the minimum length of ke_search
     (``searchWordLength``) has no sources, because ke_search would then return
     every record.

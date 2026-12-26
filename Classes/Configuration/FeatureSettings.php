@@ -36,6 +36,7 @@ final class FeatureSettings
     public const ANSWER_STARTING_POINTS = 'kesearchExtended.answer.startingPoints';
     public const ANSWER_MAX_SOURCES = 'kesearchExtended.answer.maxSources';
     public const ANSWER_MAX_SOURCE_LENGTH = 'kesearchExtended.answer.maxSourceLength';
+    public const ANSWER_SOURCE_TYPES = 'kesearchExtended.answer.sourceTypes';
 
     private const DEFAULTS = [
         self::RANKING_FACTOR => true,
@@ -58,6 +59,7 @@ final class FeatureSettings
         self::ANSWER_STARTING_POINTS => '',
         self::ANSWER_MAX_SOURCES => 5,
         self::ANSWER_MAX_SOURCE_LENGTH => 2000,
+        self::ANSWER_SOURCE_TYPES => 'page,content',
     ];
 
     public function isRankingFactorEnabled(): bool
@@ -164,6 +166,14 @@ final class FeatureSettings
     public function getAnswerMaxSourceLength(?Site $site = null): int
     {
         return max(1, (int)$this->get(self::ANSWER_MAX_SOURCE_LENGTH, $site));
+    }
+
+    /**
+     * @return list<string>
+     */
+    public function getAnswerSourceTypes(?Site $site = null): array
+    {
+        return GeneralUtility::trimExplode(',', (string)$this->get(self::ANSWER_SOURCE_TYPES, $site), true);
     }
 
     public function getHybridSemanticResults(): int

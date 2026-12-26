@@ -129,6 +129,12 @@
             <trans-unit id="settings.description.kesearchExtended.answer.maxSourceLength">
                 <source>Characters of each source sent to the AI provider, the rest is cut off.</source>
             </trans-unit>
+            <trans-unit id="settings.kesearchExtended.answer.sourceTypes">
+                <source>Types of sources</source>
+            </trans-unit>
+            <trans-unit id="settings.description.kesearchExtended.answer.sourceTypes">
+                <source>Comma-separated types of the index records an answer may use. Only for pages and content elements is a newer access restriction checked before the next indexing run.</source>
+            </trans-unit>
         </body>
     </file>
 </xliff>

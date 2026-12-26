@@ -101,3 +101,8 @@ settings:
     type: int
     default: 2000
     category: kesearchExtended
+
+  kesearchExtended.answer.sourceTypes:
+    type: string
+    default: 'page,content'
+    category: kesearchExtended
