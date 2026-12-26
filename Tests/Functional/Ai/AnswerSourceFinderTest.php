@@ -65,6 +65,16 @@ final class AnswerSourceFinderTest extends FunctionalTestCase
     }
 
     #[Test]
+    public function recordsOfPagesRestrictedSinceTheLastIndexingAreNoSources(): void
+    {
+        $this->getConnectionPool()->getConnectionForTable('pages')->update('pages', ['fe_group' => '1'], ['uid' => 10]);
+        $this->writeAnswerSite();
+
+        self::assertNotContains('Notebook bag', $this->sortedTitles(self::BASE, self::QUESTION));
+        self::assertContains('Notebook bag', $this->sortedTitles(self::BASE, self::QUESTION, (new InternalRequestContext())->withFrontendUserId(1)));
+    }
+
+    #[Test]
     public function recordsOfAnotherLanguageAreNoSources(): void
     {
         $this->writeAnswerSite();

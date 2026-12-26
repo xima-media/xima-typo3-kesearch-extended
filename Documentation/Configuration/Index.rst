@@ -375,7 +375,10 @@ the same restrictions as the result list:
     that lie inside the site are used. Index records of several sites in one
     folder cannot be told apart, so give each site a folder of its own.
 *   Records without a link are skipped, because an answer has to link its
-    sources.
+    sources. Pages protected, hidden or deleted since the last indexing run
+    have no link for the visitor, so their records are skipped too. For other
+    records, for example news, changed access applies with the next indexing
+    run, as in the result list.
 *   A question without a word of the minimum length of ke_search
     (``searchWordLength``) has no sources, because ke_search would then return
     every record.
