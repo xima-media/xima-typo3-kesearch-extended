@@ -64,7 +64,7 @@ after the value of ``next`` of the previous one, the last page has ``null``:
         "total": 120,
         "documents": [
             {
-                "id": "page:4:0:4:::0",
+                "id": "page:20:4:0:4:::0",
                 "url": "https://example.com/about",
                 "title": "About us",
                 "content": "Opening hours of the library",

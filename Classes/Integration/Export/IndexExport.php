@@ -70,7 +70,7 @@ final readonly class IndexExport
             ->fetchOne();
         $queryBuilder = $this->publicRows($startingPoints, array_keys($languages));
         $rows = $queryBuilder
-            ->select('uid', 'type', 'targetpid', 'params', 'orig_uid', 'orig_pid', 'hash', 'directory', 'language', 'title', 'content', 'abstract', 'sortdate', 'starttime', 'endtime')
+            ->select('uid', 'pid', 'type', 'targetpid', 'params', 'orig_uid', 'orig_pid', 'hash', 'directory', 'language', 'title', 'content', 'abstract', 'sortdate', 'starttime', 'endtime')
             ->andWhere($queryBuilder->expr()->gt('uid', $queryBuilder->createNamedParameter($after, Connection::PARAM_INT)))
             ->orderBy('uid')
             ->setMaxResults(self::DOCUMENTS_PER_PAGE + 1)
@@ -127,7 +127,7 @@ final readonly class IndexExport
         $url = $this->resultUrlBuilder->build($row, $request, $language?->getLanguageId());
 
         return [
-            'id' => implode(':', [$row['type'], $row['orig_uid'], $row['orig_pid'], $row['targetpid'], $row['params'], $row['hash'], $row['language']]),
+            'id' => implode(':', [$row['type'], $row['pid'], $row['orig_uid'], $row['orig_pid'], $row['targetpid'], $row['params'], $row['hash'], $row['language']]),
             'url' => $url === '' ? null : $url,
             'title' => (string)$row['title'],
             'content' => (string)$row['content'],

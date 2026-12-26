@@ -63,7 +63,7 @@ final class IndexExportTest extends FunctionalTestCase
         self::assertSame(['total', 'documents', 'next'], array_keys($response));
         self::assertSame([5, null], [$response['total'], $response['next']]);
         self::assertSame([
-            'id' => 'page:4:0:4:::0',
+            'id' => 'page:20:4:0:4:::0',
             'url' => self::EXPORT_BASE . 'about',
             'title' => 'Public page',
             'content' => 'Opening hours of the library',
@@ -107,6 +107,18 @@ final class IndexExportTest extends FunctionalTestCase
         self::assertSame([53, null], [$secondPage['total'], $secondPage['next']]);
         self::assertCount(5, $secondPage['documents']);
         self::assertCount(55, array_unique($ids));
+    }
+
+    #[Test]
+    public function recordIndexedInTwoFoldersHasTwoIds(): void
+    {
+        $this->writeExportSite(['enabled' => true, 'tokenEnv' => self::TOKEN_ENV, 'startingPoints' => '20,21']);
+        $this->get(ConnectionPool::class)->getConnectionForTable('tx_kesearch_index')
+            ->insert('tx_kesearch_index', ['pid' => 21, 'title' => 'Public page', 'type' => 'page', 'targetpid' => '4', 'orig_uid' => '4', 'fe_group' => '']);
+
+        $ids = array_column(array_filter($this->export()['documents'], static fn (array $document): bool => $document['title'] === 'Public page'), 'id');
+
+        self::assertCount(2, array_unique($ids));
     }
 
     #[Test]
