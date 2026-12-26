@@ -124,10 +124,10 @@ final readonly class SourceRecordAccess
     }
 
     /**
-     * The next end time of the pages that decide whether the page is visible,
-     * see isPageVisible(), so a cached link can expire with its page.
+     * The next scheduled visibility change of the pages that decide whether
+     * the page is visible, see isPageVisible().
      */
-    public function findNextEndtime(int $pageId, int $languageId): ?int
+    public function findNextVisibilityChange(int $pageId, int $languageId): ?int
     {
         $restrictingPages = $this->findRestrictingPages($pageId);
         if ($restrictingPages === []) {
@@ -144,17 +144,24 @@ final readonly class SourceRecordAccess
                 $expr->eq('sys_language_uid', $queryBuilder->createNamedParameter($languageId, Connection::PARAM_INT)),
             ));
         }
-        $endtime = $queryBuilder
-            ->selectLiteral('MIN(' . $queryBuilder->quoteIdentifier('endtime') . ')')
+        $rows = $queryBuilder
+            ->select('starttime', 'endtime')
             ->from('pages')
-            ->where(
-                $pages,
-                $expr->gt('endtime', $queryBuilder->createNamedParameter((int)$this->context->getPropertyFromAspect('date', 'timestamp'), Connection::PARAM_INT)),
-            )
+            ->where($pages)
             ->executeQuery()
-            ->fetchOne();
+            ->fetchAllAssociative();
+        $now = (int)$this->context->getPropertyFromAspect('date', 'timestamp');
+        $nextChange = null;
+        foreach ($rows as $row) {
+            foreach (['starttime', 'endtime'] as $field) {
+                $timestamp = (int)$row[$field];
+                if ($timestamp > $now) {
+                    $nextChange = $nextChange === null ? $timestamp : min($nextChange, $timestamp);
+                }
+            }
+        }
 
-        return is_numeric($endtime) ? (int)$endtime : null;
+        return $nextChange;
     }
 
     /**

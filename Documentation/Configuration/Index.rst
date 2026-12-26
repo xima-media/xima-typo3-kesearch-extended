@@ -497,9 +497,9 @@ the same restrictions as the result list:
     Records of other types, for example files, addresses or the types of
     other indexers, keep the access of the last indexing run until the next
     one, so add them only if the index is renewed often enough.
-*   A question without a word of the minimum length of ke_search
-    (``searchWordLength``) has no sources, because ke_search would then return
-    every record.
+*   A question has no sources if no effective search words remain after
+    ke_search applies its minimum length (``searchWordLength``) and synonyms
+    are expanded. This prevents a wordless search from returning every record.
 
 ..  important::
     The text of a source is the text of the last indexing run. A page record

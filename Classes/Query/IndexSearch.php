@@ -6,7 +6,6 @@ namespace Xima\XimaTypo3KesearchExtended\Query;
 
 use Psr\Http\Message\ServerRequestInterface;
 use Tpwd\KeSearch\Domain\Search\SearchRequest;
-use Tpwd\KeSearch\Lib\SearchHelper;
 use Tpwd\KeSearch\Service\SearchService;
 
 /**
@@ -29,14 +28,16 @@ final readonly class IndexSearch
      */
     public const RECORD_TYPE = 'kesearch_extended.record_type';
 
+    public const REQUIRE_SEARCH_WORD = 'kesearch_extended.require_search_word';
+
     public function __construct(
         private SearchService $searchService,
     ) {
     }
 
     /**
-     * Without a word of the minimum length ke_search searches without a search
-     * word and returns every record, so nothing is searched then.
+     * Requires effective search words after the search word hooks, so an empty
+     * phrase cannot return arbitrary records while short synonyms still work.
      *
      * @param list<int> $startingPoints
      * @param string|null $recordType only records of this type, like `page`
@@ -50,9 +51,10 @@ final readonly class IndexSearch
         bool $keywordsOnly = false,
         ?string $recordType = null,
     ): array {
-        if ($startingPoints === [] || !$this->hasSearchWord($phrase)) {
+        if ($startingPoints === []) {
             return [];
         }
+        $request = $request->withAttribute(self::REQUIRE_SEARCH_WORD, true);
         if ($keywordsOnly) {
             $request = $request->withAttribute(self::KEYWORDS_ONLY, true);
         }
@@ -73,17 +75,5 @@ final readonly class IndexSearch
             ],
             request: $request,
         ))->getResults()));
-    }
-
-    private function hasSearchWord(string $phrase): bool
-    {
-        $minimumLength = (int)SearchHelper::getExtConf()['searchWordLength'];
-        foreach (preg_split('/\s+/u', $phrase) ?: [] as $word) {
-            if (mb_strlen(trim($word, '+-~<>*|"')) >= $minimumLength) {
-                return true;
-            }
-        }
-
-        return false;
     }
 }

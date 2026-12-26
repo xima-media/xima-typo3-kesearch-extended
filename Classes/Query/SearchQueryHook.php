@@ -42,6 +42,14 @@ final class SearchQueryHook
      */
     public function getQueryParts(array $queryParts, Db $db, string $searchwordQuoted): array
     {
+        if ($db->searchContext->getRequest()?->getAttribute(IndexSearch::REQUIRE_SEARCH_WORD) === true
+            && trim($db->searchContext->getWordsAgainst()) === ''
+        ) {
+            $queryParts['WHERE'] = '1 = 0';
+
+            return $queryParts;
+        }
+
         return $this->restrictToRecordType($this->modifyQueryParts($queryParts, $db, $searchwordQuoted), $db);
     }
 

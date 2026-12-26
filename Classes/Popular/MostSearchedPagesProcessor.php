@@ -23,8 +23,8 @@ use Xima\XimaTypo3KesearchExtended\Configuration\SiteStartingPoints;
  * may see in the language of the request are listed.
  *
  * The page cache gets the tags of the editorial links and their parents and
- * expires when a shown editorial link does; the ranking does the same for its
- * pages.
+ * expires at their next scheduled visibility change; the ranking does the
+ * same for its pages.
  */
 final readonly class MostSearchedPagesProcessor implements DataProcessorInterface
 {
@@ -70,10 +70,10 @@ final readonly class MostSearchedPagesProcessor implements DataProcessorInterfac
         if ($cacheCollector instanceof CacheDataCollector) {
             $now = (int)$this->context->getPropertyFromAspect('date', 'timestamp');
             $cacheCollector->addCacheTags(...array_map(static fn (string $tag): CacheTag => new CacheTag($tag), $this->sourceRecordAccess->findPageCacheTags($editorialPageIds)));
-            foreach (array_keys($editorialPages) as $pageId) {
-                $endtime = $this->sourceRecordAccess->findNextEndtime($pageId, $languageId);
-                if ($endtime !== null) {
-                    $cacheCollector->restrictMaximumLifetime(max(1, $endtime - $now));
+            foreach ($editorialPageIds as $pageId) {
+                $nextChange = $this->sourceRecordAccess->findNextVisibilityChange($pageId, $languageId);
+                if ($nextChange !== null) {
+                    $cacheCollector->restrictMaximumLifetime(max(1, $nextChange - $now));
                 }
             }
         }

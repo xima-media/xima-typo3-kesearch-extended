@@ -4,9 +4,12 @@ declare(strict_types=1);
 
 namespace Xima\XimaTypo3KesearchExtended\Tests\Functional\Popular;
 
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use TYPO3\CMS\Core\Cache\Backend\Typo3DatabaseBackend;
 use TYPO3\CMS\Core\Cache\CacheManager;
+use TYPO3\CMS\Core\Context\Context;
+use TYPO3\CMS\Core\Context\DateTimeAspect;
 use TYPO3\TestingFramework\Core\Functional\Framework\Frontend\InternalRequestContext;
 use TYPO3\TestingFramework\Core\Functional\FunctionalTestCase;
 use Xima\XimaTypo3KesearchExtended\Configuration\FeatureSettings;
@@ -68,6 +71,110 @@ final class MostSearchedPagesTest extends FunctionalTestCase
         $this->search('zoo tickets', [3]);
 
         self::assertSame(['Harbour tour', 'Castle museum', 'Concerts'], $this->links(self::BASE . 'search'));
+    }
+
+    #[Test]
+    public function ranksPagesFoundByShortSynonyms(): void
+    {
+        $this->writeSite('main', 1, self::BASE, self::SETTINGS + [FeatureSettings::SYNONYMS => true]);
+        $this->getConnectionPool()->getConnectionForTable('tx_ximatypo3kesearchextended_synonym')
+            ->insert('tx_ximatypo3kesearchextended_synonym', ['pid' => 20, 'terms' => "ht\nharbour tour", 'mode' => 'equivalent']);
+        $this->search('ht', [1, 2]);
+
+        self::assertSame(['Harbour tour'], $this->links(self::BASE . 'search'));
+    }
+
+    #[Test]
+    public function ignoresPhrasesWithoutEffectiveSearchWords(): void
+    {
+        $this->writeSite('main', 1, self::BASE, self::SETTINGS);
+        $this->search('xx', [1, 2]);
+
+        self::assertSame([], $this->links(self::BASE . 'search'));
+    }
+
+    #[Test]
+    public function refreshesTheRankingWhenAnIndexRowStarts(): void
+    {
+        $this->writeSite('main', 1, self::BASE, self::SETTINGS);
+        $this->search('harbour tour', [1, 2, 3]);
+        $this->search('castle museum', [1, 2]);
+        $start = (int)(ceil(time() / 60) * 60) + 600;
+        $this->getConnectionPool()->getConnectionForTable('tx_kesearch_index')->update('tx_kesearch_index', ['starttime' => $start], ['uid' => 1]);
+        self::assertSame(['Castle museum'], $this->links(self::BASE . 'search'));
+        foreach (['cache_pages', 'cache_xima_typo3_kesearch_extended_most_searched'] as $table) {
+            $expires = (int)$this->getConnectionPool()->getConnectionForTable($table)->select(['expires'], $table)->fetchOne();
+            self::assertGreaterThan(time(), $expires);
+            self::assertLessThanOrEqual($start, $expires);
+        }
+        $clock = [];
+        foreach (['EXEC_TIME', 'SIM_EXEC_TIME', 'SIM_ACCESS_TIME'] as $name) {
+            $clock[$name] = $GLOBALS[$name] ?? null;
+            $GLOBALS[$name] = $start + 1;
+        }
+        $context = $this->get(Context::class);
+        $date = $context->getAspect('date');
+        try {
+            $context->setAspect('date', new DateTimeAspect(new \DateTimeImmutable('@' . ($start + 1))));
+            $this->get(CacheManager::class)->getCache('runtime')->flush();
+            self::assertSame(['Harbour tour', 'Castle museum'], $this->links(self::BASE . 'search'));
+        } finally {
+            foreach ($clock as $name => $value) {
+                $GLOBALS[$name] = $value;
+            }
+            $context->setAspect('date', $date);
+        }
+    }
+
+    /**
+     * @return array<string, array{int, int, string, string}>
+     */
+    public static function scheduledEditorialPages(): array
+    {
+        return [
+            'target' => [3, 3, 'search', 'Harbour tour'],
+            'translation' => [3, 103, 'de/suche', 'Hafenrundfahrt'],
+            'restricting parent' => [17, 16, 'search', 'Night tour'],
+        ];
+    }
+
+    #[Test]
+    #[DataProvider('scheduledEditorialPages')]
+    public function refreshesEditorialOnlyOutputAtTheUpcomingStart(int $target, int $scheduledPage, string $path, string $title): void
+    {
+        $this->writeSite('main', 1, self::BASE, []);
+        $this->getConnectionPool()->getConnectionForTable('tt_content')->update(
+            'tt_content',
+            ['tx_ximatypo3kesearchextended_pages' => (string)$target],
+            ['pid' => 2],
+        );
+        $now = time();
+        $start = $now + 600;
+        $this->getConnectionPool()->getConnectionForTable('pages')->update('pages', ['starttime' => $start, 'extendToSubpages' => 1], ['uid' => $scheduledPage]);
+        $clock = [];
+        foreach (['EXEC_TIME', 'SIM_EXEC_TIME', 'SIM_ACCESS_TIME'] as $name) {
+            $clock[$name] = $GLOBALS[$name] ?? null;
+        }
+        $context = $this->get(Context::class);
+        $date = $context->getAspect('date');
+        try {
+            self::assertSame([], $this->links(self::BASE . $path));
+            $expires = (int)$this->getConnectionPool()->getConnectionForTable('cache_pages')
+                ->select(['expires'], 'cache_pages')->fetchOne();
+            self::assertGreaterThan($now, $expires);
+            self::assertLessThanOrEqual($start, $expires);
+            foreach (array_keys($clock) as $name) {
+                $GLOBALS[$name] = $start + 61;
+            }
+            $context->setAspect('date', new DateTimeAspect(new \DateTimeImmutable('@' . ($start + 61))));
+            $this->get(CacheManager::class)->getCache('runtime')->flush();
+            self::assertSame([$title], $this->links(self::BASE . $path));
+        } finally {
+            foreach ($clock as $name => $value) {
+                $GLOBALS[$name] = $value;
+            }
+            $context->setAspect('date', $date);
+        }
     }
 
     #[Test]

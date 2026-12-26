@@ -10,6 +10,9 @@ use TYPO3\CMS\Core\Cache\CacheTag;
 use TYPO3\CMS\Core\Cache\Frontend\FrontendInterface;
 use TYPO3\CMS\Core\Context\Context;
 use TYPO3\CMS\Core\Database\Connection;
+use TYPO3\CMS\Core\Database\ConnectionPool;
+use TYPO3\CMS\Core\Database\Query\Restriction\FrontendRestrictionContainer;
+use TYPO3\CMS\Core\Database\Query\Restriction\StartTimeRestriction;
 use TYPO3\CMS\Core\Site\Entity\Site;
 use Xima\XimaTypo3KesearchExtended\Ai\Answer\SourceRecordAccess;
 use Xima\XimaTypo3KesearchExtended\Configuration\FeatureSettings;
@@ -45,6 +48,7 @@ final readonly class MostSearchedPages
         private SiteStartingPoints $siteStartingPoints,
         private FeatureSettings $featureSettings,
         private Context $context,
+        private ConnectionPool $connectionPool,
         private FrontendInterface $mostSearchedCache,
     ) {
     }
@@ -66,7 +70,11 @@ final readonly class MostSearchedPages
         $ranking = $this->mostSearchedCache->get($identifier);
         if (!is_array($ranking)) {
             [$winners, $dependencies] = $this->rank($site, $languageId, $startingPoints, $now - $days * self::SECONDS_PER_DAY, $minDays, $request);
-            $lifetime = $this->lifetime($winners, $languageId, $this->featureSettings->getMostSearchedCacheLifetime($site), $now);
+            $lifetime = $this->lifetime($dependencies, $languageId, $this->featureSettings->getMostSearchedCacheLifetime($site), $now);
+            $nextIndexStart = $this->findNextIndexStart($startingPoints, $languageId, $now);
+            if ($nextIndexStart !== null) {
+                $lifetime = min($lifetime, max(1, $nextIndexStart - $now));
+            }
             $tags = $this->sourceRecordAccess->findPageCacheTags($dependencies);
             $ranking = ['pageIds' => array_slice($winners, 0, self::MAX_PAGES), 'tags' => $tags, 'expires' => $now + $lifetime];
             $this->mostSearchedCache->set($identifier, $ranking, $tags, $lifetime);
@@ -161,21 +169,43 @@ final readonly class MostSearchedPages
     }
 
     /**
-     * The ranking ends when one of its pages does, so the phrase can count for
-     * the next page.
+     * A scheduled visibility change can make a phrase count for another page.
      *
      * @param list<int> $pageIds
      */
     private function lifetime(array $pageIds, int $languageId, int $lifetime, int $now): int
     {
         foreach ($pageIds as $pageId) {
-            $endtime = $this->sourceRecordAccess->findNextEndtime($pageId, $languageId);
-            if ($endtime !== null) {
-                $lifetime = min($lifetime, max(1, $endtime - $now));
+            $nextChange = $this->sourceRecordAccess->findNextVisibilityChange($pageId, $languageId);
+            if ($nextChange !== null) {
+                $lifetime = min($lifetime, max(1, $nextChange - $now));
             }
         }
 
         return $lifetime;
+    }
+
+    /**
+     * @param list<int> $startingPoints
+     */
+    private function findNextIndexStart(array $startingPoints, int $languageId, int $now): ?int
+    {
+        $queryBuilder = $this->connectionPool->getQueryBuilderForTable(IndexSearch::TABLE);
+        $queryBuilder->setRestrictions(new FrontendRestrictionContainer($this->context));
+        $queryBuilder->getRestrictions()->removeByType(StartTimeRestriction::class);
+        $nextStart = $queryBuilder
+            ->selectLiteral('MIN(' . $queryBuilder->quoteIdentifier('starttime') . ')')
+            ->from(IndexSearch::TABLE)
+            ->where(
+                $queryBuilder->expr()->in('pid', $queryBuilder->createNamedParameter($startingPoints, Connection::PARAM_INT_ARRAY)),
+                $queryBuilder->expr()->in('language', $queryBuilder->createNamedParameter([-1, $languageId], Connection::PARAM_INT_ARRAY)),
+                $queryBuilder->expr()->eq('type', $queryBuilder->createNamedParameter('page')),
+                $queryBuilder->expr()->gt('starttime', $queryBuilder->createNamedParameter($now, Connection::PARAM_INT)),
+            )
+            ->executeQuery()
+            ->fetchOne();
+
+        return is_numeric($nextStart) ? (int)$nextStart : null;
     }
 
     /**
