@@ -64,9 +64,17 @@ class IndexSchema
      */
     public function findContentCollation(): ?array
     {
+        return $this->findCollation(self::TABLE, 'title');
+    }
+
+    /**
+     * @return array{charset: string, collation: string}|null null while the table does not exist yet
+     */
+    public function findCollation(string $table, string $column): ?array
+    {
         $row = $this->getMySqlConnection()?->executeQuery(
             'SELECT CHARACTER_SET_NAME, COLLATION_NAME FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ? AND COLUMN_NAME = ?',
-            [self::TABLE, 'title']
+            [$table, $column]
         )->fetchAssociative();
         if (!is_array($row) || !$this->isIdentifier($row['CHARACTER_SET_NAME']) || !$this->isIdentifier($row['COLLATION_NAME'])) {
             return null;

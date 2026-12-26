@@ -71,11 +71,13 @@ final readonly class ZeroResultsController
     public function dismissAction(ServerRequestInterface $request): ResponseInterface
     {
         $body = (array)$request->getParsedBody();
-        $pageId = (int)($body['id'] ?? 0);
-        $languageId = (int)($body['language'] ?? 0);
-        $site = $this->findSelectedPage($this->getBackendUser(), $pageId) !== null ? $this->findSite($pageId) : null;
-        if ($site instanceof Site) {
-            $this->report->dismiss($this->getBackendUser(), $site, (int)($body['startingPoint'] ?? 0), $languageId, (string)($body['phrase'] ?? ''));
+        $field = static fn (string $name): string => is_scalar($body[$name] ?? null) ? (string)$body[$name] : '';
+        $pageId = (int)$field('id');
+        $languageId = (int)$field('language');
+        $user = $this->getBackendUser();
+        $site = $this->findSelectedPage($user, $pageId) !== null ? $this->findSite($pageId) : null;
+        if ($site instanceof Site && isset($site->getAvailableLanguages($user)[$languageId])) {
+            $this->report->dismiss($user, $site, (int)$field('startingPoint'), $languageId, $field('phrase'));
         }
 
         return new RedirectResponse($this->moduleUrl($pageId, $languageId));

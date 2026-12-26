@@ -8,6 +8,7 @@ use TYPO3\CMS\Core\Context\Context;
 use TYPO3\CMS\Core\Database\Connection;
 use TYPO3\CMS\Core\Database\ConnectionPool;
 use TYPO3\CMS\Core\Database\Query\QueryBuilder;
+use Xima\XimaTypo3KesearchExtended\Indexing\IndexSchema;
 
 /**
  * Phrases that found nothing, from the search statistics of ke_search.
@@ -31,6 +32,7 @@ final readonly class ZeroResultPhraseRepository
         private ConnectionPool $connectionPool,
         private FrequentPhraseQuery $frequentPhraseQuery,
         private Context $context,
+        private IndexSchema $indexSchema,
     ) {
     }
 
@@ -79,15 +81,19 @@ final readonly class ZeroResultPhraseRepository
      * searches made after the dismissal count.
      *
      * @param list<int> $searchPages
+     * @param string|null $phrase only this phrase, compared like the statistics group phrases
      * @return list<ZeroResultPhrase>
      */
-    public function find(int $startingPoint, int $languageId, int $minDays, int $dismissDays, array $searchPages): array
+    public function find(int $startingPoint, int $languageId, int $minDays, int $dismissDays, array $searchPages, ?string $phrase = null): array
     {
         if ($searchPages === []) {
             return [];
         }
 
         $queryBuilder = $this->frequentPhraseQuery->create([$startingPoint], $languageId, $minDays);
+        if ($phrase !== null) {
+            $queryBuilder->andWhere($queryBuilder->expr()->eq(self::SEARCH . '.searchphrase', $queryBuilder->createNamedParameter($phrase)));
+        }
         $rows = $queryBuilder
             ->andWhere(
                 $queryBuilder->expr()->eq(self::SEARCH . '.hits', $queryBuilder->createNamedParameter(0, Connection::PARAM_INT)),
@@ -123,8 +129,7 @@ final readonly class ZeroResultPhraseRepository
 
     /**
      * Matches dismissals that hide a search: one made less than $dismissDays
-     * ago, or one made after the search. Phrases are compared as bytes, since
-     * the statistics table of ke_search may use another collation.
+     * ago, or one made after the search.
      */
     private function createDismissalQuery(QueryBuilder $queryBuilder, int $dismissDays): string
     {
@@ -138,13 +143,29 @@ final readonly class ZeroResultPhraseRepository
             ->where(
                 $expr->eq('dismissal.pid', $queryBuilder->quoteIdentifier(self::SEARCH . '.pid')),
                 $expr->eq('dismissal.language', $queryBuilder->quoteIdentifier(self::SEARCH . '.language')),
-                'CAST(' . $queryBuilder->quoteIdentifier('dismissal.searchphrase') . ' AS BINARY) = CAST(' . $queryBuilder->quoteIdentifier(self::SEARCH . '.searchphrase') . ' AS BINARY)',
+                $this->createPhraseComparison($queryBuilder),
                 $expr->or(
                     $expr->gte('dismissal.tstamp', $queryBuilder->createNamedParameter($dismissedAfter, Connection::PARAM_INT)),
                     $expr->gte('dismissal.tstamp', $queryBuilder->quoteIdentifier(self::SEARCH . '.tstamp')),
                 ),
             )
             ->getSQL();
+    }
+
+    /**
+     * Compares in the collation of the statistics, so a dismissal hides every
+     * spelling the report groups into one phrase. The table of ke_search can
+     * use another collation than the dismissals.
+     */
+    private function createPhraseComparison(QueryBuilder $queryBuilder): string
+    {
+        $dismissedPhrase = $queryBuilder->quoteIdentifier('dismissal.searchphrase');
+        $collation = $this->indexSchema->findCollation(FrequentPhraseQuery::TABLE, 'searchphrase');
+        if ($collation !== null) {
+            $dismissedPhrase = sprintf('CONVERT(%s USING %s) COLLATE %s', $dismissedPhrase, $collation['charset'], $collation['collation']);
+        }
+
+        return $dismissedPhrase . ' = ' . $queryBuilder->quoteIdentifier(self::SEARCH . '.searchphrase');
     }
 
     /**

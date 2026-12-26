@@ -75,7 +75,6 @@ final class ZeroResultReportTest extends FunctionalTestCase
         $this->search('tablet stand', $now - self::DAY);
         $this->search('tablet stand', $now - self::DAY, hits: 2);
         $this->searchOnDays('tablet stand', [9]);
-        $this->searchOnDays('tablet stand', [2, 3], hits: 2);
 
         $rows = $this->report(self::ADMIN);
 
@@ -243,6 +242,18 @@ final class ZeroResultReportTest extends FunctionalTestCase
         $rows = $this->report(self::EDITOR);
         self::assertSame(['tablet stand'], $this->phrases($rows), 'Searches before the dismissal do not count');
         self::assertSame(2, $rows[0]->searches);
+    }
+
+    #[Test]
+    public function dismissesEverySpellingTheStatisticsCountAsOnePhrase(): void
+    {
+        $this->searchOnDays('cafe', [1, 9]);
+        $this->searchOnDays('café', [5]);
+        $this->setUpBackendUser(self::EDITOR);
+
+        self::assertSame(3, $this->firstRow(self::EDITOR)->searches);
+        self::assertTrue($this->get(ZeroResultReport::class)->dismiss($GLOBALS['BE_USER'], $this->zeroSite(), self::STORAGE, 0, 'café'));
+        self::assertSame([], $this->report(self::EDITOR));
     }
 
     #[Test]

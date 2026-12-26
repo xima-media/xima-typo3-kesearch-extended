@@ -88,11 +88,7 @@ final readonly class ZeroResultReport
         ) {
             return false;
         }
-        $visiblePhrases = array_map(
-            static fn (ZeroResultPhrase $visiblePhrase): string => $visiblePhrase->phrase,
-            $this->findPhrases($user, $site, $startingPoint, $languageId),
-        );
-        if (!in_array($phrase, $visiblePhrases, true)) {
+        if ($this->findPhrases($user, $site, $startingPoint, $languageId, $phrase) === []) {
             return false;
         }
         $this->repository->dismiss($startingPoint, $languageId, $phrase);
@@ -106,7 +102,7 @@ final readonly class ZeroResultReport
      *
      * @return list<ZeroResultPhrase>
      */
-    private function findPhrases(BackendUserAuthentication $user, Site $site, int $startingPoint, int $languageId): array
+    private function findPhrases(BackendUserAuthentication $user, Site $site, int $startingPoint, int $languageId, ?string $phrase = null): array
     {
         $searchPages = array_values(array_filter(
             $this->repository->findSearchPages($startingPoint, $languageId),
@@ -119,6 +115,7 @@ final readonly class ZeroResultReport
             $this->featureSettings->getAutocompletePhrasesMinDays($site),
             $this->featureSettings->getZeroResultsDismissDays($site),
             $searchPages,
+            $phrase,
         );
     }
 
