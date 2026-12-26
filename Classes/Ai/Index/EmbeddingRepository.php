@@ -111,10 +111,11 @@ final readonly class EmbeddingRepository
     {
         return (bool)$this->connection()->executeQuery(
             sprintf(
-                'SELECT 1 FROM %3$s e INNER JOIN %1$s ON %1$s.uid = e.index_uid WHERE e.model = ? AND (%2$s) LIMIT 1',
+                'SELECT 1 FROM %3$s e INNER JOIN %1$s ON %1$s.uid = e.index_uid WHERE e.model = ? AND e.%4$s IS NOT NULL AND (%2$s) LIMIT 1',
                 self::INDEX_TABLE,
                 $where,
                 EmbeddingSchema::TABLE,
+                EmbeddingSchema::VECTOR_COLUMN,
             ),
             [$model],
         )->fetchOne();

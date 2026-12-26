@@ -291,14 +291,13 @@ final class HybridResultsTest extends FunctionalTestCase
     #[Test]
     public function aMissingVectorColumnLeavesTheKeywordSearch(): void
     {
-        // Tests share the database schema, so an earlier test may have added the column.
-        if ($this->get(EmbeddingSchema::class)->vectorColumnDimensions() !== null) {
-            $this->getConnectionPool()->getConnectionForTable(EmbeddingSchema::TABLE)
-                ->executeStatement(sprintf('ALTER TABLE %s DROP COLUMN %s', EmbeddingSchema::TABLE, EmbeddingSchema::VECTOR_COLUMN));
-        }
+        $this->storeVectors();
+        $this->getConnectionPool()->getConnectionForTable(EmbeddingSchema::TABLE)
+            ->executeStatement(sprintf('ALTER TABLE %s DROP COLUMN %s', EmbeddingSchema::TABLE, EmbeddingSchema::VECTOR_COLUMN));
         $this->enableHybrid();
 
         self::assertSame(self::KEYWORD_RESULTS, array_keys($this->searchResults(self::SEARCH_WORD)));
+        self::assertSame([], $this->provider->requests);
     }
 
     #[Test]

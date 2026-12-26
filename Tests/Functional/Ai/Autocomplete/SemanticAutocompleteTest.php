@@ -195,14 +195,13 @@ final class SemanticAutocompleteTest extends FunctionalTestCase
     #[Test]
     public function aMissingVectorColumnLeavesTheTitleMatches(): void
     {
-        // Tests share the database schema, so an earlier test may have added the column.
-        if ($this->get(EmbeddingSchema::class)->vectorColumnDimensions() !== null) {
-            $this->getConnectionPool()->getConnectionForTable(EmbeddingSchema::TABLE)
-                ->executeStatement(sprintf('ALTER TABLE %s DROP COLUMN %s', EmbeddingSchema::TABLE, EmbeddingSchema::VECTOR_COLUMN));
-        }
+        $this->storeVectors();
+        $this->getConnectionPool()->getConnectionForTable(EmbeddingSchema::TABLE)
+            ->executeStatement(sprintf('ALTER TABLE %s DROP COLUMN %s', EmbeddingSchema::TABLE, EmbeddingSchema::VECTOR_COLUMN));
         $this->writeSite('autocomplete', 1, self::BASE, self::ENABLED);
 
         self::assertSame(['Travel notebook'], $this->titles(self::BASE, 'travel'));
+        self::assertSame([], $this->provider->requests);
     }
 
     private function storeVectors(): void
