@@ -223,6 +223,7 @@ const input = [...document.querySelectorAll('form input[name="tx_kesearch_pi1[sw
   (field) =>
     field.value.trim() !== '' &&
     field.getClientRects().length > 0 &&
+    getComputedStyle(field).visibility === 'visible' &&
     new URL(field.form.action, window.location.href).origin === window.location.origin,
 );
 if (labels && input) {
