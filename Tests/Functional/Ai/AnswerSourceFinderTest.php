@@ -139,6 +139,22 @@ final class AnswerSourceFinderTest extends FunctionalTestCase
     }
 
     #[Test]
+    public function contentElementsMovedOrOnPagesRestrictedSinceTheLastIndexingAreNoSources(): void
+    {
+        $this->insertContentElementAndNews();
+        $this->writeAnswerSite();
+        $this->getConnectionPool()->getConnectionForTable('tt_content')->update('tt_content', ['pid' => 5], ['uid' => 1]);
+
+        self::assertNotContains('Notebook element', $this->sortedTitles(self::BASE, self::QUESTION));
+
+        $this->getConnectionPool()->getConnectionForTable('tt_content')->update('tt_content', ['pid' => 3], ['uid' => 1]);
+        $this->getConnectionPool()->getConnectionForTable('pages')->update('pages', ['fe_group' => '1'], ['uid' => 3]);
+
+        self::assertNotContains('Notebook element', $this->sortedTitles(self::BASE, self::QUESTION));
+        self::assertContains('Notebook element', $this->sortedTitles(self::BASE, self::QUESTION, (new InternalRequestContext())->withFrontendUserId(1)));
+    }
+
+    #[Test]
     public function membersGetTheContentElementsAndNewsOfTheirGroup(): void
     {
         $this->insertContentElementAndNews();

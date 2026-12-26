@@ -42,13 +42,18 @@ final readonly class SourceRecordAccess
     public function isVisible(string $type, array $row): bool
     {
         $table = self::TABLES[$type] ?? '';
-        $uid = $type === 'content' ? $this->contentElementUid($row) : (int)($row['orig_uid'] ?? 0);
-        if ($uid <= 0 || !isset($GLOBALS['TCA'][$table])) {
+        if (!isset($GLOBALS['TCA'][$table])) {
             return false;
         }
 
-        $record = $this->findVisible($table, $uid);
-        if ($record === null) {
+        if ($type === 'content') {
+            [$pageId, $uid] = $this->contentElementOf($row);
+        } else {
+            $pageId = null;
+            $uid = (int)($row['orig_uid'] ?? 0);
+        }
+        $record = $uid > 0 ? $this->findVisible($table, $uid) : null;
+        if ($record === null || ($pageId !== null && (int)$record['pid'] !== $pageId)) {
             return false;
         }
         $defaultLanguageUid = (int)($record['l10n_source'] ?? 0);
@@ -58,13 +63,19 @@ final readonly class SourceRecordAccess
 
     /**
      * ke_search links a content element as `<page>#c<uid>` and stores no
-     * original uid for it.
+     * original uid for it. The link is only checked for its page while the
+     * element is still on that page.
      *
      * @param array<string, mixed> $row
+     * @return array{int, int} page and uid
      */
-    private function contentElementUid(array $row): int
+    private function contentElementOf(array $row): array
     {
-        return preg_match('/#c(\d+)$/', (string)($row['targetpid'] ?? ''), $matches) === 1 ? (int)$matches[1] : 0;
+        if (preg_match('/^(\d+)#c(\d+)$/', (string)($row['targetpid'] ?? ''), $matches) !== 1) {
+            return [0, 0];
+        }
+
+        return [(int)$matches[1], (int)$matches[2]];
     }
 
     /**
@@ -75,7 +86,7 @@ final readonly class SourceRecordAccess
         $queryBuilder = $this->connectionPool->getQueryBuilderForTable($table);
         $queryBuilder->setRestrictions(new FrontendRestrictionContainer($this->context));
         $transOrigPointerField = (string)($GLOBALS['TCA'][$table]['ctrl']['transOrigPointerField'] ?? '');
-        $queryBuilder->select('uid');
+        $queryBuilder->select('uid', 'pid');
         if ($transOrigPointerField !== '') {
             $queryBuilder->addSelect($transOrigPointerField . ' AS l10n_source');
         }

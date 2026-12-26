@@ -404,10 +404,10 @@ the same restrictions as the result list:
 
     *   A page record links to its page, and no link is built to a page the
         visitor may not open. The same applies to the page of a content
-        element.
+        element, which is no source once it was moved to another page.
     *   Content elements and news are looked up with the restrictions of the
-        visitor. A translation is only used while its record in the default
-        language is visible too.
+        visitor. A translation connected to a record in the default language
+        is only used while that record is visible too.
 
     Records of other types, for example files, addresses or the types of
     other indexers, keep the access of the last indexing run until the next
@@ -417,11 +417,11 @@ the same restrictions as the result list:
     every record.
 
 ..  important::
-    The text of a source is the text of the last indexing run. Content that is
-    protected, hidden or expired after that run, for example a content element
-    on a public page, can still be sent to the AI provider and appear in an
-    answer until the next run. Run the indexer often, and right after
-    restricting content.
+    The text of a source is the text of the last indexing run. A page record
+    contains the text of its content elements, so a content element protected,
+    hidden or expired after that run on a public page can still be sent to the
+    AI provider with the text of the page and appear in an answer until the
+    next run. Run the indexer often, and right after restricting content.
 
 The answer is escaped before a visitor sees it. Links are only created for
 citations like ``[1]`` and point to the URL of that source. Links and URLs
