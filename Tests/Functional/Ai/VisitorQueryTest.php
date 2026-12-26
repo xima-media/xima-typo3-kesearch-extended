@@ -15,12 +15,16 @@ use TYPO3\CMS\Core\Http\ServerRequest;
 use TYPO3\CMS\Core\Log\Writer\FileWriter;
 use TYPO3\TestingFramework\Core\Functional\FunctionalTestCase;
 use Xima\XimaTypo3KesearchExtended\Ai\Embedding;
+use Xima\XimaTypo3KesearchExtended\Ai\Index\EmbeddingSchema;
 use Xima\XimaTypo3KesearchExtended\Ai\VisitorQueryEmbedder;
+use Xima\XimaTypo3KesearchExtended\Tests\Functional\Ai\Index\EmbeddingIndexTrait;
 use Xima\XimaTypo3KesearchExtended\Tests\Functional\Fixtures\RecordingEmbeddingProvider;
 
 #[RequiresMethod(Ai::class, 'embed')]
 final class VisitorQueryTest extends FunctionalTestCase
 {
+    use EmbeddingIndexTrait;
+
     private const SEARCH_WORD = 'unmistakable visitor phrase';
 
     protected array $coreExtensionsToLoad = [
@@ -133,6 +137,18 @@ final class VisitorQueryTest extends FunctionalTestCase
         self::assertNull($this->embed());
 
         self::assertCount(2, $this->provider->requests);
+    }
+
+    #[Test]
+    public function aMissingVectorColumnIsNotLogged(): void
+    {
+        $this->skipWithoutVectorSupport();
+        $this->get(EmbeddingSchema::class)->ensureVectorColumn(3);
+        $this->getConnectionPool()->getConnectionForTable(EmbeddingSchema::TABLE)
+            ->executeStatement(sprintf('ALTER TABLE %s DROP COLUMN %s', EmbeddingSchema::TABLE, EmbeddingSchema::VECTOR_COLUMN));
+
+        self::assertFalse($this->get(VisitorQueryEmbedder::class)->hasStoredEmbeddings('tx_kesearch_index.pid IN (1)'));
+        self::assertStringNotContainsString('Stored embeddings could not be checked', $this->logContent());
     }
 
     private function embed(): ?Embedding

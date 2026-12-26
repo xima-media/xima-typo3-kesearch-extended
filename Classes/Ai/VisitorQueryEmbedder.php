@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Xima\XimaTypo3KesearchExtended\Ai;
 
 use Doctrine\DBAL\Exception as DbalException;
+use Doctrine\DBAL\Exception\InvalidFieldNameException;
 use Psr\Http\Message\ServerRequestInterface;
 use Psr\Log\LoggerInterface;
 use Xima\XimaTypo3KesearchExtended\Ai\Index\EmbeddingRepository;
@@ -67,6 +68,9 @@ final class VisitorQueryEmbedder
     {
         try {
             return $this->embeddingRepository->hasEmbeddings($model, $where);
+        } catch (InvalidFieldNameException) {
+            // The vector column exists only once the first indexing run has added it.
+            return false;
         } catch (DbalException $exception) {
             $this->logger->warning(
                 'Stored embeddings could not be checked, the keyword search answers alone. Error code {code}.',
