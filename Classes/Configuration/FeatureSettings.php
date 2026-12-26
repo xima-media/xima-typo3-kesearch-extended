@@ -76,9 +76,9 @@ final class FeatureSettings
         return (bool)$this->get(self::SYNONYMS);
     }
 
-    public function isBoostKeywordsEnabled(): bool
+    public function isBoostKeywordsEnabled(?Site $site = null): bool
     {
-        return (bool)$this->get(self::BOOST_KEYWORDS);
+        return (bool)$this->get(self::BOOST_KEYWORDS, $site);
     }
 
     public function getBoostKeywordsWeight(): float

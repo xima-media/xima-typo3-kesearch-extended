@@ -12,7 +12,7 @@ use TYPO3\CMS\Core\Site\Entity\Site;
 use TYPO3\TestingFramework\Core\Unit\UnitTestCase;
 use Xima\XimaTypo3KesearchExtended\Configuration\FeatureSettings;
 use Xima\XimaTypo3KesearchExtended\EventListener\AddKeywordsToMatchColumns;
-use Xima\XimaTypo3KesearchExtended\Ranking\KeywordsSchema;
+use Xima\XimaTypo3KesearchExtended\Indexing\IndexSchema;
 
 final class AddKeywordsToMatchColumnsTest extends UnitTestCase
 {
@@ -76,10 +76,10 @@ final class AddKeywordsToMatchColumnsTest extends UnitTestCase
 
     private function createListener(LoggerInterface $logger, bool $hasCombinedIndex = true): AddKeywordsToMatchColumns
     {
-        $keywordsSchema = self::createStub(KeywordsSchema::class);
-        $keywordsSchema->method('hasCombinedIndex')->willReturn($hasCombinedIndex);
+        $indexSchema = self::createStub(IndexSchema::class);
+        $indexSchema->method('hasCombinedIndex')->willReturn($hasCombinedIndex);
 
-        return new AddKeywordsToMatchColumns(new FeatureSettings(), $keywordsSchema, $logger);
+        return new AddKeywordsToMatchColumns(new FeatureSettings(), $indexSchema, $logger);
     }
 
     private function enableBoostKeywords(bool $enabled): void

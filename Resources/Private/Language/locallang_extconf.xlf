@@ -30,6 +30,9 @@
             <trans-unit id="semanticMaxDistance">
                 <source>Semantic maximum distance: cosine distance (0 to 2) a record may have from the search to join the results as a semantic hit. Depends on the model, 0 takes the closest records at any distance.</source>
             </trans-unit>
+            <trans-unit id="wordParts">
+                <source>Word parts: find search words inside words, "burg" finds "Hamburg". The index grows about fivefold and needs a full indexing run after every change of this setting.</source>
+            </trans-unit>
         </body>
     </file>
 </xliff>

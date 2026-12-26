@@ -9,10 +9,14 @@ use Xima\XimaTypo3KesearchExtended\Hook\RankingHook;
 use Xima\XimaTypo3KesearchExtended\Query\SearchQueryHook;
 use Xima\XimaTypo3KesearchExtended\SearchWord\SearchWordHook;
 use Xima\XimaTypo3KesearchExtended\Suggestion\SpellingSuggestionHook;
+use Xima\XimaTypo3KesearchExtended\WordParts\HighlightWordParts;
+use Xima\XimaTypo3KesearchExtended\WordParts\WordPartsFieldHook;
 
 defined('TYPO3') || die('Access denied.');
 
 $GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['ke_search']['registerAdditionalFields'][] = RankingHook::class;
+$GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['ke_search']['registerAdditionalFields'][] = WordPartsFieldHook::class;
+$GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['ke_search']['additionalResultMarker'][] = HighlightWordParts::class;
 $GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['ke_search']['getQueryParts'][] = SearchQueryHook::class;
 $GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['ke_search']['modifySearchWords'][] = SearchWordHook::class;
 $GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['ke_search']['modifySearchWordsInSearchExecutionContext'][] = SearchWordHook::class;

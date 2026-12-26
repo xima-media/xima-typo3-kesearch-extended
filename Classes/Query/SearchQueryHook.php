@@ -7,6 +7,7 @@ namespace Xima\XimaTypo3KesearchExtended\Query;
 use Psr\Log\LoggerInterface;
 use Tpwd\KeSearch\Lib\Db;
 use Xima\XimaTypo3KesearchExtended\Ai\Hybrid\HybridResults;
+use Xima\XimaTypo3KesearchExtended\WordParts\WordPartsQuery;
 
 /**
  * The only getQueryParts hook of this extension. It finds the score expression
@@ -14,8 +15,9 @@ use Xima\XimaTypo3KesearchExtended\Ai\Hybrid\HybridResults;
  * to parse the SQL itself.
  *
  * Score modifiers only change the score in the SELECT, because the facet query
- * of ke_search reuses FROM and WHERE. The last step, the hybrid results,
- * changes the WHERE on purpose, so the facets count its results too.
+ * of ke_search reuses FROM and WHERE. The hybrid results and the word parts
+ * change the WHERE on purpose, so the facets count their results too. The word
+ * parts come last, because the hybrid results look for the WHERE of ke_search.
  */
 final class SearchQueryHook
 {
@@ -30,6 +32,7 @@ final class SearchQueryHook
         private readonly iterable $scoreModifiers,
         private readonly LoggerInterface $logger,
         private readonly ?HybridResults $hybridResults = null,
+        private readonly ?WordPartsQuery $wordPartsQuery = null,
     ) {
     }
 
@@ -57,9 +60,13 @@ final class SearchQueryHook
         foreach ($this->scoreModifiers as $scoreModifier) {
             $modifiedScoreExpression = $scoreModifier->modifyScore($modifiedScoreExpression, $searchwordQuoted);
         }
+        $where = (string)($queryParts['WHERE'] ?? '');
+        $modifiedScoreExpression = $this->wordPartsQuery?->rankBeginningMatchesFirst($modifiedScoreExpression, $db, $scoreExpression, $where) ?? $modifiedScoreExpression;
         $queryParts['SELECT'] = substr_replace($select, $modifiedScoreExpression, $match[0][1], strlen($scoreExpression));
 
-        return $this->hybridResults?->addTo($queryParts, $db, $scoreExpression, $modifiedScoreExpression) ?? $queryParts;
+        $queryParts = $this->hybridResults?->addTo($queryParts, $db, $scoreExpression, $modifiedScoreExpression) ?? $queryParts;
+
+        return $this->wordPartsQuery?->findMatchesInsideWords($queryParts, $db, $scoreExpression, $where) ?? $queryParts;
     }
 
     /**

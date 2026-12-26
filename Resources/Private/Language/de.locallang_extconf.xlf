@@ -39,6 +39,10 @@
                 <source>Semantic maximum distance: cosine distance (0 to 2) a record may have from the search to join the results as a semantic hit. Depends on the model, 0 takes the closest records at any distance.</source>
                 <target>Maximale semantische Distanz: Kosinus-Distanz (0 bis 2), die ein Datensatz höchstens von der Suche haben darf, um als semantischer Treffer hinzuzukommen. Hängt vom Modell ab, bei 0 kommen die nächsten Datensätze in jeder Distanz hinzu.</target>
             </trans-unit>
+            <trans-unit id="wordParts">
+                <source>Word parts: find search words inside words, "burg" finds "Hamburg". The index grows about fivefold and needs a full indexing run after every change of this setting.</source>
+                <target>Wortteile: Suchwörter auch innerhalb von Wörtern finden, „burg“ findet „Hamburg“. Der Index wird etwa fünfmal so groß und braucht nach jeder Änderung dieser Einstellung eine vollständige Indexierung.</target>
+            </trans-unit>
         </body>
     </file>
 </xliff>

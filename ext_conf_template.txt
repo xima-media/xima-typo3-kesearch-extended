@@ -24,3 +24,6 @@ answerRequestsPerDay = 200
 
 # cat=ai; type=string; label=LLL:EXT:xima_typo3_kesearch_extended/Resources/Private/Language/locallang_extconf.xlf:semanticMaxDistance
 semanticMaxDistance = 0
+
+# cat=search; type=boolean; label=LLL:EXT:xima_typo3_kesearch_extended/Resources/Private/Language/locallang_extconf.xlf:wordParts
+wordParts = 0

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Xima\XimaTypo3KesearchExtended\Ranking;
 
 use Xima\XimaTypo3KesearchExtended\Configuration\FeatureSettings;
+use Xima\XimaTypo3KesearchExtended\Indexing\IndexSchema;
 use Xima\XimaTypo3KesearchExtended\Query\ScoreModifierInterface;
 
 /**
@@ -16,13 +17,13 @@ final readonly class BoostKeywordsModifier implements ScoreModifierInterface
 {
     public function __construct(
         private FeatureSettings $featureSettings,
-        private KeywordsSchema $keywordsSchema,
+        private IndexSchema $indexSchema,
     ) {
     }
 
     public function modifyScore(string $scoreExpression, string $searchwordQuoted): string
     {
-        if (!$this->featureSettings->isBoostKeywordsEnabled() || !$this->keywordsSchema->hasKeywordsIndex()) {
+        if (!$this->featureSettings->isBoostKeywordsEnabled() || !$this->indexSchema->hasKeywordsIndex()) {
             return $scoreExpression;
         }
 

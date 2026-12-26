@@ -9,8 +9,8 @@ use TYPO3\CMS\Core\Http\ServerRequest;
 use TYPO3\CMS\Core\Site\Entity\Site;
 use TYPO3\TestingFramework\Core\Unit\UnitTestCase;
 use Xima\XimaTypo3KesearchExtended\Configuration\FeatureSettings;
+use Xima\XimaTypo3KesearchExtended\Indexing\IndexSchema;
 use Xima\XimaTypo3KesearchExtended\Ranking\BoostKeywordsModifier;
-use Xima\XimaTypo3KesearchExtended\Ranking\KeywordsSchema;
 
 final class BoostKeywordsModifierTest extends UnitTestCase
 {
@@ -53,10 +53,10 @@ final class BoostKeywordsModifierTest extends UnitTestCase
 
     private function createModifier(bool $hasKeywordsIndex = true): BoostKeywordsModifier
     {
-        $keywordsSchema = self::createStub(KeywordsSchema::class);
-        $keywordsSchema->method('hasKeywordsIndex')->willReturn($hasKeywordsIndex);
+        $indexSchema = self::createStub(IndexSchema::class);
+        $indexSchema->method('hasKeywordsIndex')->willReturn($hasKeywordsIndex);
 
-        return new BoostKeywordsModifier(new FeatureSettings(), $keywordsSchema);
+        return new BoostKeywordsModifier(new FeatureSettings(), $indexSchema);
     }
 
     private function enableBoostKeywords(): void

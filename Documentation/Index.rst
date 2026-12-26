@@ -53,6 +53,10 @@ search and AI answers with sources.
 
         Lift pages and news for the keywords chosen by editors.
 
+    ..  card:: :ref:`Word parts <word-parts>`
+
+        Find search words inside compound words.
+
     ..  card:: :ref:`Autocomplete <autocomplete>`
 
         Suggest titles with their link while visitors type.
@@ -96,6 +100,7 @@ search and AI answers with sources.
     Ranking/Index
     Synonyms/Index
     Keywords/Index
+    WordParts/Index
     Autocomplete/Index
     SearchApi/Index
     Spelling/Index

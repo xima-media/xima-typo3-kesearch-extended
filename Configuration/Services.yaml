@@ -71,7 +71,19 @@ services:
       - name: event.listener
         identifier: 'ximaTypo3KesearchExtendedAddKeywordsToMatchColumns'
 
-  Xima\XimaTypo3KesearchExtended\EventListener\AlignKeywordsCollation:
+  Xima\XimaTypo3KesearchExtended\EventListener\AlignIndexColumnsCollation:
     tags:
       - name: event.listener
-        identifier: 'ximaTypo3KesearchExtendedAlignKeywordsCollation'
+        identifier: 'ximaTypo3KesearchExtendedAlignIndexColumnsCollation'
+
+  Xima\XimaTypo3KesearchExtended\WordParts\StoreWordParts:
+    tags:
+      - name: event.listener
+        identifier: 'ximaTypo3KesearchExtendedStoreWordParts'
+        after: 'ximaTypo3KesearchExtendedStoreKeywords'
+
+  Xima\XimaTypo3KesearchExtended\WordParts\HighlightWordParts:
+    public: true
+
+  Xima\XimaTypo3KesearchExtended\WordParts\WordPartsFieldHook:
+    public: true
