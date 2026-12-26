@@ -222,6 +222,7 @@ const labels = document.querySelector('[data-kesearch-extended-answer]')?.datase
 const input = [...document.querySelectorAll('form input[name="tx_kesearch_pi1[sword]"]')].find(
   (field) =>
     field.value.trim() !== '' &&
+    !field.closest('[inert], [aria-hidden="true"]') &&
     field.getClientRects().length > 0 &&
     getComputedStyle(field).visibility === 'visible' &&
     new URL(field.form.action, window.location.href).origin === window.location.origin,
