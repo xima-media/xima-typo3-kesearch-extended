@@ -35,7 +35,7 @@ final readonly class SearchApiMiddleware implements MiddlewareInterface
         $parameters = $request->getQueryParams()[self::PARAMETER] ?? null;
         $site = $request->getAttribute('site');
         $pageInformation = $request->getAttribute('frontend.page.information');
-        if ($parameters === null || !$site instanceof Site || !$pageInformation instanceof PageInformation || !$this->featureSettings->isSearchApiEnabled($site)) {
+        if ($parameters === null || $request->getMethod() !== 'GET' || !$site instanceof Site || !$pageInformation instanceof PageInformation || !$this->featureSettings->isSearchApiEnabled($site)) {
             return $handler->handle($request);
         }
 

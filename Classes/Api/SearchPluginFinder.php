@@ -40,7 +40,6 @@ final readonly class SearchPluginFinder
             'pidInList' => (string)$pageId,
             'where' => '{#CType} IN (\'' . implode('\',\'', self::PLUGIN_TYPES) . '\')',
             'orderBy' => 'sorting',
-            'max' => 1,
         ])[0] ?? null;
         if ($plugin === null) {
             return null;

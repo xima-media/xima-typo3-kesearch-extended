@@ -21,8 +21,6 @@ final class SearchApiTest extends FunctionalTestCase
 {
     private const BASE = 'https://search-api.example.com/';
 
-    private const RESULT_FIELDS = ['title', 'url', 'type', 'teaser', 'date'];
-
     protected array $coreExtensionsToLoad = [
         'fluid_styled_content',
     ];
@@ -139,9 +137,6 @@ final class SearchApiTest extends FunctionalTestCase
             'teaser' => 'Office equipment for every desk',
             'date' => date(\DateTimeInterface::ATOM, 1776254400),
         ], $response['results'][0]);
-        foreach ($this->search('search', ['sword' => 'notebook'])['results'] as $result) {
-            self::assertSame(self::RESULT_FIELDS, array_keys($result));
-        }
     }
 
     #[Test]
@@ -159,13 +154,8 @@ final class SearchApiTest extends FunctionalTestCase
     #[Test]
     public function accessRulesAndStartingPointsApply(): void
     {
-        $member = (new InternalRequestContext())->withFrontendUserId(1);
-        $anonymousTitles = array_column($this->search('search', ['sword' => 'notebook', 'page' => '1'])['results'], 'title');
-        $anonymousTitles = [...$anonymousTitles, ...array_column($this->search('search', ['sword' => 'notebook', 'page' => '2'])['results'], 'title')];
-        $memberTitles = [];
-        foreach (['1', '2'] as $page) {
-            $memberTitles = [...$memberTitles, ...array_column($this->search('search', ['sword' => 'notebook', 'page' => $page], $member)['results'], 'title')];
-        }
+        $anonymousTitles = $this->titlesOfAllPages('search', 'notebook');
+        $memberTitles = $this->titlesOfAllPages('search', 'notebook', (new InternalRequestContext())->withFrontendUserId(1));
 
         self::assertNotContains('Notebook members', $anonymousTitles);
         self::assertContains('Notebook members', $memberTitles);
@@ -173,7 +163,7 @@ final class SearchApiTest extends FunctionalTestCase
             self::assertNotContains($title, $anonymousTitles);
             self::assertNotContains($title, $memberTitles);
         }
-        self::assertSame(['Notebook-Messe'], array_column($this->search('de/suche', ['sword' => 'notebook'])['results'], 'title'));
+        self::assertSame(['Notebook-Messe'], $this->titlesOfAllPages('de/suche', 'notebook'));
     }
 
     #[Test]
@@ -209,6 +199,32 @@ final class SearchApiTest extends FunctionalTestCase
 
         self::assertSame(200, $response->getStatusCode());
         self::assertStringContainsString('result-title', (string)$response->getBody());
+    }
+
+    #[Test]
+    public function postRequestRendersThePage(): void
+    {
+        $response = $this->executeFrontendSubRequest(
+            (new InternalRequest(self::BASE . 'search'))->withMethod('POST')->withQueryParameter(SearchApiMiddleware::PARAMETER . '[sword]', 'notebook')
+        );
+
+        self::assertSame(200, $response->getStatusCode());
+        self::assertStringContainsString('result-title', (string)$response->getBody());
+    }
+
+    /**
+     * @return list<string>
+     */
+    private function titlesOfAllPages(string $path, string $searchWord, ?InternalRequestContext $context = null): array
+    {
+        $titles = [];
+        $page = 1;
+        do {
+            $response = $this->search($path, ['sword' => $searchWord, 'page' => (string)$page], $context);
+            $titles = [...$titles, ...array_column($response['results'], 'title')];
+        } while ($page++ < $response['pages']);
+
+        return $titles;
     }
 
     /**

@@ -86,6 +86,7 @@ final readonly class SearchApi
             : $this->searchService->search($searchRequest);
         $total = $result?->getTotalCount() ?? 0;
         $resultsPerPage = max(1, (int)$configuration['resultsPerPage']);
+        $shownFilters = $this->shownFilters($filters, $configuration);
 
         return [
             'searchWord' => (string)$phrase['sword'],
@@ -93,7 +94,9 @@ final readonly class SearchApi
             'page' => $page,
             'pages' => (int)ceil($total / $resultsPerPage),
             'results' => $this->results($result?->getResults() ?? [], $configuration, $phrase['swords'], $request),
-            'facets' => $this->facets($filters, $configuration, $this->countTags($this->withoutSorting($searchRequest), $context)),
+            'facets' => $shownFilters === []
+                ? []
+                : $this->facets($shownFilters, $configuration, $this->countTags($this->withoutSorting($searchRequest), $context)),
         ];
     }
 
@@ -274,24 +277,34 @@ final readonly class SearchApi
     }
 
     /**
-     * The filters the plugin shows with the options it would offer: those with
-     * results, and once an option is selected only the selected ones, unless the
-     * plugin shows every option.
+     * The filters the plugin shows, without its hidden filters.
      *
      * @param array<int, array<string, mixed>> $filters
+     * @param array<string, mixed> $configuration
+     * @return list<array<string, mixed>>
+     */
+    private function shownFilters(array $filters, array $configuration): array
+    {
+        $hiddenFilters = GeneralUtility::intExplode(',', (string)($configuration['hiddenfilters'] ?? ''), true);
+
+        return array_values(array_filter($filters, static fn (array $filter): bool => !in_array((int)$filter['uid'], $hiddenFilters, true)));
+    }
+
+    /**
+     * The filters with the options the plugin would offer: those with results,
+     * and once an option is selected only the selected ones, unless the plugin
+     * shows every option.
+     *
+     * @param list<array<string, mixed>> $filters
      * @param array<string, mixed> $configuration
      * @param array<string, int> $tagCounts
      * @return list<Facet>
      */
     private function facets(array $filters, array $configuration, array $tagCounts): array
     {
-        $hiddenFilters = GeneralUtility::intExplode(',', (string)($configuration['hiddenfilters'] ?? ''), true);
         $showsAllOptions = $configuration['checkFilterCondition'] === 'none';
         $facets = [];
         foreach ($filters as $filter) {
-            if (in_array((int)$filter['uid'], $hiddenFilters, true)) {
-                continue;
-            }
             $options = [];
             foreach ($filter['options'] as $option) {
                 $results = $tagCounts[(string)$option['tag']] ?? 0;

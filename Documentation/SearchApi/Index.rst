@@ -109,9 +109,9 @@ The answer is JSON:
     listed. ``results`` counts the results that have the option.
 
 Answers are sent with ``Cache-Control: no-store``. The parameter is excluded
-from the cHash. While the endpoint is switched off, the page is rendered as
-usual. A page without a ke_search plugin, or whose plugin has no record
-storage page, answers with status 404.
+from the cHash. While the endpoint is switched off, and for other methods than
+``GET``, the page is rendered as usual. A page without a ke_search plugin, or
+whose plugin has no record storage page, answers with status 404.
 
 ..  _search-api-plugin:
 
