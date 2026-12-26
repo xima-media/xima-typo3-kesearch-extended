@@ -8,10 +8,9 @@ use Psr\Http\Message\ServerRequestInterface;
 use Tpwd\KeSearch\Domain\Search\SearchRequest;
 use Tpwd\KeSearch\Lib\SearchHelper;
 use Tpwd\KeSearch\Service\SearchService;
-use TYPO3\CMS\Core\Exception\SiteNotFoundException;
 use TYPO3\CMS\Core\Site\Entity\Site;
-use TYPO3\CMS\Core\Site\SiteFinder;
 use Xima\XimaTypo3KesearchExtended\Configuration\FeatureSettings;
+use Xima\XimaTypo3KesearchExtended\Configuration\SiteStartingPoints;
 use Xima\XimaTypo3KesearchExtended\Query\GlobalRequest;
 use Xima\XimaTypo3KesearchExtended\Query\ResultUrlBuilder;
 
@@ -36,7 +35,7 @@ final readonly class AnswerSourceFinder
     public function __construct(
         private FeatureSettings $featureSettings,
         private SearchService $searchService,
-        private SiteFinder $siteFinder,
+        private SiteStartingPoints $siteStartingPoints,
         private ResultUrlBuilder $resultUrlBuilder,
         private SourceRecordAccess $sourceRecordAccess,
     ) {
@@ -51,7 +50,7 @@ final readonly class AnswerSourceFinder
         if (!$site instanceof Site || !$this->hasSearchWord($question)) {
             return [];
         }
-        $startingPoints = $this->startingPointsInside($site);
+        $startingPoints = $this->siteStartingPoints->inside($site, $this->featureSettings->getAnswerStartingPoints($site));
         if ($startingPoints === []) {
             return [];
         }
@@ -98,23 +97,6 @@ final readonly class AnswerSourceFinder
         }
 
         return false;
-    }
-
-    /**
-     * @return list<int>
-     */
-    private function startingPointsInside(Site $site): array
-    {
-        return array_values(array_filter(
-            $this->featureSettings->getAnswerStartingPoints($site),
-            function (int $pageId) use ($site): bool {
-                try {
-                    return $this->siteFinder->getSiteByPageId($pageId)->getIdentifier() === $site->getIdentifier();
-                } catch (SiteNotFoundException) {
-                    return false;
-                }
-            },
-        ));
     }
 
     /**

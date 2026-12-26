@@ -72,6 +72,9 @@ final class FeatureSettingsTest extends FunctionalTestCase
                 FeatureSettings::ANSWER_SOURCE_TYPES,
                 FeatureSettings::ANSWER_PROMPT,
                 FeatureSettings::SEARCH_API,
+                FeatureSettings::EXPORT,
+                FeatureSettings::EXPORT_TOKEN_ENV,
+                FeatureSettings::EXPORT_STARTING_POINTS,
             ],
             array_map(static fn (SettingDefinition $setting): string => $setting->key, $settings)
         );
@@ -130,6 +133,9 @@ final class FeatureSettingsTest extends FunctionalTestCase
                 FeatureSettings::ANSWER_SOURCE_TYPES => implode(',', $featureSettings->getAnswerSourceTypes()),
                 FeatureSettings::ANSWER_PROMPT => $featureSettings->getAnswerPrompt(),
                 FeatureSettings::SEARCH_API => $featureSettings->isSearchApiEnabled(),
+                FeatureSettings::EXPORT => $featureSettings->isExportEnabled(),
+                FeatureSettings::EXPORT_TOKEN_ENV => $featureSettings->getExportTokenEnv(),
+                FeatureSettings::EXPORT_STARTING_POINTS => implode(',', $featureSettings->getExportStartingPoints()),
             ],
             $defaults
         );

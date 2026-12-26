@@ -239,6 +239,34 @@ site configuration module, category :guilabel:`ke_search extended`.
     plugin with its :ref:`search results as JSON <search-api>`. While this is
     off, the parameter is ignored and the page is rendered.
 
+..  confval:: kesearchExtended.export.enabled
+    :name: setting-export-enabled
+    :type: bool
+    :default: false
+
+    Label :guilabel:`Index export`. Lets other TYPO3 installations with a token
+    read the public index records of the site, see
+    :ref:`external-sources-export`. While this is off, the parameter is ignored
+    and the page is rendered.
+
+..  confval:: kesearchExtended.export.tokenEnv
+    :name: setting-export-token-env
+    :type: string
+    :default: ''
+
+    Label :guilabel:`Environment variable with the export tokens`. Name of the
+    environment variable that holds the tokens, comma-separated, one per
+    consumer. Without a token the export answers no request.
+
+..  confval:: kesearchExtended.export.startingPoints
+    :name: setting-export-starting-points
+    :type: string
+    :default: ''
+
+    Label :guilabel:`Export starting points`. Comma-separated IDs of the pages
+    that hold the search index of the site. Only pages inside the site count;
+    without one nothing is exported.
+
 The settings editor writes the changed values to the ``settings.yaml`` of the
 site, which can also be edited directly:
 

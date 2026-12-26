@@ -116,3 +116,18 @@ settings:
     type: bool
     default: false
     category: kesearchExtended
+
+  kesearchExtended.export.enabled:
+    type: bool
+    default: false
+    category: kesearchExtended
+
+  kesearchExtended.export.tokenEnv:
+    type: string
+    default: ''
+    category: kesearchExtended
+
+  kesearchExtended.export.startingPoints:
+    type: string
+    default: ''
+    category: kesearchExtended

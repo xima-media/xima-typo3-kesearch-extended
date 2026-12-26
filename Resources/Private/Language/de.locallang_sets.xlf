@@ -195,6 +195,30 @@
                 <source>Answers requests to the page of a ke_search plugin with its search results as JSON, for headless frontends.</source>
                 <target>Beantwortet Anfragen an die Seite eines ke_search-Plugins mit dessen Suchergebnissen als JSON, für Headless-Frontends.</target>
             </trans-unit>
+            <trans-unit id="settings.kesearchExtended.export.enabled">
+                <source>Index export</source>
+                <target>Index-Export</target>
+            </trans-unit>
+            <trans-unit id="settings.description.kesearchExtended.export.enabled">
+                <source>Lets other TYPO3 installations with a token read the public index records of this site, to show them in their search.</source>
+                <target>Lässt andere TYPO3-Installationen mit einem Token die öffentlichen Indexeinträge dieser Site lesen, um sie in ihrer Suche zu zeigen.</target>
+            </trans-unit>
+            <trans-unit id="settings.kesearchExtended.export.tokenEnv">
+                <source>Environment variable with the export tokens</source>
+                <target>Umgebungsvariable mit den Export-Tokens</target>
+            </trans-unit>
+            <trans-unit id="settings.description.kesearchExtended.export.tokenEnv">
+                <source>Name of the environment variable that holds the tokens, comma-separated, one per consumer. Without a token the export answers no request.</source>
+                <target>Name der Umgebungsvariable mit den Tokens, kommagetrennt, eines je Abnehmer. Ohne Token beantwortet der Export keine Anfrage.</target>
+            </trans-unit>
+            <trans-unit id="settings.kesearchExtended.export.startingPoints">
+                <source>Export starting points</source>
+                <target>Startpunkte des Exports</target>
+            </trans-unit>
+            <trans-unit id="settings.description.kesearchExtended.export.startingPoints">
+                <source>Comma-separated IDs of the pages that hold the search index of the site. Only pages inside the site count; without one nothing is exported.</source>
+                <target>Kommagetrennte IDs der Seiten, die den Suchindex der Site enthalten. Nur Seiten innerhalb der Site zählen; ohne eine wird nichts exportiert.</target>
+            </trans-unit>
         </body>
     </file>
 </xliff>

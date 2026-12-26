@@ -17,15 +17,19 @@ final readonly class ResultUrlBuilder
 {
     /**
      * @param array<string, mixed> $row with type, targetpid, params, orig_uid, directory and title
+     * @param ?int $languageId the language of the target page, the language of the request if null
      * @return string an absolute URL, empty if the record has no link
      */
-    public function build(array $row, ServerRequestInterface $request): string
+    public function build(array $row, ServerRequestInterface $request, ?int $languageId = null): string
     {
         $linkConfiguration = SearchHelper::getResultLinkConfiguration($row);
         if ((string)($linkConfiguration['parameter'] ?? '') === '') {
             return '';
         }
         $linkConfiguration['forceAbsoluteUrl'] = true;
+        if ($languageId !== null) {
+            $linkConfiguration['language'] = $languageId;
+        }
 
         $contentObjectRenderer = GeneralUtility::makeInstance(ContentObjectRenderer::class);
         $contentObjectRenderer->setRequest($request);

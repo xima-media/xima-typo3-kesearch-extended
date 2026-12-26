@@ -1,0 +1,34 @@
+"pages",,,,,,,,,
+,"uid","pid","title","slug","doktype","is_siteroot","sys_language_uid","l10n_parent",
+,1,0,"Root","/",1,1,0,0,
+,4,1,"About","/about",1,0,0,0,
+,20,1,"Storage","/storage",254,0,0,0,
+,21,1,"Other storage","/other-storage",254,0,0,0,
+,101,0,"Start","/",1,1,1,1,
+,104,1,"Über uns","/ueber-uns",1,0,1,4,
+,50,0,"Other root","/",1,1,0,0,
+,51,50,"Other site storage","/storage",254,0,0,0,
+,30,50,"Consumer storage","/consumer-storage",254,0,0,0,
+"fe_groups",,,,,,,,,
+,"uid","pid","title",,,,,,
+,1,1,"Members",,,,,,
+"fe_users",,,,,,,,,
+,"uid","pid","username","password","usergroup",,,,
+,1,1,"member","-","1",,,,
+"tx_kesearch_filteroptions",,,,,,,,,
+,"uid","pid","title","tag",,,,,
+,7,30,"Partner","partner",,,,,
+"tx_kesearch_index",,,,,,,,,,,,,,,,
+,"uid","pid","title","content","hidden_content","abstract","type","targetpid","params","orig_uid","orig_pid","sortdate","language","fe_group","starttime","endtime"
+,1,20,"Public page","Opening hours of the library","secret hidden words","Opening hours","page",4,"",4,0,1776254400,0,"",0,0
+,2,20,"Öffentliche Seite","Öffnungszeiten der Bibliothek","","","page",4,"",4,0,1776254400,1,"",0,0
+,3,20,"Members page","Only for members","","","page",4,"",40,0,0,0,"1",0,0
+,4,20,"Zero group page","Visible to everybody","","","page",4,"",41,0,0,0,"0",0,0
+,5,20,"Scheduled page","Not yet visible","","","page",4,"",42,0,0,0,"",2000000000,0
+,6,20,"Expired page","No longer visible","","","page",4,"",43,0,0,0,"",0,946684800
+,7,21,"Other storage page","Not exported","","","page",4,"",44,0,0,0,"",0,0
+,8,51,"Other site page","Not exported","","","page",4,"",45,0,0,0,"",0,0
+,9,20,"Every language","Shown in all languages","","","page",4,"",46,0,0,-1,"",0,0
+,10,20,"Unknown language","Language of no site","","","page",4,"",47,0,0,2,"",0,0
+,11,20,"Content element","Text of a content element","","","content","4#c12","",0,4,0,0,"",0,0
+,12,20,"Hidden at login","Only without login","","","page",4,"",48,0,0,0,"-1",0,0

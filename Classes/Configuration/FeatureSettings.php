@@ -39,6 +39,9 @@ final class FeatureSettings
     public const ANSWER_SOURCE_TYPES = 'kesearchExtended.answer.sourceTypes';
     public const ANSWER_PROMPT = 'kesearchExtended.answer.prompt';
     public const SEARCH_API = 'kesearchExtended.searchApi.enabled';
+    public const EXPORT = 'kesearchExtended.export.enabled';
+    public const EXPORT_TOKEN_ENV = 'kesearchExtended.export.tokenEnv';
+    public const EXPORT_STARTING_POINTS = 'kesearchExtended.export.startingPoints';
 
     private const DEFAULTS = [
         self::RANKING_FACTOR => true,
@@ -64,6 +67,9 @@ final class FeatureSettings
         self::ANSWER_SOURCE_TYPES => 'page,content,news',
         self::ANSWER_PROMPT => 'Answer briefly, in plain text and in the language of the question.',
         self::SEARCH_API => false,
+        self::EXPORT => false,
+        self::EXPORT_TOKEN_ENV => '',
+        self::EXPORT_STARTING_POINTS => '',
     ];
 
     public function isRankingFactorEnabled(): bool
@@ -188,6 +194,24 @@ final class FeatureSettings
     public function isSearchApiEnabled(?Site $site = null): bool
     {
         return (bool)$this->get(self::SEARCH_API, $site);
+    }
+
+    public function isExportEnabled(?Site $site = null): bool
+    {
+        return (bool)$this->get(self::EXPORT, $site);
+    }
+
+    public function getExportTokenEnv(?Site $site = null): string
+    {
+        return trim((string)$this->get(self::EXPORT_TOKEN_ENV, $site));
+    }
+
+    /**
+     * @return list<int>
+     */
+    public function getExportStartingPoints(?Site $site = null): array
+    {
+        return $this->getPageIds(self::EXPORT_STARTING_POINTS, $site);
     }
 
     public function getHybridSemanticResults(): int
