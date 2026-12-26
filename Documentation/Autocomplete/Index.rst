@@ -170,7 +170,8 @@ Switch it on with
     :ref:`visitor query <configuration-visitor-queries>`, with the same request
     limits and without being logged. The script asks for suggestions while
     visitors type, so every typed text that leaves free places costs one
-    request.
+    request, as long as embeddings exist for the starting points, the language
+    and the configured model.
 *   :confval:`semanticMaxDistance <extconf-semantic-max-distance>` applies
     too.
 *   Without AiM, without embeddings, at a request limit or when the provider

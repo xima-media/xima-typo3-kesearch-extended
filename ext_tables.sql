@@ -38,5 +38,6 @@ create table tx_ximatypo3kesearchextended_embedding (
 	content_hash char(64) default '' not null,
 	model varchar(255) default '' not null,
 
-	primary key (index_uid,chunk)
+	primary key (index_uid,chunk),
+	KEY model (model)
 ) ENGINE=InnoDB;

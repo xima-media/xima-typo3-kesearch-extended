@@ -157,6 +157,30 @@ final class SemanticAutocompleteTest extends FunctionalTestCase
     }
 
     #[Test]
+    public function withoutStoredEmbeddingsTheProviderIsNotAsked(): void
+    {
+        $this->writeSite('autocomplete', 1, self::BASE, self::ENABLED);
+
+        self::assertSame([], $this->titles(self::BASE, 'laptop'));
+        self::assertSame([], $this->provider->requests);
+    }
+
+    #[Test]
+    public function embeddingsOfAnotherModelOrOutsideTheScopeDoNotAskTheProvider(): void
+    {
+        $this->get(EmbeddingSchema::class)->ensureVectorColumn(3);
+        $repository = $this->get(EmbeddingRepository::class);
+        $repository->replaceChunks(1, 'hash', [new Embedding(self::VECTORS[1], 'other-model')]);
+        // 7 belongs to the other site, 3 is English only.
+        $repository->replaceChunks(3, 'hash', [new Embedding(self::VECTORS[3], 'demo-model')]);
+        $repository->replaceChunks(7, 'hash', [new Embedding(self::VECTORS[7], 'demo-model')]);
+        $this->writeSite('autocomplete', 1, self::BASE, self::ENABLED);
+
+        self::assertSame([], $this->titles(self::BASE . 'de/', 'laptop'));
+        self::assertSame([], $this->provider->requests);
+    }
+
+    #[Test]
     public function aFailingProviderLeavesTheTitleMatches(): void
     {
         $this->storeVectors();
@@ -171,14 +195,13 @@ final class SemanticAutocompleteTest extends FunctionalTestCase
     #[Test]
     public function aMissingVectorColumnLeavesTheTitleMatches(): void
     {
-        // Tests share the database schema, so an earlier test may have added the column.
-        if ($this->get(EmbeddingSchema::class)->vectorColumnDimensions() !== null) {
-            $this->getConnectionPool()->getConnectionForTable(EmbeddingSchema::TABLE)
-                ->executeStatement(sprintf('ALTER TABLE %s DROP COLUMN %s', EmbeddingSchema::TABLE, EmbeddingSchema::VECTOR_COLUMN));
-        }
+        $this->storeVectors();
+        $this->getConnectionPool()->getConnectionForTable(EmbeddingSchema::TABLE)
+            ->executeStatement(sprintf('ALTER TABLE %s DROP COLUMN %s', EmbeddingSchema::TABLE, EmbeddingSchema::VECTOR_COLUMN));
         $this->writeSite('autocomplete', 1, self::BASE, self::ENABLED);
 
         self::assertSame(['Travel notebook'], $this->titles(self::BASE, 'travel'));
+        self::assertSame([], $this->provider->requests);
     }
 
     private function storeVectors(): void

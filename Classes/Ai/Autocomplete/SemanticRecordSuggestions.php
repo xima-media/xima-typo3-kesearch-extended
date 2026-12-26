@@ -40,6 +40,10 @@ final readonly class SemanticRecordSuggestions
         if (count($suggestions) >= $limit) {
             return $suggestions;
         }
+        $scopeCondition = $this->recordSuggestionFinder->visibilityCondition($startingPoints, $languageId);
+        if (!$this->visitorQueryEmbedder->hasStoredEmbeddings($scopeCondition)) {
+            return $suggestions;
+        }
         $embedding = $this->visitorQueryEmbedder->embed($term, $request);
         if (!$embedding instanceof Embedding) {
             return $suggestions;
@@ -49,7 +53,7 @@ final readonly class SemanticRecordSuggestions
             // As many as the limit, so the free slots stay filled even if every title match is among them.
             $nearest = $this->semanticSearch->nearest(
                 $embedding,
-                $this->recordSuggestionFinder->visibilityCondition($startingPoints, $languageId),
+                $scopeCondition,
                 $limit,
                 $this->embeddingConfiguration->semanticMaxDistance(),
             );

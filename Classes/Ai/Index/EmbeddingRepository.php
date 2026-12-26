@@ -101,6 +101,26 @@ final readonly class EmbeddingRepository
             ->executeStatement();
     }
 
+    /**
+     * Whether the semantic query finds any chunk within the given visibility of the
+     * index.
+     *
+     * @param string $where a WHERE of tx_kesearch_index, as SemanticSearch::nearest() takes it
+     */
+    public function hasEmbeddings(string $model, string $where): bool
+    {
+        return (bool)$this->connection()->executeQuery(
+            sprintf(
+                'SELECT 1 FROM %3$s e INNER JOIN %1$s ON %1$s.uid = e.index_uid WHERE e.model = ? AND e.%4$s IS NOT NULL AND (%2$s) LIMIT 1',
+                self::INDEX_TABLE,
+                $where,
+                EmbeddingSchema::TABLE,
+                EmbeddingSchema::VECTOR_COLUMN,
+            ),
+            [$model],
+        )->fetchOne();
+    }
+
     public function countRecords(string $model): int
     {
         $queryBuilder = $this->queryBuilder();

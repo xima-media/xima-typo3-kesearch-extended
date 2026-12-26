@@ -14,6 +14,10 @@ All notable changes to this project are documented in this file. The format foll
 - Cached answers are also separated by instruction and sources, so an answer from an expired or restricted source is not reused
 - Answer script: site set `xima/kesearch-extended-answer` adds a panel below the filled ke_search form while `kesearchExtended.answer.enabled` is on; visitors ask with its button, the answer streams in with its sources, is labelled as AI-generated in every state, and status, limits and errors are shown and announced through `aria-live`, without inline script
 
+### Fixed
+
+- Hybrid search and semantic autocomplete send no request to the AI provider while no embeddings exist for the starting points, language and configured model of the site; until then the keyword results and title matches answer alone
+
 ## [0.4.0] - 2026-12-25
 
 ### Added
