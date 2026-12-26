@@ -59,7 +59,7 @@
 		"tpwd/ke_search_premium": "*"
 	},
 	"suggest": {
-		"b13/aim": "Embeddings and other AI services, all other features work without it",
+		"b13/aim": "Embeddings and AI answers, all other features work without it",
 		"typo3/cms-reports": "Shows in the status report whether embeddings are complete"
 	},
 	"autoload": {

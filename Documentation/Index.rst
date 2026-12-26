@@ -73,6 +73,10 @@ search and AI answers with sources.
 
         Costs, data sent to the provider, changing the model and the way back.
 
+    ..  card:: :ref:`AI answers <configuration-answers>`
+
+        Answer questions from the permitted search results, with sources.
+
     ..  card:: :ref:`Developer <developer>`
 
         Change the relevance score from your own extension.
