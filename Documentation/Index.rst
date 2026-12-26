@@ -77,6 +77,10 @@ search and AI answers with sources.
 
         See which phrases find nothing and fix them with synonyms or keywords.
 
+    ..  card:: :ref:`Most searched pages <most-searched>`
+
+        Link the pages that searches lead to most often, after editorial links.
+
     ..  card:: :ref:`Embeddings <embeddings>`
 
         Store embeddings of the index records for semantic search.
@@ -114,6 +118,7 @@ search and AI answers with sources.
     ExternalSources/Index
     Spelling/Index
     ZeroResults/Index
+    MostSearched/Index
     Embeddings/Index
     Hybrid/Index
     HybridSearch/Index

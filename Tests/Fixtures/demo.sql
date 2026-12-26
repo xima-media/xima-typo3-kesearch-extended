@@ -136,3 +136,20 @@ INSERT INTO tx_kesearch_stat_word (pid, word, tstamp, pageid, resultsfound, lang
 (20, 'garantie', UNIX_TIMESTAMP() - 86400 * 2, 2, 0, 1),
 (20, 'garantie', UNIX_TIMESTAMP() - 86400 * 4, 2, 0, 1),
 (20, 'garantie', UNIX_TIMESTAMP() - 86400 * 6, 2, 0, 1);
+
+-- Successful searches on several days, for the content element "Most searched pages"
+INSERT INTO tt_content (uid, pid, sorting, CType, header, sys_language_uid, colPos, tx_ximatypo3kesearchextended_pages, tx_ximatypo3kesearchextended_limit) VALUES
+(905, 2, 3, 'ximatypo3kesearchextended_mostsearched', 'Most searched', 0, 0, '13', 4),
+(906, 2, 3, 'ximatypo3kesearchextended_mostsearched', 'Meistgesucht', 1, 0, '13', 4);
+
+INSERT INTO tx_kesearch_stat_search (pid, searchphrase, tstamp, hits, tagsagainst, language) VALUES
+(20, 'travel notebook', UNIX_TIMESTAMP() - 86400 * 1, 1, '', 0),
+(20, 'travel notebook', UNIX_TIMESTAMP() - 86400 * 3, 1, '', 0),
+(20, 'travel notebook', UNIX_TIMESTAMP() - 86400 * 6, 1, '', 0),
+(20, 'travel notebook', UNIX_TIMESTAMP() - 86400 * 10, 1, '', 0),
+(20, 'shoulder bag', UNIX_TIMESTAMP() - 86400 * 2, 1, '', 0),
+(20, 'shoulder bag', UNIX_TIMESTAMP() - 86400 * 4, 1, '', 0),
+(20, 'shoulder bag', UNIX_TIMESTAMP() - 86400 * 9, 1, '', 0),
+(20, 'umhängetasche', UNIX_TIMESTAMP() - 86400 * 2, 1, '', 1),
+(20, 'umhängetasche', UNIX_TIMESTAMP() - 86400 * 5, 1, '', 1),
+(20, 'umhängetasche', UNIX_TIMESTAMP() - 86400 * 8, 1, '', 1);

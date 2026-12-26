@@ -96,3 +96,17 @@ services:
     public: true
     arguments:
       $adapters: !tagged_iterator kesearch_extended.external_source_adapter
+
+  Xima\XimaTypo3KesearchExtended\Popular\MostSearchedPages:
+    arguments:
+      $mostSearchedCache: '@cache.xima_typo3_kesearch_extended_most_searched'
+
+  cache.xima_typo3_kesearch_extended_most_searched:
+    class: TYPO3\CMS\Core\Cache\Frontend\FrontendInterface
+    factory: ['@TYPO3\CMS\Core\Cache\CacheManager', 'getCache']
+    arguments: ['xima_typo3_kesearch_extended_most_searched']
+
+  Xima\XimaTypo3KesearchExtended\Popular\MostSearchedPagesProcessor:
+    tags:
+      - name: data.processor
+        identifier: 'kesearch-extended-most-searched-pages'

@@ -40,3 +40,6 @@ $GLOBALS['TYPO3_CONF_VARS']['SYS']['caching']['cacheConfigurations']['xima_typo3
     'groups' => ['pages'],
     'options' => ['defaultLifetime' => 3600],
 ];
+$GLOBALS['TYPO3_CONF_VARS']['SYS']['caching']['cacheConfigurations']['xima_typo3_kesearch_extended_most_searched'] ??= [
+    'groups' => ['pages'],
+];

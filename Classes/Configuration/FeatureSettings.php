@@ -43,6 +43,9 @@ final class FeatureSettings
     public const EXPORT_TOKEN_ENV = 'kesearchExtended.export.tokenEnv';
     public const EXPORT_STARTING_POINTS = 'kesearchExtended.export.startingPoints';
     public const ZERO_RESULTS_DISMISS_DAYS = 'kesearchExtended.zeroResults.dismissDays';
+    public const MOST_SEARCHED_STARTING_POINTS = 'kesearchExtended.mostSearched.startingPoints';
+    public const MOST_SEARCHED_DAYS = 'kesearchExtended.mostSearched.days';
+    public const MOST_SEARCHED_CACHE_LIFETIME = 'kesearchExtended.mostSearched.cacheLifetime';
 
     private const DEFAULTS = [
         self::RANKING_FACTOR => true,
@@ -72,6 +75,9 @@ final class FeatureSettings
         self::EXPORT_TOKEN_ENV => '',
         self::EXPORT_STARTING_POINTS => '',
         self::ZERO_RESULTS_DISMISS_DAYS => 90,
+        self::MOST_SEARCHED_STARTING_POINTS => '',
+        self::MOST_SEARCHED_DAYS => 30,
+        self::MOST_SEARCHED_CACHE_LIFETIME => 86400,
     ];
 
     public function isRankingFactorEnabled(): bool
@@ -219,6 +225,24 @@ final class FeatureSettings
     public function getZeroResultsDismissDays(?Site $site = null): int
     {
         return max(0, (int)$this->get(self::ZERO_RESULTS_DISMISS_DAYS, $site));
+    }
+
+    /**
+     * @return list<int>
+     */
+    public function getMostSearchedStartingPoints(?Site $site = null): array
+    {
+        return $this->getPageIds(self::MOST_SEARCHED_STARTING_POINTS, $site);
+    }
+
+    public function getMostSearchedDays(?Site $site = null): int
+    {
+        return max(1, (int)$this->get(self::MOST_SEARCHED_DAYS, $site));
+    }
+
+    public function getMostSearchedCacheLifetime(?Site $site = null): int
+    {
+        return max(60, (int)$this->get(self::MOST_SEARCHED_CACHE_LIFETIME, $site));
     }
 
     public function getHybridSemanticResults(): int

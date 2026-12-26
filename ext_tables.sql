@@ -58,3 +58,8 @@ create table tx_ximatypo3kesearchextended_embedding (
 	primary key (index_uid,chunk),
 	KEY model (model)
 ) ENGINE=InnoDB;
+
+create table tt_content (
+	tx_ximatypo3kesearchextended_pages text,
+	tx_ximatypo3kesearchextended_limit smallint(5) unsigned default '5' not null
+);

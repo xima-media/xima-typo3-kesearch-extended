@@ -171,6 +171,24 @@
             <trans-unit id="settings.description.kesearchExtended.zeroResults.dismissDays">
                 <source>Number of days a dismissed phrase stays hidden in the module "Searches without results". After that it is listed again if searches made after the dismissal reach the minimum days.</source>
             </trans-unit>
+            <trans-unit id="settings.kesearchExtended.mostSearched.startingPoints">
+                <source>Most searched pages: starting points</source>
+            </trans-unit>
+            <trans-unit id="settings.description.kesearchExtended.mostSearched.startingPoints">
+                <source>Comma-separated IDs of the pages that hold the search index of the site. Only pages inside the site count; without one the content element "Most searched pages" shows only its editorial links.</source>
+            </trans-unit>
+            <trans-unit id="settings.kesearchExtended.mostSearched.days">
+                <source>Most searched pages: days</source>
+            </trans-unit>
+            <trans-unit id="settings.description.kesearchExtended.mostSearched.days">
+                <source>Only searches with results from this number of past days count.</source>
+            </trans-unit>
+            <trans-unit id="settings.kesearchExtended.mostSearched.cacheLifetime">
+                <source>Most searched pages: cache lifetime</source>
+            </trans-unit>
+            <trans-unit id="settings.description.kesearchExtended.mostSearched.cacheLifetime">
+                <source>Seconds until the ranking and the pages showing it are built again, at least 60.</source>
+            </trans-unit>
         </body>
     </file>
 </xliff>

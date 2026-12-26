@@ -277,6 +277,33 @@ site configuration module, category :guilabel:`ke_search extended`.
     <zero-results>` stays hidden. After that it is listed again if searches
     made after the dismissal reach the minimum days.
 
+..  confval:: kesearchExtended.mostSearched.startingPoints
+    :name: setting-most-searched-starting-points
+    :type: string
+    :default: ''
+
+    Label :guilabel:`Most searched pages: starting points`. Comma-separated IDs
+    of the pages that hold the search index of the site. Only pages inside the
+    site count; without one the content element :ref:`Most searched pages
+    <most-searched>` shows only its editorial links.
+
+..  confval:: kesearchExtended.mostSearched.days
+    :name: setting-most-searched-days
+    :type: int
+    :default: 30
+
+    Label :guilabel:`Most searched pages: days`. Only searches with results
+    from this number of past days count.
+
+..  confval:: kesearchExtended.mostSearched.cacheLifetime
+    :name: setting-most-searched-cache-lifetime
+    :type: int
+    :default: 86400
+
+    Label :guilabel:`Most searched pages: cache lifetime`. Seconds until the
+    ranking and the pages showing it are built again. Values below 60 count as
+    60.
+
 The settings editor writes the changed values to the ``settings.yaml`` of the
 site, which can also be edited directly:
 
