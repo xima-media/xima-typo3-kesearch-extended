@@ -176,8 +176,8 @@
                 <target>Arten von Quellen</target>
             </trans-unit>
             <trans-unit id="settings.description.kesearchExtended.answer.sourceTypes">
-                <source>Comma-separated types of the index records an answer may use. Only for pages and content elements is a newer access restriction checked before the next indexing run.</source>
-                <target>Kommagetrennte Typen der Indexdatensätze, die eine Antwort verwenden darf. Nur bei Seiten und Inhaltselementen wird eine neuere Zugriffsbeschränkung schon vor dem nächsten Indexierungslauf geprüft.</target>
+                <source>Comma-separated types of the index records an answer may use. Only for pages is a newer access restriction checked before the next indexing run.</source>
+                <target>Kommagetrennte Typen der Indexdatensätze, die eine Antwort verwenden darf. Nur bei Seiten wird eine neuere Zugriffsbeschränkung schon vor dem nächsten Indexierungslauf geprüft.</target>
             </trans-unit>
         </body>
     </file>

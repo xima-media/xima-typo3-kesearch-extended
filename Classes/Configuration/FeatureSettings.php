@@ -59,7 +59,7 @@ final class FeatureSettings
         self::ANSWER_STARTING_POINTS => '',
         self::ANSWER_MAX_SOURCES => 5,
         self::ANSWER_MAX_SOURCE_LENGTH => 2000,
-        self::ANSWER_SOURCE_TYPES => 'page,content',
+        self::ANSWER_SOURCE_TYPES => 'page',
     ];
 
     public function isRankingFactorEnabled(): bool

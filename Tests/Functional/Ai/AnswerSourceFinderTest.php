@@ -77,18 +77,27 @@ final class AnswerSourceFinderTest extends FunctionalTestCase
     #[Test]
     public function onlyRecordsOfTheSourceTypesAreSources(): void
     {
-        $this->getConnectionPool()->getConnectionForTable('tx_kesearch_index')->insert('tx_kesearch_index', [
+        $connection = $this->getConnectionPool()->getConnectionForTable('tx_kesearch_index');
+        $connection->insert('tx_kesearch_index', [
             'pid' => 20,
             'title' => 'Notebook news',
             'type' => 'news',
             'targetpid' => 3,
+        ]);
+        $connection->insert('tx_kesearch_index', [
+            'pid' => 20,
+            'title' => 'Notebook element',
+            'type' => 'content',
+            'targetpid' => '3#c1',
         ]);
 
         $this->writeAnswerSite();
         self::assertSame(self::PUBLIC_TITLES, $this->sortedTitles(self::BASE, self::QUESTION));
 
         $this->writeAnswerSite([FeatureSettings::ANSWER_SOURCE_TYPES => 'page,news']);
-        self::assertContains('Notebook news', $this->sortedTitles(self::BASE, self::QUESTION));
+        $titles = $this->sortedTitles(self::BASE, self::QUESTION);
+        self::assertContains('Notebook news', $titles);
+        self::assertNotContains('Notebook element', $titles);
     }
 
     #[Test]

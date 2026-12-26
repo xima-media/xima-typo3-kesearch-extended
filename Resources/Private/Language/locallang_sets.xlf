@@ -133,7 +133,7 @@
                 <source>Types of sources</source>
             </trans-unit>
             <trans-unit id="settings.description.kesearchExtended.answer.sourceTypes">
-                <source>Comma-separated types of the index records an answer may use. Only for pages and content elements is a newer access restriction checked before the next indexing run.</source>
+                <source>Comma-separated types of the index records an answer may use. Only for pages is a newer access restriction checked before the next indexing run.</source>
             </trans-unit>
         </body>
     </file>

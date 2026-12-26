@@ -212,12 +212,11 @@ site configuration module, category :guilabel:`ke_search extended`.
 ..  confval:: kesearchExtended.answer.sourceTypes
     :name: setting-answer-source-types
     :type: string
-    :default: page,content
+    :default: page
 
     Label :guilabel:`Types of sources`. Comma-separated types of the index
-    records an answer may use, for example ``page,content,news``. A type like
-    ``file:pdf`` matches ``file``. Only for pages and content elements is
-    access checked live, see
+    records an answer may use, for example ``page,news``. A type like
+    ``file:pdf`` matches ``file``. Only for pages is access checked live, see
     :ref:`answer sources <configuration-answer-sources>`.
 
 The settings editor writes the changed values to the ``settings.yaml`` of the
@@ -388,13 +387,14 @@ the same restrictions as the result list:
 *   Records without a link are skipped, because an answer has to link its
     sources.
 *   Only records of the types in :confval:`setting-answer-source-types` are
-    used, by default pages and content elements. Their link goes to a page, and
-    no link is built to a page the visitor may not open, so a page protected,
-    hidden or deleted since the last indexing run is no source. Records of
-    other types, for example news, keep the access of the last indexing run
-    until the next one, so add them only if the index is renewed often enough.
-    Changed text, including a newly protected content element inside a page,
-    also applies with the next indexing run, as in the result list.
+    used, by default pages. A page record links to its page, and no link is
+    built to a page the visitor may not open, so a page protected, hidden or
+    deleted since the last indexing run is no source. Records of other types,
+    for example content elements indexed on their own or news, keep the access
+    of the last indexing run until the next one, so add them only if the index
+    is renewed often enough. Changed text, including a newly protected content
+    element inside a page, also applies with the next indexing run, as in the
+    result list.
 *   A question without a word of the minimum length of ke_search
     (``searchWordLength``) has no sources, because ke_search would then return
     every record.
