@@ -25,8 +25,12 @@ use Xima\XimaTypo3KesearchExtended\Query\ResultUrlBuilder;
  * or user groups. The id identifies a record across indexing runs, because
  * the uid of an index row changes when ke_search stores it again.
  *
+ * Pages continue after the uid of the last record instead of an offset: rows
+ * that an indexing run of the site removes meanwhile do not shift the records
+ * of later pages, which a consumer would otherwise miss and delete.
+ *
  * @phpstan-type Document array{id: string, url: ?string, title: string, content: string, abstract: string, locale: ?string, sortdate: int, starttime: int, endtime: int}
- * @phpstan-type Response array{page: int, pages: int, total: int, documents: list<Document>}
+ * @phpstan-type Response array{total: int, documents: list<Document>, next: ?int}
  */
 final readonly class IndexExport
 {
@@ -46,13 +50,14 @@ final readonly class IndexExport
     }
 
     /**
+     * @param int $after the value of next of the previous page, 0 for the first page
      * @return Response
      */
-    public function export(Site $site, int $page, ServerRequestInterface $request): array
+    public function export(Site $site, int $after, ServerRequestInterface $request): array
     {
         $startingPoints = $this->siteStartingPoints->inside($site, $this->featureSettings->getExportStartingPoints($site));
         if ($startingPoints === []) {
-            return ['page' => $page, 'pages' => 0, 'total' => 0, 'documents' => []];
+            return ['total' => 0, 'documents' => [], 'next' => null];
         }
         $languages = [];
         foreach ($site->getLanguages() as $language) {
@@ -63,19 +68,26 @@ final readonly class IndexExport
             ->count('uid')
             ->executeQuery()
             ->fetchOne();
-        $rows = $this->publicRows($startingPoints, array_keys($languages))
-            ->select('type', 'targetpid', 'params', 'orig_uid', 'orig_pid', 'hash', 'directory', 'language', 'title', 'content', 'abstract', 'sortdate', 'starttime', 'endtime')
+        $queryBuilder = $this->publicRows($startingPoints, array_keys($languages));
+        $rows = $queryBuilder
+            ->select('uid', 'type', 'targetpid', 'params', 'orig_uid', 'orig_pid', 'hash', 'directory', 'language', 'title', 'content', 'abstract', 'sortdate', 'starttime', 'endtime')
+            ->andWhere($queryBuilder->expr()->gt('uid', $queryBuilder->createNamedParameter($after, Connection::PARAM_INT)))
             ->orderBy('uid')
-            ->setFirstResult(($page - 1) * self::DOCUMENTS_PER_PAGE)
-            ->setMaxResults(self::DOCUMENTS_PER_PAGE)
+            ->setMaxResults(self::DOCUMENTS_PER_PAGE + 1)
             ->executeQuery()
             ->fetchAllAssociative();
+        $hasNextPage = count($rows) > self::DOCUMENTS_PER_PAGE;
+        $documents = [];
+        $lastUid = $after;
+        foreach (array_slice($rows, 0, self::DOCUMENTS_PER_PAGE) as $row) {
+            $documents[] = $this->document($row, $languages[(int)$row['language']] ?? null, $request);
+            $lastUid = (int)$row['uid'];
+        }
 
         return [
-            'page' => $page,
-            'pages' => (int)ceil($total / self::DOCUMENTS_PER_PAGE),
             'total' => $total,
-            'documents' => array_map(fn (array $row): array => $this->document($row, $languages[(int)$row['language']] ?? null, $request), $rows),
+            'documents' => $documents,
+            'next' => $hasNextPage ? $lastUid : null,
         ];
     }
 

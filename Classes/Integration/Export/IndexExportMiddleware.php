@@ -42,10 +42,10 @@ final readonly class IndexExportMiddleware implements MiddlewareInterface
         if (!$this->hasValidToken($request, $site)) {
             return new JsonResponse(['error' => 'A valid bearer token is required.'], 401, $headers + ['WWW-Authenticate' => 'Bearer']);
         }
-        $page = is_array($parameters) && is_numeric($parameters['page'] ?? null) ? max(1, (int)$parameters['page']) : 1;
+        $after = is_array($parameters) && is_numeric($parameters['after'] ?? null) ? max(0, (int)$parameters['after']) : 0;
 
         return new JsonResponse(
-            GlobalRequest::run($request, fn (): array => $this->indexExport->export($site, $page, $request)),
+            GlobalRequest::run($request, fn (): array => $this->indexExport->export($site, $after, $request)),
             200,
             $headers,
         );

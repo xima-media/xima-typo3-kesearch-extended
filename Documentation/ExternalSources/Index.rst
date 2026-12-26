@@ -49,19 +49,18 @@ and the user groups of a record are never sent. The export shows the index as
 of the last indexing run of the site.
 
 A ``GET`` request with the token as bearer token and the parameter
-``tx_ximatypo3kesearchextended_export[page]`` to any page of the site returns
-50 records per page:
+``tx_ximatypo3kesearchextended_export[after]`` to any page of the site returns
+50 records per page. The first page is ``after=0``, each next page continues
+after the value of ``next`` of the previous one, the last page has ``null``:
 
 ..  code-block:: text
 
     curl -H 'Authorization: Bearer token-of-the-first-consumer' \
-        'https://example.com/?tx_ximatypo3kesearchextended_export[page]=1'
+        'https://example.com/?tx_ximatypo3kesearchextended_export[after]=0'
 
 ..  code-block:: json
 
     {
-        "page": 1,
-        "pages": 3,
         "total": 120,
         "documents": [
             {
@@ -75,13 +74,16 @@ A ``GET`` request with the token as bearer token and the parameter
                 "starttime": 0,
                 "endtime": 0
             }
-        ]
+        ],
+        "next": 3187
     }
 
 ``id`` stays the same for a record across indexing runs. ``url`` is the
 absolute link of the record in its language, or ``null`` without a link.
 ``locale`` is the locale of the language of the site, or ``null`` for a record
-of all languages. The dates are Unix timestamps.
+of all languages. The dates are Unix timestamps. Pages continue after the last
+record instead of counting from the start, so records removed by an indexing
+run while a consumer reads do not shift the following pages.
 
 Without a valid token the export answers with status 401. Answers are sent
 with ``Cache-Control: no-store``, the parameter is excluded from the cHash.
@@ -110,7 +112,7 @@ site package:
     token_env: KESEARCH_PARTNER_SITE_TOKEN
 
 ``identifier``
-    Letters, digits, ``_`` and ``-``. The records get the type
+    Lowercase letters, digits, ``_`` and ``-``. The records get the type
     ``external_<identifier>``, for example ``external_partner_site``, one result
     type per source. A changed identifier is a new source.
 
@@ -126,7 +128,8 @@ site package:
     ``typo3`` for the export above.
 
 ``source_url``
-    The base URL of the exporting site, with ``https``.
+    The URL of the source, an ``http`` or ``https`` URL for every adapter. For
+    ``typo3`` the base URL of the exporting site, with ``https``.
 
 ``token_env``
     The name of the environment variable with the token. The token is sent in
@@ -137,7 +140,7 @@ site package:
     the storage folder with the same locale, else the first one with the same
     language code. Records without a matching language are skipped, records of
     all languages stay records of all languages. A language id instead stores
-    every record in that language.
+    every other record in that language.
 
 ``min_ratio`` and ``max_stale_days``
     Optional, see :ref:`external-sources-errors`.
@@ -160,7 +163,9 @@ the indexing report and the notification mail of ke_search:
 *   an invalid configuration, an unknown adapter or an empty environment
     variable,
 *   an unreachable source, any status other than 200, also 401 and 403, a
-    redirect, a broken page, or fewer records than the export announced,
+    redirect, a broken page, a page that does not continue the previous one, a
+    document with missing or mistyped fields, or fewer records than the export
+    announced,
 *   no stored record,
 *   fewer stored records than ``min_ratio`` (default ``0.5``) times the records
     of the source before the run,

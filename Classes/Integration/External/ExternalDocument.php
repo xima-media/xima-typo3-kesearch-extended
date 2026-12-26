@@ -10,7 +10,7 @@ namespace Xima\XimaTypo3KesearchExtended\Integration\External;
 final readonly class ExternalDocument
 {
     /**
-     * @param string $id stable within the source across runs
+     * @param string $id stable within the source across runs and unique in it, also across languages
      * @param ?string $locale like "de-DE", null for a document of all languages
      */
     public function __construct(

@@ -19,12 +19,17 @@ use Xima\XimaTypo3KesearchExtended\Integration\External\SourceUnavailableExcepti
  * the option `token_env`.
  *
  * Redirects are not followed, so the token is only sent to the configured
- * host. Every error response, also 401 and 403, a broken page and a total that
- * changes or is not reached make the source unavailable.
+ * host. Every error response, also 401 and 403, a page that is broken or does
+ * not continue after the previous one, a document with fields of the wrong
+ * type and a total that changes or is not reached make the source unavailable.
  */
 final readonly class Typo3Adapter implements ExternalSourceAdapterInterface
 {
     private const TIMEOUT_SECONDS = 30;
+
+    private const STRING_FIELDS = ['id', 'title', 'content', 'abstract'];
+
+    private const INTEGER_FIELDS = ['sortdate', 'starttime', 'endtime'];
 
     public function __construct(
         private RequestFactory $requestFactory,
@@ -47,21 +52,22 @@ final readonly class Typo3Adapter implements ExternalSourceAdapterInterface
         $token = $this->token($configuration);
         $total = null;
         $received = 0;
-        $page = 1;
+        $after = 0;
         do {
-            $response = $this->requestPage($configuration->sourceUrl, $page, $token);
+            $response = $this->requestPage($configuration->sourceUrl, $after, $token);
             $total ??= $response['total'];
             if ($response['total'] !== $total) {
                 throw new SourceUnavailableException('The export changed while it was read.', 1798300202);
             }
-            if ($response['documents'] === [] && $page < $response['pages']) {
-                throw new SourceUnavailableException(sprintf('Page %d of the export has no documents.', $page), 1798300203);
+            if ($response['next'] !== null && ($response['documents'] === [] || $response['next'] <= $after)) {
+                throw new SourceUnavailableException(sprintf('The page of the export after %d does not continue it.', $after), 1798300203);
             }
             foreach ($response['documents'] as $document) {
                 $received++;
                 yield $document;
             }
-        } while ($page++ < $response['pages']);
+            $after = $response['next'];
+        } while ($after !== null);
 
         if ($received !== $total) {
             throw new SourceUnavailableException(sprintf('The export announced %d documents, but sent %d.', $total, $received), 1798300204);
@@ -83,11 +89,11 @@ final readonly class Typo3Adapter implements ExternalSourceAdapterInterface
     }
 
     /**
-     * @return array{total: int, pages: int, documents: list<ExternalDocument>}
+     * @return array{total: int, documents: list<ExternalDocument>, next: ?int}
      */
-    private function requestPage(string $sourceUrl, int $page, string $token): array
+    private function requestPage(string $sourceUrl, int $after, string $token): array
     {
-        $url = $sourceUrl . (str_contains($sourceUrl, '?') ? '&' : '?') . http_build_query([IndexExportMiddleware::PARAMETER => ['page' => $page]]);
+        $url = $sourceUrl . (str_contains($sourceUrl, '?') ? '&' : '?') . http_build_query([IndexExportMiddleware::PARAMETER => ['after' => $after]]);
         try {
             $response = $this->requestFactory->request($url, 'GET', [
                 'headers' => ['Authorization' => 'Bearer ' . $token, 'Accept' => 'application/json'],
@@ -96,45 +102,57 @@ final readonly class Typo3Adapter implements ExternalSourceAdapterInterface
                 'timeout' => self::TIMEOUT_SECONDS,
             ]);
         } catch (GuzzleException $exception) {
-            throw new SourceUnavailableException(sprintf('Page %d of the export failed: %s', $page, $exception->getMessage()), 1798300207, $exception);
+            throw new SourceUnavailableException(sprintf('The page of the export after %d failed: %s', $after, $exception->getMessage()), 1798300207, $exception);
         }
         if ($response->getStatusCode() !== 200) {
-            throw new SourceUnavailableException(sprintf('Page %d of the export answered with HTTP %d.', $page, $response->getStatusCode()), 1798300208);
+            throw new SourceUnavailableException(sprintf('The page of the export after %d answered with HTTP %d.', $after, $response->getStatusCode()), 1798300208);
         }
         try {
             $body = json_decode((string)$response->getBody(), true, 512, JSON_THROW_ON_ERROR);
         } catch (\JsonException) {
             $body = null;
         }
-        if (!is_array($body) || !is_int($body['total'] ?? null) || !is_int($body['pages'] ?? null) || !is_array($body['documents'] ?? null) || !array_is_list($body['documents'])) {
-            throw new SourceUnavailableException(sprintf('Page %d of the export is no export page.', $page), 1798300209);
+        if (!is_array($body) || !is_int($body['total'] ?? null) || !is_array($body['documents'] ?? null) || !array_is_list($body['documents'])
+            || !array_key_exists('next', $body) || !is_int($body['next']) && $body['next'] !== null) {
+            throw new SourceUnavailableException(sprintf('The page of the export after %d is no export page.', $after), 1798300209);
         }
 
         return [
             'total' => $body['total'],
-            'pages' => $body['pages'],
             'documents' => array_map($this->document(...), $body['documents']),
+            'next' => $body['next'],
         ];
     }
 
+    /**
+     * Start and end time and the locale decide who finds a document, so a
+     * missing or mistyped field fails the source instead of a default.
+     */
     private function document(mixed $document): ExternalDocument
     {
-        if (!is_array($document)) {
-            throw new SourceUnavailableException('The export contains an invalid document.', 1798300210);
+        $isValid = is_array($document)
+            && array_key_exists('url', $document) && (is_string($document['url']) || $document['url'] === null)
+            && array_key_exists('locale', $document) && (is_string($document['locale']) || $document['locale'] === null);
+        foreach (self::STRING_FIELDS as $field) {
+            $isValid = $isValid && is_string($document[$field] ?? null);
         }
-        $string = static fn (string $field): string => is_string($document[$field] ?? null) ? $document[$field] : '';
-        $integer = static fn (string $field): int => is_int($document[$field] ?? null) ? $document[$field] : 0;
+        foreach (self::INTEGER_FIELDS as $field) {
+            $isValid = $isValid && is_int($document[$field] ?? null);
+        }
+        if (!$isValid) {
+            throw new SourceUnavailableException('The export contains a document with missing or invalid fields.', 1798300210);
+        }
 
         return new ExternalDocument(
-            $string('id'),
-            $string('url'),
-            $string('title'),
-            $string('content'),
-            $string('abstract'),
-            is_string($document['locale'] ?? null) && $document['locale'] !== '' ? $document['locale'] : null,
-            $integer('sortdate'),
-            $integer('starttime'),
-            $integer('endtime'),
+            $document['id'],
+            (string)$document['url'],
+            $document['title'],
+            $document['content'],
+            $document['abstract'],
+            $document['locale'],
+            $document['sortdate'],
+            $document['starttime'],
+            $document['endtime'],
         );
     }
 }

@@ -103,32 +103,32 @@ final readonly class ExternalSourceIndexer
                 $language === null => 'no language of the site matches its locale',
                 default => null,
             };
-            if ($problem === null) {
-                $originalUids[$originalUid] = true;
-                $isStored = $indexerRunner->storeInIndex(
-                    $configuration->storagePid,
-                    $document->title,
-                    $configuration->getRecordType(),
-                    $document->url,
-                    $document->content,
-                    '',
-                    '',
-                    $document->abstract,
-                    $language,
-                    $document->starttime,
-                    $document->endtime,
-                    '',
-                    false,
-                    ['orig_uid' => $originalUid, 'sortdate' => $document->sortdate],
-                );
-                $problem = $isStored ? null : 'ke_search did not store it';
-            }
-            if ($problem === null) {
-                $stored++;
-            } else {
+            if ($problem !== null) {
                 $skipped++;
                 $this->logger->warning('Skipped document "{id}" of external source "{source}": {problem}.', ['id' => $document->id, 'source' => $configuration->identifier, 'problem' => $problem]);
+                continue;
             }
+            $originalUids[$originalUid] = true;
+            $isStored = $indexerRunner->storeInIndex(
+                $configuration->storagePid,
+                $document->title,
+                $configuration->getRecordType(),
+                $document->url,
+                $document->content,
+                '',
+                '',
+                $document->abstract,
+                $language,
+                $document->starttime,
+                $document->endtime,
+                '',
+                false,
+                ['orig_uid' => $originalUid, 'sortdate' => $document->sortdate],
+            );
+            if (!$isStored) {
+                throw new SourceUnavailableException(sprintf('ke_search did not store document "%s".', $document->id), 1798300105);
+            }
+            $stored++;
         }
 
         return [$stored, $skipped];
@@ -147,7 +147,7 @@ final readonly class ExternalSourceIndexer
             $this->registry->set(self::REGISTRY_NAMESPACE, $lastCompleteRunKey, $lastCompleteRun);
         }
         $maxStaleDays = SourceConfiguration::maxStaleDaysOf($indexerConfiguration);
-        $isStale = $now - $lastCompleteRun > $maxStaleDays * self::SECONDS_PER_DAY;
+        $isStale = $now - $lastCompleteRun >= $maxStaleDays * self::SECONDS_PER_DAY;
 
         $queryBuilder = $this->connectionPool->getQueryBuilderForTable(self::INDEX_TABLE);
         $queryBuilder
@@ -196,10 +196,10 @@ final readonly class ExternalSourceIndexer
     }
 
     /**
-     * A fixed language applies to every document. Otherwise a locale matches
-     * the language of the site of the storage page with the same locale, else
-     * the first with the same language code. A document without locale is
-     * stored for all languages.
+     * A document without locale is stored for all languages. A fixed language
+     * applies to every other document. Otherwise a locale matches the language
+     * of the site of the storage page with the same locale, else the first with
+     * the same language code.
      *
      * @return \Closure(?string): ?int
      */
@@ -207,7 +207,7 @@ final readonly class ExternalSourceIndexer
     {
         if ($configuration->languageId !== null) {
             $languageId = $configuration->languageId;
-            return static fn (?string $locale): int => $languageId;
+            return static fn (?string $locale): int => $locale === null ? self::ALL_LANGUAGES : $languageId;
         }
         try {
             $languages = $this->siteFinder->getSiteByPageId($configuration->storagePid)->getLanguages();

@@ -90,7 +90,7 @@ final class ExternalSourceTest extends FunctionalTestCase
     #[Test]
     public function documentsOfTheSourceAreStored(): void
     {
-        $this->respond([self::exportPage([
+        $this->respond([0 => self::exportPage([
             self::document('a', 'Library', 'en-US', ['content' => 'Opening hours', 'abstract' => 'Hours', 'sortdate' => 1776254400, 'starttime' => 1700000000, 'endtime' => 2000000000]),
             self::document('b', 'Bibliothek', 'de-DE'),
             self::document('c', 'Bibliothek Zürich', 'de-CH'),
@@ -123,8 +123,8 @@ final class ExternalSourceTest extends FunctionalTestCase
     public function everyPageOfTheExportIsRead(): void
     {
         $this->respond([
-            self::exportPage([self::document('a', 'First'), self::document('b', 'Second')], 3, 2),
-            self::exportPage([self::document('c', 'Third')], 3, 2),
+            0 => self::exportPage([self::document('a', 'First'), self::document('b', 'Second')], 3, 12),
+            12 => self::exportPage([self::document('c', 'Third')], 3),
         ]);
 
         $this->index();
@@ -136,11 +136,11 @@ final class ExternalSourceTest extends FunctionalTestCase
     #[Test]
     public function fullRunRemovesDocumentsThatDisappeared(): void
     {
-        $this->respond([self::exportPage([self::document('a', 'First'), self::document('b', 'Second'), self::document('c', 'Third')])]);
+        $this->respond([0 => self::exportPage([self::document('a', 'First'), self::document('b', 'Second'), self::document('c', 'Third')])]);
         $this->index();
         $uids = array_column($this->rows(), 'uid', 'title');
         $this->makeRowsOlderThanTheNextRun();
-        $this->respond([self::exportPage([self::document('a', 'First'), self::document('c', 'Third changed')])]);
+        $this->respond([0 => self::exportPage([self::document('a', 'First'), self::document('c', 'Third changed')])]);
         $this->index();
 
         self::assertSame(['First', 'Third changed'], array_keys($this->rows()));
@@ -148,23 +148,26 @@ final class ExternalSourceTest extends FunctionalTestCase
     }
 
     /**
-     * @return array<string, array{array<string, mixed>, list<array{int, string, array<string, string>}>, string}>
+     * @return array<string, array{array<string, mixed>, array<int, array{int, string, array<string, string>}>, string}>
      */
     public static function failingRuns(): array
     {
         $twoDocuments = [self::document('a', 'First'), self::document('b', 'Second')];
 
         return [
-            'HTTP 401' => [[], [[401, '', []]], 'Page 1 of the export answered with HTTP 401.'],
-            'HTTP 403' => [[], [[403, '', []]], 'Page 1 of the export answered with HTTP 403.'],
-            'HTTP 500' => [[], [[500, '', []]], 'Page 1 of the export answered with HTTP 500.'],
-            'redirect' => [[], [[302, '', ['Location' => 'https://elsewhere.example.com/']]], 'Page 1 of the export answered with HTTP 302.'],
-            'no JSON' => [[], [[200, '<html></html>', []]], 'Page 1 of the export is no export page.'],
-            'failing second page' => [[], [self::exportPage($twoDocuments, 4, 2), [500, '', []]], 'Page 2 of the export answered with HTTP 500.'],
-            'fewer documents than announced' => [[], [self::exportPage($twoDocuments, 4)], 'The export announced 4 documents, but sent 2.'],
-            'no documents' => [[], [self::exportPage([], 0, 0)], 'No document was stored.'],
-            'below min_ratio' => [[], [self::exportPage([self::document('a', 'First')])], 'Only 1 documents were stored, the index had 3.'],
-            'below configured min_ratio' => [['min_ratio' => 0.9], [self::exportPage($twoDocuments)], 'Only 2 documents were stored, the index had 3.'],
+            'HTTP 401' => [[], [0 => [401, '', []]], 'The page of the export after 0 answered with HTTP 401.'],
+            'HTTP 403' => [[], [0 => [403, '', []]], 'The page of the export after 0 answered with HTTP 403.'],
+            'HTTP 500' => [[], [0 => [500, '', []]], 'The page of the export after 0 answered with HTTP 500.'],
+            'redirect' => [[], [0 => [302, '', ['Location' => 'https://elsewhere.example.com/']]], 'The page of the export after 0 answered with HTTP 302.'],
+            'no JSON' => [[], [0 => [200, '<html></html>', []]], 'The page of the export after 0 is no export page.'],
+            'failing second page' => [[], [0 => self::exportPage($twoDocuments, 4, 12), 12 => [500, '', []]], 'The page of the export after 12 answered with HTTP 500.'],
+            'repeated page' => [[], [0 => self::exportPage($twoDocuments, 4, 12), 12 => self::exportPage($twoDocuments, 4, 12)], 'The page of the export after 12 does not continue it.'],
+            'mistyped end time' => [[], [0 => self::exportPage([self::document('a', 'First', 'en-US', ['endtime' => '2000000000'])])], 'The export contains a document with missing or invalid fields.'],
+            'missing locale' => [[], [0 => self::exportPage([array_diff_key(self::document('a', 'First'), ['locale' => true])])], 'The export contains a document with missing or invalid fields.'],
+            'fewer documents than announced' => [[], [0 => self::exportPage($twoDocuments, 4)], 'The export announced 4 documents, but sent 2.'],
+            'no documents' => [[], [0 => self::exportPage([], 0)], 'No document was stored.'],
+            'below min_ratio' => [[], [0 => self::exportPage([self::document('a', 'First')])], 'Only 1 documents were stored, the index had 3.'],
+            'below configured min_ratio' => [['min_ratio' => 0.9], [0 => self::exportPage($twoDocuments)], 'Only 2 documents were stored, the index had 3.'],
             'missing token' => [['token_env' => 'KESEARCH_EXTENDED_TEST_UNSET'], [], 'The environment variable "KESEARCH_EXTENDED_TEST_UNSET" is empty.'],
             'unknown adapter' => [['adapter' => 'unknown'], [], 'Unknown adapter "unknown".'],
             'source without TLS' => [['source_url' => 'http://export.example.com/'], [], 'Option "source_url" needs an https URL'],
@@ -174,7 +177,7 @@ final class ExternalSourceTest extends FunctionalTestCase
 
     /**
      * @param array<string, mixed> $options
-     * @param list<array{int, string, array<string, string>}> $responses
+     * @param array<int, array{int, string, array<string, string>}> $responses
      */
     #[Test]
     #[DataProvider('failingRuns')]
@@ -205,6 +208,7 @@ final class ExternalSourceTest extends FunctionalTestCase
             'after 1 configured day' => [2, ['max_stale_days' => 1], false],
             'within 30 configured days' => [20, ['max_stale_days' => 30], true],
             'with an invalid configuration' => [8, ['adapter' => 'unknown'], false],
+            'with 0 configured days' => [0, ['max_stale_days' => 0], false],
         ];
     }
 
@@ -219,7 +223,7 @@ final class ExternalSourceTest extends FunctionalTestCase
         $this->get(Registry::class)->set('tx_ximatypo3kesearchextended', 'lastCompleteRun.' . self::RECORD_TYPE, time() - $daysSinceCompleteRun * self::DAY);
 
         $this->configure($options);
-        $this->respond([self::exportPage([self::document('a', 'First'), self::document('d', 'Fourth')], 4, 2), [500, '', []]]);
+        $this->respond([0 => self::exportPage([self::document('a', 'First'), self::document('d', 'Fourth')], 4, 12), 12 => [500, '', []]]);
         $report = $this->index();
 
         self::assertSame($kept ? ['First', 'Second', 'Third', 'Fourth'] : [], array_keys($this->rows()));
@@ -232,7 +236,7 @@ final class ExternalSourceTest extends FunctionalTestCase
         $this->get(Registry::class)->set('tx_ximatypo3kesearchextended', 'lastCompleteRun.' . self::RECORD_TYPE, time() - 30 * self::DAY);
         $this->indexThreeDocuments();
 
-        $this->respond([[500, '', []]]);
+        $this->respond([0 => [500, '', []]]);
         $this->index();
 
         self::assertCount(3, $this->rows());
@@ -244,7 +248,7 @@ final class ExternalSourceTest extends FunctionalTestCase
         $this->indexThreeDocuments();
         $this->get(Registry::class)->remove('tx_ximatypo3kesearchextended', 'lastCompleteRun.' . self::RECORD_TYPE);
 
-        $this->respond([[500, '', []]]);
+        $this->respond([0 => [500, '', []]]);
         $this->index();
 
         self::assertCount(3, $this->rows());
@@ -257,7 +261,7 @@ final class ExternalSourceTest extends FunctionalTestCase
         $this->indexThreeDocuments();
         self::$requests = [];
 
-        $this->respond([[500, '', []]]);
+        $this->respond([0 => [500, '', []]]);
         $report = $this->index(IndexerBase::INDEXING_MODE_INCREMENTAL);
 
         self::assertStringContainsString('Skipped: external sources are only indexed in full runs.', $report);
@@ -268,7 +272,7 @@ final class ExternalSourceTest extends FunctionalTestCase
     #[Test]
     public function invalidDocumentsAreSkipped(): void
     {
-        $this->respond([self::exportPage([
+        $this->respond([0 => self::exportPage([
             self::document('a', 'Valid'),
             self::document('b', 'Script link', 'en-US', ['url' => 'javascript:alert(1)']),
             self::document('c', 'Relative link', 'en-US', ['url' => '/relative']),
@@ -285,14 +289,14 @@ final class ExternalSourceTest extends FunctionalTestCase
     }
 
     #[Test]
-    public function fixedLanguageAppliesToEveryDocument(): void
+    public function fixedLanguageAppliesToEveryDocumentOfALanguage(): void
     {
         $this->configure(['language' => 1]);
-        $this->respond([self::exportPage([self::document('a', 'English', 'en-US'), self::document('b', 'French', 'fr-FR')])]);
+        $this->respond([0 => self::exportPage([self::document('a', 'English', 'en-US'), self::document('b', 'French', 'fr-FR'), self::document('c', 'Every language', null)])]);
 
         $this->index();
 
-        self::assertSame(['English' => 1, 'French' => 1], array_map(static fn (array $row): int => (int)$row['language'], $this->rows()));
+        self::assertSame(['English' => 1, 'French' => 1, 'Every language' => -1], array_map(static fn (array $row): int => (int)$row['language'], $this->rows()));
     }
 
     #[Test]
@@ -301,11 +305,11 @@ final class ExternalSourceTest extends FunctionalTestCase
         $this->writeExportSite(['enabled' => true, 'tokenEnv' => self::TOKEN_ENV, 'startingPoints' => '20']);
         $response = $this->executeFrontendSubRequest(
             (new InternalRequest(self::EXPORT_BASE))
-                ->withQueryParameter(IndexExportMiddleware::PARAMETER . '[page]', '1')
+                ->withQueryParameter(IndexExportMiddleware::PARAMETER . '[after]', '0')
                 ->withHeader('Authorization', 'Bearer secret-token')
         );
         self::assertSame(200, $response->getStatusCode());
-        $this->respond([[200, (string)$response->getBody(), []]]);
+        $this->respond([0 => [200, (string)$response->getBody(), []]]);
 
         $report = $this->index();
 
@@ -322,7 +326,7 @@ final class ExternalSourceTest extends FunctionalTestCase
 
     private function indexThreeDocuments(): void
     {
-        $this->respond([self::exportPage([self::document('a', 'First'), self::document('b', 'Second'), self::document('c', 'Third')])]);
+        $this->respond([0 => self::exportPage([self::document('a', 'First'), self::document('b', 'Second'), self::document('c', 'Third')])]);
         self::assertStringContainsString('Stored: 3, skipped: 0.', $this->index());
         $this->makeRowsOlderThanTheNextRun();
     }
@@ -361,13 +365,13 @@ final class ExternalSourceTest extends FunctionalTestCase
     }
 
     /**
-     * @param list<array{int, string, array<string, string>}> $responses the responses to the pages from 1
+     * @param array<int, array{int, string, array<string, string>}> $responses the responses by the value of after
      */
     private function respond(array $responses): void
     {
         self::$responses = [];
-        foreach ($responses as $index => $response) {
-            self::$responses[self::EXPORT_BASE . '?' . http_build_query([IndexExportMiddleware::PARAMETER => ['page' => $index + 1]])] = $response;
+        foreach ($responses as $after => $response) {
+            self::$responses[self::EXPORT_BASE . '?' . http_build_query([IndexExportMiddleware::PARAMETER => ['after' => $after]])] = $response;
         }
     }
 
@@ -392,11 +396,11 @@ final class ExternalSourceTest extends FunctionalTestCase
      * @param list<array<string, mixed>> $documents
      * @return array{int, string, array<string, string>}
      */
-    private static function exportPage(array $documents, ?int $total = null, ?int $pages = null): array
+    private static function exportPage(array $documents, ?int $total = null, ?int $next = null): array
     {
         $total ??= count($documents);
 
-        return [200, json_encode(['page' => 1, 'pages' => $pages ?? 1, 'total' => $total, 'documents' => $documents], JSON_THROW_ON_ERROR), ['Content-Type' => 'application/json']];
+        return [200, json_encode(['total' => $total, 'documents' => $documents, 'next' => $next], JSON_THROW_ON_ERROR), ['Content-Type' => 'application/json']];
     }
 
     /**

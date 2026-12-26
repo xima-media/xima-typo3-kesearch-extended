@@ -50,7 +50,7 @@ final class IndexExportTest extends FunctionalTestCase
     #[Test]
     public function userGroupsOfTheRequestDoNotCount(): void
     {
-        $response = $this->export(1, 'first-token', (new InternalRequestContext())->withFrontendUserId(1));
+        $response = $this->export(0, 'first-token', (new InternalRequestContext())->withFrontendUserId(1));
 
         self::assertNotContains('Members page', array_column($response['documents'], 'title'));
     }
@@ -60,7 +60,8 @@ final class IndexExportTest extends FunctionalTestCase
     {
         $response = $this->export();
 
-        self::assertSame(['page' => 1, 'pages' => 1, 'total' => 5], array_slice($response, 0, 3));
+        self::assertSame(['total', 'documents', 'next'], array_keys($response));
+        self::assertSame([5, null], [$response['total'], $response['next']]);
         self::assertSame([
             'id' => 'page:4:0:4:::en-US',
             'url' => self::EXPORT_BASE . 'about',
@@ -87,36 +88,38 @@ final class IndexExportTest extends FunctionalTestCase
     }
 
     #[Test]
-    public function documentsArePaged(): void
+    public function pagesContinueAfterTheLastRecord(): void
     {
         $connection = $this->get(ConnectionPool::class)->getConnectionForTable('tx_kesearch_index');
         for ($number = 1; $number <= IndexExport::DOCUMENTS_PER_PAGE; $number++) {
             $connection->insert('tx_kesearch_index', ['pid' => 20, 'title' => 'Paged ' . $number, 'type' => 'page', 'targetpid' => '4', 'orig_uid' => (string)(1000 + $number), 'fe_group' => '']);
         }
 
-        $firstPage = $this->export(1);
-        $secondPage = $this->export(2);
+        $firstPage = $this->export();
+        $connection->delete('tx_kesearch_index', ['uid' => 1]);
+        $connection->delete('tx_kesearch_index', ['uid' => 2]);
+        $secondPage = $this->export($firstPage['next']);
         $ids = [...array_column($firstPage['documents'], 'id'), ...array_column($secondPage['documents'], 'id')];
 
-        self::assertSame([1, 2, 55], [$firstPage['page'], $firstPage['pages'], $firstPage['total']]);
+        self::assertSame(55, $firstPage['total']);
         self::assertCount(IndexExport::DOCUMENTS_PER_PAGE, $firstPage['documents']);
-        self::assertSame([2, 2, 55], [$secondPage['page'], $secondPage['pages'], $secondPage['total']]);
+        self::assertIsInt($firstPage['next']);
+        self::assertSame([53, null], [$secondPage['total'], $secondPage['next']]);
         self::assertCount(5, $secondPage['documents']);
         self::assertCount(55, array_unique($ids));
-        self::assertSame([], $this->export(3)['documents']);
     }
 
     #[Test]
     public function everyTokenOfTheVariableIsAccepted(): void
     {
-        self::assertSame($this->export(1, 'first-token'), $this->export(1, 'second-token'));
+        self::assertSame($this->export(0, 'first-token'), $this->export(0, 'second-token'));
     }
 
     #[Test]
     public function requestsWithoutValidTokenAreRejected(): void
     {
         foreach ([null, 'wrong-token', 'first-token, second-token', ''] as $token) {
-            $response = $this->executeFrontendSubRequest($this->exportRequest(1, $token));
+            $response = $this->executeFrontendSubRequest($this->exportRequest(0, $token));
 
             self::assertSame(401, $response->getStatusCode(), (string)$token);
             self::assertSame('Bearer', $response->getHeaderLine('WWW-Authenticate'));
@@ -124,9 +127,9 @@ final class IndexExportTest extends FunctionalTestCase
         }
 
         putenv(self::TOKEN_ENV . '=');
-        self::assertSame(401, $this->executeFrontendSubRequest($this->exportRequest(1, ''))->getStatusCode());
+        self::assertSame(401, $this->executeFrontendSubRequest($this->exportRequest(0, 'first-token'))->getStatusCode());
         $this->writeExportSite(['enabled' => true, 'startingPoints' => '20']);
-        self::assertSame(401, $this->executeFrontendSubRequest($this->exportRequest(1, 'first-token'))->getStatusCode());
+        self::assertSame(401, $this->executeFrontendSubRequest($this->exportRequest(0, 'first-token'))->getStatusCode());
     }
 
     #[Test]
@@ -134,7 +137,7 @@ final class IndexExportTest extends FunctionalTestCase
     {
         $this->writeExportSite(['enabled' => true, 'tokenEnv' => self::TOKEN_ENV, 'startingPoints' => '51']);
 
-        self::assertSame(['page' => 1, 'pages' => 0, 'total' => 0, 'documents' => []], $this->export());
+        self::assertSame(['total' => 0, 'documents' => [], 'next' => null], $this->export());
     }
 
     #[Test]
@@ -142,7 +145,7 @@ final class IndexExportTest extends FunctionalTestCase
     {
         $this->writeExportSite(['enabled' => false, 'tokenEnv' => self::TOKEN_ENV, 'startingPoints' => '20']);
 
-        $response = $this->executeFrontendSubRequest($this->exportRequest(1, 'first-token'));
+        $response = $this->executeFrontendSubRequest($this->exportRequest(0, 'first-token'));
 
         self::assertSame(200, $response->getStatusCode());
         self::assertStringContainsString('<html', (string)$response->getBody());
@@ -151,7 +154,7 @@ final class IndexExportTest extends FunctionalTestCase
     #[Test]
     public function postRequestRendersThePage(): void
     {
-        $response = $this->executeFrontendSubRequest($this->exportRequest(1, 'first-token')->withMethod('POST'));
+        $response = $this->executeFrontendSubRequest($this->exportRequest(0, 'first-token')->withMethod('POST'));
 
         self::assertSame(200, $response->getStatusCode());
         self::assertStringContainsString('<html', (string)$response->getBody());
@@ -160,9 +163,9 @@ final class IndexExportTest extends FunctionalTestCase
     /**
      * @return array<string, mixed>
      */
-    private function export(int $page = 1, string $token = 'first-token', ?InternalRequestContext $context = null): array
+    private function export(int $after = 0, string $token = 'first-token', ?InternalRequestContext $context = null): array
     {
-        $response = $this->executeFrontendSubRequest($this->exportRequest($page, $token), $context);
+        $response = $this->executeFrontendSubRequest($this->exportRequest($after, $token), $context);
 
         self::assertSame(200, $response->getStatusCode(), (string)$response->getBody());
         self::assertSame('no-store', $response->getHeaderLine('Cache-Control'));
@@ -172,9 +175,9 @@ final class IndexExportTest extends FunctionalTestCase
         return $body;
     }
 
-    private function exportRequest(int $page, ?string $token): InternalRequest
+    private function exportRequest(int $after, ?string $token): InternalRequest
     {
-        $request = (new InternalRequest(self::EXPORT_BASE))->withQueryParameter(IndexExportMiddleware::PARAMETER . '[page]', (string)$page);
+        $request = (new InternalRequest(self::EXPORT_BASE))->withQueryParameter(IndexExportMiddleware::PARAMETER . '[after]', (string)$after);
 
         return $token === null ? $request : $request->withHeader('Authorization', 'Bearer ' . $token);
     }
