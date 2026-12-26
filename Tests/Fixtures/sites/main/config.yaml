@@ -8,6 +8,7 @@ dependencies:
   - tpwd/ke_search
   - xima/kesearch-extended
   - xima/kesearch-extended-autocomplete
+  - xima/kesearch-extended-answer
 languages:
   - title: English
     enabled: true

@@ -495,3 +495,58 @@ model writes it. The data of every event is JSON:
 The response carries ``X-Accel-Buffering: no``, which nginx needs to pass the
 events on at once. Other proxies in front of the site must not buffer
 ``text/event-stream`` responses either.
+
+..  _configuration-answer-script:
+
+Showing answers
+~~~~~~~~~~~~~~~
+
+The extension ships a small script without dependencies that shows answers on
+the result page of ke_search. Add the site set
+:guilabel:`ke_search extended: answer script`
+(``xima/kesearch-extended-answer``) to the site, next to
+:guilabel:`ke_search extended`:
+
+..  code-block:: yaml
+    :caption: config/sites/my-site/config.yaml
+
+    dependencies:
+      - tpwd/ke_search
+      - xima/kesearch-extended
+      - xima/kesearch-extended-answer
+
+While :confval:`setting-answer-enabled` is on, the set adds a JavaScript
+module, a stylesheet and a hidden element with the translated texts to the
+``page`` object. The script adds an answer panel below the first form whose
+search word field ``tx_kesearch_pi1[sword]`` is filled, usually on the result
+page:
+
+*   The form has to be visible and send its search to the same origin, so a
+    hidden search box in a closed menu or a form of another domain is skipped.
+*   The panel is labelled :guilabel:`AI-generated answer` in visible text, in
+    every state.
+*   Nothing is asked when the page loads. The visitor asks with the button of
+    the panel, which sends the content of the search field to the URL of the
+    form. Every question counts towards the limits and is sent to the AI
+    provider, so the visitor decides.
+*   The answer appears while it is written, with its sources as a list of
+    links. Only citations of these sources become links, everything else
+    stays text.
+*   A status message tells what happens: the answer is being written, it is
+    complete, or why there is none, for example because the limit is reached,
+    the search is too long or no content answers it. An answer that breaks off
+    is removed, so the visitor never sees half of it as if it were complete.
+*   The button and the links are usual controls, so everything works with the
+    keyboard. Status and answer are ``aria-live`` regions; the answer is
+    marked ``aria-busy`` while it is written, so screen readers read it once
+    it is complete. The panel is a region named by its label. The texts are in
+    :file:`Resources/Private/Language/locallang_answer.xlf`.
+*   The script and the stylesheet are files, so it works with a strict
+    Content Security Policy without inline scripts or styles.
+
+The stylesheet only adds a frame and uses system colors. Override the classes
+starting with ``tx-ximatypo3kesearchextended-answer`` to match the site. If
+your page object is not called ``page``, include
+:file:`EXT:xima_typo3_kesearch_extended/Resources/Public/JavaScript/answer.js`
+as ``type="module"`` and the stylesheet yourself, and copy the hidden element
+from :file:`Configuration/Sets/Answer/setup.typoscript`.

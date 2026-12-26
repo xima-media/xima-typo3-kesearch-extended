@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8" standalone="yes" ?>
+<xliff version="1.2" xmlns="urn:oasis:names:tc:xliff:document:1.2">
+    <file source-language="en" datatype="plaintext" original="messages" date="2026-12-26T00:00:00Z" product-name="xima_typo3_kesearch_extended">
+        <header/>
+        <body>
+            <trans-unit id="label">
+                <source>ke_search extended: answer script</source>
+            </trans-unit>
+            <trans-unit id="heading">
+                <source>AI-generated answer</source>
+            </trans-unit>
+            <trans-unit id="ask">
+                <source>Answer the search with AI</source>
+            </trans-unit>
+            <trans-unit id="sources">
+                <source>Sources</source>
+            </trans-unit>
+            <trans-unit id="status.writing">
+                <source>The answer is being written…</source>
+            </trans-unit>
+            <trans-unit id="status.done">
+                <source>The answer is complete. It may contain mistakes, check the sources.</source>
+            </trans-unit>
+            <trans-unit id="refusal.noQuestion">
+                <source>Enter a search first.</source>
+            </trans-unit>
+            <trans-unit id="refusal.questionTooLong">
+                <source>The search is too long for an answer. Shorten it and try again.</source>
+            </trans-unit>
+            <trans-unit id="refusal.limitReached">
+                <source>Too many questions right now. Try again later.</source>
+            </trans-unit>
+            <trans-unit id="refusal.noSources">
+                <source>No content of this website answers the search.</source>
+            </trans-unit>
+            <trans-unit id="refusal.failed">
+                <source>No answer is available right now. Try again later.</source>
+            </trans-unit>
+        </body>
+    </file>
+</xliff>
