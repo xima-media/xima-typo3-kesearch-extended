@@ -57,20 +57,9 @@ final readonly class ZeroResultReport
             if ($startingPointPage === null) {
                 continue;
             }
-            $searchPages = array_values(array_filter(
-                $this->repository->findSearchPages($startingPoint, $languageId),
-                fn (int $pageId): bool => $this->readablePage($user, null, $pageId) !== null,
-            ));
             $mayCreateSynonym = $this->mayCreateSynonym($user, $site, $languageId, $startingPointPage);
             $dismissible = $user->doesUserHaveAccess($startingPointPage, Permission::CONTENT_EDIT);
-            $phrases = $this->repository->find(
-                $startingPoint,
-                $languageId,
-                $this->featureSettings->getAutocompletePhrasesMinDays($site),
-                $this->featureSettings->getZeroResultsDismissDays($site),
-                $searchPages,
-            );
-            foreach ($phrases as $phrase) {
+            foreach ($this->findPhrases($user, $site, $startingPoint, $languageId) as $phrase) {
                 $rows[] = new ReportRow(
                     $phrase->phrase,
                     $startingPoint,
@@ -87,14 +76,23 @@ final readonly class ZeroResultReport
         return $rows;
     }
 
+    /**
+     * Only phrases the editor sees in the report can be dismissed.
+     */
     public function dismiss(BackendUserAuthentication $user, Site $site, int $startingPoint, int $languageId, string $phrase): bool
     {
         $startingPointPage = $this->readablePage($user, $site, $startingPoint);
-        if ($phrase === ''
-            || $startingPointPage === null
+        if ($startingPointPage === null
             || !$user->checkLanguageAccess($languageId)
             || !$user->doesUserHaveAccess($startingPointPage, Permission::CONTENT_EDIT)
         ) {
+            return false;
+        }
+        $visiblePhrases = array_map(
+            static fn (ZeroResultPhrase $visiblePhrase): string => $visiblePhrase->phrase,
+            $this->findPhrases($user, $site, $startingPoint, $languageId),
+        );
+        if (!in_array($phrase, $visiblePhrases, true)) {
             return false;
         }
         $this->repository->dismiss($startingPoint, $languageId, $phrase);
@@ -103,11 +101,33 @@ final readonly class ZeroResultReport
     }
 
     /**
+     * Searches made with a plugin outside the site or on a page the editor
+     * cannot open are left out.
+     *
+     * @return list<ZeroResultPhrase>
+     */
+    private function findPhrases(BackendUserAuthentication $user, Site $site, int $startingPoint, int $languageId): array
+    {
+        $searchPages = array_values(array_filter(
+            $this->repository->findSearchPages($startingPoint, $languageId),
+            fn (int $pageId): bool => $this->readablePage($user, $site, $pageId) !== null,
+        ));
+
+        return $this->repository->find(
+            $startingPoint,
+            $languageId,
+            $this->featureSettings->getAutocompletePhrasesMinDays($site),
+            $this->featureSettings->getZeroResultsDismissDays($site),
+            $searchPages,
+        );
+    }
+
+    /**
      * @return array<string, mixed>|null
      */
-    private function readablePage(BackendUserAuthentication $user, ?Site $site, int $pageId): ?array
+    private function readablePage(BackendUserAuthentication $user, Site $site, int $pageId): ?array
     {
-        if ($site instanceof Site && !$this->isInSite($site, $pageId)) {
+        if (!$this->isInSite($site, $pageId)) {
             return null;
         }
         $page = BackendUtility::readPageAccess($pageId, $user->getPagePermsClause(Permission::PAGE_SHOW));

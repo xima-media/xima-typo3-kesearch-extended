@@ -71,7 +71,10 @@ final class ZeroResultReportTest extends FunctionalTestCase
     #[Test]
     public function countsOnlyTheSearchesWithoutResults(): void
     {
-        $this->searchOnDays('tablet stand', [1, 9]);
+        $now = time();
+        $this->search('tablet stand', $now - self::DAY);
+        $this->search('tablet stand', $now - self::DAY, hits: 2);
+        $this->searchOnDays('tablet stand', [9]);
         $this->searchOnDays('tablet stand', [2, 3], hits: 2);
 
         $rows = $this->report(self::ADMIN);
@@ -106,6 +109,7 @@ final class ZeroResultReportTest extends FunctionalTestCase
         $this->searchOnDays('tablet stand', [1, 9]);
         $this->searchOnDays('tablet ständer', [1, 9], language: 1);
         $this->searchOnDays('other site', [1, 9], startingPoint: self::OTHER_STORAGE, page: 51);
+        $this->searchOnDays('plugin of the other site', [1, 9], page: 51);
 
         self::assertSame(['tablet stand'], $this->phrases($this->report(self::ADMIN)));
         self::assertSame(['tablet ständer'], $this->phrases($this->report(self::ADMIN, 1)));
@@ -242,16 +246,19 @@ final class ZeroResultReportTest extends FunctionalTestCase
     }
 
     #[Test]
-    public function dismissesOnlyOnStartingPointsTheEditorMayEdit(): void
+    public function dismissesOnlyPhrasesTheEditorSeesOnStartingPointsTheEditorMayEdit(): void
     {
         $this->searchOnDays('read only', [1, 9], startingPoint: self::READ_ONLY_STORAGE);
+        $this->searchOnDays('members only', [1, 9], page: self::MEMBER_SEARCH_PAGE);
         $this->setUpBackendUser(self::EDITOR);
         $report = $this->get(ZeroResultReport::class);
 
         self::assertFalse($this->firstRow(self::EDITOR)->dismissible);
         self::assertFalse($report->dismiss($GLOBALS['BE_USER'], $this->zeroSite(), self::READ_ONLY_STORAGE, 0, 'read only'));
         self::assertFalse($report->dismiss($GLOBALS['BE_USER'], $this->zeroSite(), self::OTHER_STORAGE, 0, 'read only'));
+        self::assertFalse($report->dismiss($GLOBALS['BE_USER'], $this->zeroSite(), self::STORAGE, 0, 'members only'));
         self::assertSame(['read only'], $this->phrases($this->report(self::EDITOR)));
+        self::assertSame(['members only', 'read only'], $this->phrases($this->report(self::ADMIN)));
     }
 
     /**

@@ -62,12 +62,13 @@ Permissions
 
 Editors need access to the module in their backend user group. On top, a
 phrase is only listed if the editor may open both pages ke_search stored it
-with: the first starting point of the search plugin and the page of the plugin.
-Phrases searched with a plugin in an area the editor cannot open, for example a
-members area with its own search page, stay hidden. Searches whose words
-ke_search did not store, for example when every word is shorter than the
-minimum length, are never listed, because their search page is unknown.
-Phrases of a language the editor has no access to are not listed either.
+with: the first starting point of the search plugin and the page of the plugin,
+and both belong to the selected site. Phrases searched with a plugin in an area
+the editor cannot open, for example a members area with its own search page,
+stay hidden. Searches whose words ke_search did not store, for example when
+every word is shorter than the minimum length, are never listed, because their
+search page is unknown. Phrases of a language the editor has no access to are
+not listed either.
 
 The actions are only offered when the editor may use them:
 
@@ -79,12 +80,13 @@ Create synonym group
 
 Add keyword
     :confval:`Keywords <setting-boost-keywords-enabled>` are on for the site,
-    the selected page is a page (no folder), the editor may edit it and its
-    :guilabel:`Keywords` field, and for another language a translation of the
-    page exists.
+    the selected page is no folder, spacer or recycler, the editor may edit it
+    and its :guilabel:`Keywords` field, and for another language a translation
+    of the page exists.
 
 Dismiss
-    The editor may edit content on the starting point.
+    The editor may edit content on the starting point. Only phrases listed for
+    the editor can be dismissed.
 
 Dismissed phrases
 =================

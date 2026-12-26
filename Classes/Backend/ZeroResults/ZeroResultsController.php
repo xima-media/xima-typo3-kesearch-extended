@@ -49,7 +49,7 @@ final readonly class ZeroResultsController
             return $view->renderResponse('ZeroResults/Index');
         }
 
-        $languages = $site->getAvailableLanguages($user, false, (int)$page['uid']);
+        $languages = $site->getAvailableLanguages($user);
         $languageId = (int)($request->getQueryParams()['language'] ?? 0);
         if (!isset($languages[$languageId])) {
             $languageId = (int)array_key_first($languages);

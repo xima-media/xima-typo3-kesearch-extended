@@ -88,28 +88,10 @@ final readonly class ZeroResultPhraseRepository
         }
 
         $queryBuilder = $this->frequentPhraseQuery->create([$startingPoint], $languageId, $minDays);
-        $expr = $queryBuilder->expr();
-        $dismissedBefore = (int)$this->context->getPropertyFromAspect('date', 'timestamp') - $dismissDays * self::SECONDS_PER_DAY;
         $rows = $queryBuilder
-            ->leftJoin(
-                self::SEARCH,
-                self::DISMISSED_TABLE,
-                'dismissal',
-                (string)$expr->and(
-                    $expr->eq('dismissal.pid', $queryBuilder->quoteIdentifier(self::SEARCH . '.pid')),
-                    $expr->eq('dismissal.language', $queryBuilder->quoteIdentifier(self::SEARCH . '.language')),
-                    $expr->eq('dismissal.searchphrase', $queryBuilder->quoteIdentifier(self::SEARCH . '.searchphrase')),
-                ),
-            )
             ->andWhere(
-                $expr->eq(self::SEARCH . '.hits', $queryBuilder->createNamedParameter(0, Connection::PARAM_INT)),
-                $expr->or(
-                    $expr->isNull('dismissal.uid'),
-                    $expr->and(
-                        $expr->lt('dismissal.tstamp', $queryBuilder->createNamedParameter($dismissedBefore, Connection::PARAM_INT)),
-                        $expr->gt(self::SEARCH . '.tstamp', $queryBuilder->quoteIdentifier('dismissal.tstamp')),
-                    ),
-                ),
+                $queryBuilder->expr()->eq(self::SEARCH . '.hits', $queryBuilder->createNamedParameter(0, Connection::PARAM_INT)),
+                'NOT EXISTS (' . $this->createDismissalQuery($queryBuilder, $dismissDays) . ')',
                 'EXISTS (' . $this->createWordQuery($queryBuilder, $searchPages, true) . ')',
                 'NOT EXISTS (' . $this->createWordQuery($queryBuilder, $searchPages, false) . ')',
             )
@@ -137,6 +119,32 @@ final readonly class ZeroResultPhraseRepository
         $connection = $this->connectionPool->getConnectionForTable(self::DISMISSED_TABLE);
         $connection->delete(self::DISMISSED_TABLE, $identifier);
         $connection->insert(self::DISMISSED_TABLE, $identifier + ['tstamp' => (int)$this->context->getPropertyFromAspect('date', 'timestamp')]);
+    }
+
+    /**
+     * Matches dismissals that hide a search: one made less than $dismissDays
+     * ago, or one made after the search. Phrases are compared as bytes, since
+     * the statistics table of ke_search may use another collation.
+     */
+    private function createDismissalQuery(QueryBuilder $queryBuilder, int $dismissDays): string
+    {
+        $dismissalQueryBuilder = $this->connectionPool->getQueryBuilderForTable(self::DISMISSED_TABLE);
+        $expr = $dismissalQueryBuilder->expr();
+        $dismissedAfter = (int)$this->context->getPropertyFromAspect('date', 'timestamp') - $dismissDays * self::SECONDS_PER_DAY;
+
+        return $dismissalQueryBuilder
+            ->select('dismissal.uid')
+            ->from(self::DISMISSED_TABLE, 'dismissal')
+            ->where(
+                $expr->eq('dismissal.pid', $queryBuilder->quoteIdentifier(self::SEARCH . '.pid')),
+                $expr->eq('dismissal.language', $queryBuilder->quoteIdentifier(self::SEARCH . '.language')),
+                'CAST(' . $queryBuilder->quoteIdentifier('dismissal.searchphrase') . ' AS BINARY) = CAST(' . $queryBuilder->quoteIdentifier(self::SEARCH . '.searchphrase') . ' AS BINARY)',
+                $expr->or(
+                    $expr->gte('dismissal.tstamp', $queryBuilder->createNamedParameter($dismissedAfter, Connection::PARAM_INT)),
+                    $expr->gte('dismissal.tstamp', $queryBuilder->quoteIdentifier(self::SEARCH . '.tstamp')),
+                ),
+            )
+            ->getSQL();
     }
 
     /**
