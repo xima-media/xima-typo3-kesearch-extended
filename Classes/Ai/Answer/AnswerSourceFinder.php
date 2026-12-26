@@ -21,10 +21,9 @@ use Xima\XimaTypo3KesearchExtended\Query\ResultUrlBuilder;
  * points. Only starting points of the setting that lie inside the site of the
  * request count.
  *
- * Only records of the source types of the setting are used. A page record
- * links to its page, and no link is built to a page the visitor may not open,
- * so page access is checked live. Records of other types only carry the access
- * of the last indexing run.
+ * Only records of the source types of the setting are used. Pages, content
+ * elements and news are checked live, see SourceRecordAccess. Records of other
+ * types only carry the access of the last indexing run.
  */
 final readonly class AnswerSourceFinder
 {
@@ -38,6 +37,7 @@ final readonly class AnswerSourceFinder
         private SearchService $searchService,
         private SiteFinder $siteFinder,
         private ResultUrlBuilder $resultUrlBuilder,
+        private SourceRecordAccess $sourceRecordAccess,
     ) {
     }
 
@@ -63,7 +63,10 @@ final readonly class AnswerSourceFinder
             if (count($sources) >= $maxSources) {
                 break;
             }
-            if (!in_array(explode(':', (string)$row['type'])[0], $types, true)) {
+            $type = explode(':', (string)$row['type'])[0];
+            if (!in_array($type, $types, true)
+                || ($this->sourceRecordAccess->checksLive($type) && !$this->sourceRecordAccess->isVisible($type, $row))
+            ) {
                 continue;
             }
             $url = $this->resultUrlBuilder->build($row, $request);
