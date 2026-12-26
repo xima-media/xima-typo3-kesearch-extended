@@ -10,6 +10,8 @@ Requirements
 *   TYPO3 13.4 or 14.3
 *   PHP 8.2 or later, within the range of the TYPO3 version
 *   ke_search 7.5 or later
+*   The tables of ke_search and of this extension on one database connection,
+    because queries combine them
 
 Composer installation
 =====================

@@ -131,3 +131,8 @@ settings:
     type: string
     default: ''
     category: kesearchExtended
+
+  kesearchExtended.zeroResults.dismissDays:
+    type: int
+    default: 90
+    category: kesearchExtended

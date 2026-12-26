@@ -42,6 +42,7 @@ final class FeatureSettings
     public const EXPORT = 'kesearchExtended.export.enabled';
     public const EXPORT_TOKEN_ENV = 'kesearchExtended.export.tokenEnv';
     public const EXPORT_STARTING_POINTS = 'kesearchExtended.export.startingPoints';
+    public const ZERO_RESULTS_DISMISS_DAYS = 'kesearchExtended.zeroResults.dismissDays';
 
     private const DEFAULTS = [
         self::RANKING_FACTOR => true,
@@ -70,6 +71,7 @@ final class FeatureSettings
         self::EXPORT => false,
         self::EXPORT_TOKEN_ENV => '',
         self::EXPORT_STARTING_POINTS => '',
+        self::ZERO_RESULTS_DISMISS_DAYS => 90,
     ];
 
     public function isRankingFactorEnabled(): bool
@@ -77,9 +79,9 @@ final class FeatureSettings
         return (bool)$this->get(self::RANKING_FACTOR);
     }
 
-    public function isSynonymsEnabled(): bool
+    public function isSynonymsEnabled(?Site $site = null): bool
     {
-        return (bool)$this->get(self::SYNONYMS);
+        return (bool)$this->get(self::SYNONYMS, $site);
     }
 
     public function isBoostKeywordsEnabled(?Site $site = null): bool
@@ -212,6 +214,11 @@ final class FeatureSettings
     public function getExportStartingPoints(?Site $site = null): array
     {
         return $this->getPageIds(self::EXPORT_STARTING_POINTS, $site);
+    }
+
+    public function getZeroResultsDismissDays(?Site $site = null): int
+    {
+        return max(0, (int)$this->get(self::ZERO_RESULTS_DISMISS_DAYS, $site));
     }
 
     public function getHybridSemanticResults(): int

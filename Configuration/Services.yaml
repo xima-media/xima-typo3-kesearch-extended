@@ -12,9 +12,11 @@ services:
       - '../Classes/Ai/{Embedding,EmbeddingFailedException}.php'
       - '../Classes/Ai/Index/{EmbeddingSchemaException,EmbeddingStatusProvider,SynchronisationResult,VectorTypeDriverMiddleware}.php'
       - '../Classes/Api/SearchPlugin.php'
+      - '../Classes/Backend/ZeroResults/{KeywordPrefill,ReportRow}.php'
       - '../Classes/Integration/External/{ExternalDocument,ExternalSourceIndexerHook,ExternalSourceReport,FailedDocument,InvalidSourceConfigurationException,SourceConfiguration,SourceUnavailableException}.php'
       - '../Classes/Integration/External/Sitemap/{CssSelector,HtmlPage,UrlFailedException,UrlRejectedException}.php'
       - '../Classes/Query/GlobalRequest.php'
+      - '../Classes/Statistics/ZeroResultPhrase.php'
       - '../Classes/Synonym/{ExpandedSearchWords,SynonymExpander,SynonymGroup}.php'
 
   Xima\XimaTypo3KesearchExtended\Query\SearchQueryHook:

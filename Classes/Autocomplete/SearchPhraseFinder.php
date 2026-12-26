@@ -12,6 +12,7 @@ use TYPO3\CMS\Core\Database\Connection;
 use TYPO3\CMS\Core\Database\ConnectionPool;
 use TYPO3\CMS\Core\Domain\Repository\PageRepository;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
+use Xima\XimaTypo3KesearchExtended\Statistics\FrequentPhraseQuery;
 
 /**
  * Finds phrases other visitors searched for, from the statistics of ke_search.
@@ -19,23 +20,18 @@ use TYPO3\CMS\Core\Utility\GeneralUtility;
  * Search phrases can contain personal data, and the statistics do not know
  * which user group searched. A phrase is therefore only suggested if it was
  * searched on several days and an anonymous visitor finds at least one result
- * for it. ke_search logs every result page as a search, so counting rows would
- * let a single visitor reach the minimum by paging. The first and the last
- * search also have to be a day apart, or one visit around midnight would count
- * twice.
+ * for it.
  */
 final readonly class SearchPhraseFinder
 {
-    private const STATISTICS_TABLE = 'tx_kesearch_stat_search';
     private const INDEX_TABLE = 'tx_kesearch_index';
-    private const SECONDS_PER_DAY = 86400;
-    private const LOWEST_MIN_DAYS = 2;
     private const ANONYMOUS_GROUPS = [0, -1];
     private const DEFAULT_MIN_WORD_LENGTH = 4;
 
     public function __construct(
         private ConnectionPool $connectionPool,
         private ExtensionConfiguration $extensionConfiguration,
+        private FrequentPhraseQuery $frequentPhraseQuery,
     ) {
     }
 
@@ -48,7 +44,7 @@ final readonly class SearchPhraseFinder
     {
         $phrases = [];
         $pageRepository = $this->createAnonymousPageRepository();
-        foreach ($this->findFrequentPhrases($term, $startingPoints, $languageId, $limit, max(self::LOWEST_MIN_DAYS, $minDays)) as $phrase) {
+        foreach ($this->findFrequentPhrases($term, $startingPoints, $languageId, $limit, $minDays) as $phrase) {
             if ($this->isBlocked($phrase, $blocklist) || !$this->hasPublicResult($phrase, $startingPoints, $languageId, $pageRepository)) {
                 continue;
             }
@@ -70,26 +66,15 @@ final readonly class SearchPhraseFinder
      */
     private function findFrequentPhrases(string $term, array $startingPoints, int $languageId, int $limit, int $minDays): array
     {
-        $queryBuilder = $this->connectionPool->getQueryBuilderForTable(self::STATISTICS_TABLE);
-        $queryBuilder->getRestrictions()->removeAll();
-        $tstamp = $queryBuilder->quoteIdentifier('tstamp');
-
+        $queryBuilder = $this->frequentPhraseQuery->create($startingPoints, $languageId, $minDays);
         $phrases = $queryBuilder
-            ->select('searchphrase')
-            ->addSelectLiteral('COUNT(DISTINCT FLOOR(' . $tstamp . ' / ' . self::SECONDS_PER_DAY . ')) AS days')
-            ->from(self::STATISTICS_TABLE)
-            ->where(
-                $queryBuilder->expr()->in('pid', $queryBuilder->createNamedParameter($startingPoints, Connection::PARAM_INT_ARRAY)),
-                $queryBuilder->expr()->eq('language', $queryBuilder->createNamedParameter($languageId, Connection::PARAM_INT)),
-                $queryBuilder->expr()->like('searchphrase', $queryBuilder->createNamedParameter($queryBuilder->escapeLikeWildcards($term) . '%')),
+            ->andWhere(
+                $queryBuilder->expr()->like(
+                    FrequentPhraseQuery::ALIAS . '.searchphrase',
+                    $queryBuilder->createNamedParameter($queryBuilder->escapeLikeWildcards($term) . '%')
+                ),
             )
-            ->groupBy('searchphrase')
-            ->having(
-                $queryBuilder->expr()->gte('days', $queryBuilder->createNamedParameter($minDays, Connection::PARAM_INT)),
-                'MAX(' . $tstamp . ') - MIN(' . $tstamp . ') >= ' . self::SECONDS_PER_DAY,
-            )
-            ->orderBy('days', 'DESC')
-            ->addOrderBy('searchphrase')
+            ->addOrderBy(FrequentPhraseQuery::ALIAS . '.searchphrase')
             ->setMaxResults($limit * 4)
             ->executeQuery()
             ->fetchFirstColumn();

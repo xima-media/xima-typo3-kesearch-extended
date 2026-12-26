@@ -105,3 +105,34 @@ INSERT INTO tx_ximatypo3kesearchextended_synonym (uid, pid, sys_language_uid, l1
 (2, 20, 1, 1, 'Laptop\nNotebook\ntragbarer Rechner', 'equivalent'),
 (3, 20, -1, 0, 'pc\nlaptop', 'one_way'),
 (4, 60, 0, 0, 'repair\nservice', 'equivalent');
+
+-- Searches without results on several days, for the module "Searches without results"
+INSERT INTO tx_kesearch_stat_search (pid, searchphrase, tstamp, hits, tagsagainst, language) VALUES
+(20, 'docking station', UNIX_TIMESTAMP() - 86400 * 2, 0, '', 0),
+(20, 'docking station', UNIX_TIMESTAMP() - 86400 * 5, 0, '', 0),
+(20, 'docking station', UNIX_TIMESTAMP() - 86400 * 9, 0, '', 0),
+(20, 'docking station', UNIX_TIMESTAMP() - 86400 * 12, 0, '', 0),
+(20, 'tablet stand', UNIX_TIMESTAMP() - 86400 * 1, 0, '', 0),
+(20, 'tablet stand', UNIX_TIMESTAMP() - 86400 * 3, 0, '', 0),
+(20, 'tablet stand', UNIX_TIMESTAMP() - 86400 * 8, 0, '', 0),
+(20, 'warranty', UNIX_TIMESTAMP() - 86400 * 4, 0, '', 0),
+(20, 'warranty', UNIX_TIMESTAMP() - 86400 * 6, 0, '', 0),
+(20, 'warranty', UNIX_TIMESTAMP() - 86400 * 7, 0, '', 0),
+(20, 'garantie', UNIX_TIMESTAMP() - 86400 * 2, 0, '', 1),
+(20, 'garantie', UNIX_TIMESTAMP() - 86400 * 4, 0, '', 1),
+(20, 'garantie', UNIX_TIMESTAMP() - 86400 * 6, 0, '', 1);
+
+INSERT INTO tx_kesearch_stat_word (pid, word, tstamp, pageid, resultsfound, language) VALUES
+(20, 'docking', UNIX_TIMESTAMP() - 86400 * 2, 2, 0, 0),
+(20, 'docking', UNIX_TIMESTAMP() - 86400 * 5, 2, 0, 0),
+(20, 'docking', UNIX_TIMESTAMP() - 86400 * 9, 2, 0, 0),
+(20, 'docking', UNIX_TIMESTAMP() - 86400 * 12, 2, 0, 0),
+(20, 'tablet', UNIX_TIMESTAMP() - 86400 * 1, 2, 0, 0),
+(20, 'tablet', UNIX_TIMESTAMP() - 86400 * 3, 2, 0, 0),
+(20, 'tablet', UNIX_TIMESTAMP() - 86400 * 8, 2, 0, 0),
+(20, 'warranty', UNIX_TIMESTAMP() - 86400 * 4, 2, 0, 0),
+(20, 'warranty', UNIX_TIMESTAMP() - 86400 * 6, 2, 0, 0),
+(20, 'warranty', UNIX_TIMESTAMP() - 86400 * 7, 2, 0, 0),
+(20, 'garantie', UNIX_TIMESTAMP() - 86400 * 2, 2, 0, 1),
+(20, 'garantie', UNIX_TIMESTAMP() - 86400 * 4, 2, 0, 1),
+(20, 'garantie', UNIX_TIMESTAMP() - 86400 * 6, 2, 0, 1);

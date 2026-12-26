@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="utf-8" standalone="yes" ?>
+<xliff version="1.2" xmlns="urn:oasis:names:tc:xliff:document:1.2">
+    <file source-language="en" datatype="plaintext" original="messages" date="2026-12-26T00:00:00Z" product-name="xima_typo3_kesearch_extended">
+        <header/>
+        <body>
+            <trans-unit id="mlang_tabs_tab">
+                <source>Searches without results</source>
+            </trans-unit>
+            <trans-unit id="mlang_labels_tabdescr">
+                <source>Search phrases that found nothing, with actions to make them find something.</source>
+            </trans-unit>
+            <trans-unit id="mlang_labels_tablabel">
+                <source>Searches without results</source>
+            </trans-unit>
+            <trans-unit id="title">
+                <source>Searches without results</source>
+            </trans-unit>
+            <trans-unit id="description">
+                <source>Phrases visitors searched on several days without finding anything. Create a synonym group for them, add them as keyword to the page selected in the page tree, or dismiss them.</source>
+            </trans-unit>
+            <trans-unit id="selectPage">
+                <source>Select a page of a site in the page tree.</source>
+            </trans-unit>
+            <trans-unit id="noPhrases">
+                <source>No searches without results in this site and language.</source>
+            </trans-unit>
+            <trans-unit id="phrase">
+                <source>Search phrase</source>
+            </trans-unit>
+            <trans-unit id="searches">
+                <source>Searches</source>
+            </trans-unit>
+            <trans-unit id="days">
+                <source>Days</source>
+            </trans-unit>
+            <trans-unit id="lastSearch">
+                <source>Last search</source>
+            </trans-unit>
+            <trans-unit id="actions">
+                <source>Actions</source>
+            </trans-unit>
+            <trans-unit id="createSynonymGroup">
+                <source>Create synonym group</source>
+            </trans-unit>
+            <trans-unit id="addKeyword">
+                <source>Add keyword to "%s"</source>
+            </trans-unit>
+            <trans-unit id="dismiss">
+                <source>Dismiss</source>
+            </trans-unit>
+        </body>
+    </file>
+</xliff>

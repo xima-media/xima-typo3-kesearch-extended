@@ -64,9 +64,17 @@ class IndexSchema
      */
     public function findContentCollation(): ?array
     {
-        $row = $this->getMySqlConnection()?->executeQuery(
+        return $this->findCollation(self::TABLE, 'title');
+    }
+
+    /**
+     * @return array{charset: string, collation: string}|null null while the table does not exist yet
+     */
+    public function findCollation(string $table, string $column): ?array
+    {
+        $row = $this->getMySqlConnection($table)?->executeQuery(
             'SELECT CHARACTER_SET_NAME, COLLATION_NAME FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ? AND COLUMN_NAME = ?',
-            [self::TABLE, 'title']
+            [$table, $column]
         )->fetchAssociative();
         if (!is_array($row) || !$this->isIdentifier($row['CHARACTER_SET_NAME']) || !$this->isIdentifier($row['COLLATION_NAME'])) {
             return null;
@@ -81,7 +89,7 @@ class IndexSchema
             return $this->existingIndexes[$indexName];
         }
 
-        $connection = $this->getMySqlConnection();
+        $connection = $this->getMySqlConnection(self::TABLE);
         $this->existingIndexes[$indexName] = $connection instanceof Connection && $connection->executeQuery(
             'SELECT 1 FROM information_schema.STATISTICS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ? AND INDEX_NAME = ?',
             [self::TABLE, $indexName]
@@ -90,9 +98,9 @@ class IndexSchema
         return $this->existingIndexes[$indexName];
     }
 
-    private function getMySqlConnection(): ?Connection
+    private function getMySqlConnection(string $table): ?Connection
     {
-        $connection = $this->connectionPool->getConnectionForTable(self::TABLE);
+        $connection = $this->connectionPool->getConnectionForTable($table);
 
         return $connection->getDatabasePlatform() instanceof AbstractMySQLPlatform ? $connection : null;
     }

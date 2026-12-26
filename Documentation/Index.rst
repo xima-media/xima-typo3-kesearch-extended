@@ -73,6 +73,10 @@ search and AI answers with sources.
 
         Offer a corrected search phrase when a search finds nothing.
 
+    ..  card:: :ref:`Searches without results <zero-results>`
+
+        See which phrases find nothing and fix them with synonyms or keywords.
+
     ..  card:: :ref:`Embeddings <embeddings>`
 
         Store embeddings of the index records for semantic search.
@@ -109,6 +113,7 @@ search and AI answers with sources.
     SearchApi/Index
     ExternalSources/Index
     Spelling/Index
+    ZeroResults/Index
     Embeddings/Index
     Hybrid/Index
     HybridSearch/Index
