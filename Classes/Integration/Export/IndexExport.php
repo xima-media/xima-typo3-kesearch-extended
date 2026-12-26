@@ -30,7 +30,7 @@ use Xima\XimaTypo3KesearchExtended\Query\ResultUrlBuilder;
  * of later pages, which a consumer would otherwise miss and delete.
  *
  * @phpstan-type Document array{id: string, url: ?string, title: string, content: string, abstract: string, locale: ?string, sortdate: int, starttime: int, endtime: int}
- * @phpstan-type Response array{total: int, documents: list<Document>, next: ?int}
+ * @phpstan-type Response array{total: int, revision: string, documents: list<Document>, next: ?int}
  */
 final readonly class IndexExport
 {
@@ -57,7 +57,7 @@ final readonly class IndexExport
     {
         $startingPoints = $this->siteStartingPoints->inside($site, $this->featureSettings->getExportStartingPoints($site));
         if ($startingPoints === []) {
-            return ['total' => 0, 'documents' => [], 'next' => null];
+            return ['total' => 0, 'revision' => '', 'documents' => [], 'next' => null];
         }
         $languages = [];
         foreach ($site->getLanguages() as $language) {
@@ -86,9 +86,32 @@ final readonly class IndexExport
 
         return [
             'total' => $total,
+            'revision' => $this->revision($startingPoints),
             'documents' => $documents,
             'next' => $hasNextPage ? $lastUid : null,
         ];
+    }
+
+    /**
+     * ke_search sets the timestamp of every row it stores and deletes old rows
+     * at the end of a run, so the newest timestamp and the number of all rows
+     * of the starting points change while the site is indexed, also when a row
+     * read before becomes restricted.
+     *
+     * @param list<int> $startingPoints
+     */
+    private function revision(array $startingPoints): string
+    {
+        $queryBuilder = $this->connectionPool->getQueryBuilderForTable(self::INDEX_TABLE);
+        $queryBuilder->getRestrictions()->removeAll();
+        $state = $queryBuilder
+            ->selectLiteral('MAX(tstamp)', 'COUNT(*)')
+            ->from(self::INDEX_TABLE)
+            ->where($queryBuilder->expr()->in('pid', $queryBuilder->createNamedParameter($startingPoints, Connection::PARAM_INT_ARRAY)))
+            ->executeQuery()
+            ->fetchNumeric();
+
+        return sha1(implode(':', (array)$state));
     }
 
     /**

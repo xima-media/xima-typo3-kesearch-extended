@@ -162,6 +162,7 @@ final class ExternalSourceTest extends FunctionalTestCase
             'no JSON' => [[], [0 => [200, '<html></html>', []]], 'The page of the export after 0 is no export page.'],
             'failing second page' => [[], [0 => self::exportPage($twoDocuments, 4, 12), 12 => [500, '', []]], 'The page of the export after 12 answered with HTTP 500.'],
             'repeated page' => [[], [0 => self::exportPage($twoDocuments, 4, 12), 12 => self::exportPage($twoDocuments, 4, 12)], 'The page of the export after 12 does not continue it.'],
+            'changed revision' => [[], [0 => self::exportPage($twoDocuments, 3, 12), 12 => self::exportPage([self::document('c', 'Third')], 3, null, 'r2')], 'The export changed while it was read.'],
             'repeated document' => [[], [0 => self::exportPage($twoDocuments, 4, 12), 12 => self::exportPage([self::document('c', 'Third'), self::document('a', 'First')], 4)], 'The export sent document "a" twice.'],
             'more documents than announced' => [[], [0 => self::exportPage($twoDocuments, 3, 12), 12 => self::exportPage($twoDocuments, 3)], 'The export sent more than the announced 3 documents.'],
             'mistyped end time' => [[], [0 => self::exportPage([self::document('a', 'First', 'en-US', ['endtime' => '2000000000'])])], 'The export contains a document with missing or invalid fields.'],
@@ -397,11 +398,11 @@ final class ExternalSourceTest extends FunctionalTestCase
      * @param list<array<string, mixed>> $documents
      * @return array{int, string, array<string, string>}
      */
-    private static function exportPage(array $documents, ?int $total = null, ?int $next = null): array
+    private static function exportPage(array $documents, ?int $total = null, ?int $next = null, string $revision = 'r1'): array
     {
         $total ??= count($documents);
 
-        return [200, json_encode(['total' => $total, 'documents' => $documents, 'next' => $next], JSON_THROW_ON_ERROR), ['Content-Type' => 'application/json']];
+        return [200, json_encode(['total' => $total, 'revision' => $revision, 'documents' => $documents, 'next' => $next], JSON_THROW_ON_ERROR), ['Content-Type' => 'application/json']];
     }
 
     /**

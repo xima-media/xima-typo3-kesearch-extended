@@ -21,7 +21,8 @@ use Xima\XimaTypo3KesearchExtended\Integration\External\SourceUnavailableExcepti
  * Redirects are not followed, so the token is only sent to the configured
  * host. Every error response, also 401 and 403, a page that is broken or does
  * not continue after the previous one, a document with fields of the wrong
- * type and a total that changes or is not reached make the source unavailable.
+ * type, a revision or total that changes and a total that is not reached make
+ * the source unavailable. The revision changes while the other site indexes.
  */
 final readonly class Typo3Adapter implements ExternalSourceAdapterInterface
 {
@@ -51,13 +52,15 @@ final readonly class Typo3Adapter implements ExternalSourceAdapterInterface
         }
         $token = $this->token($configuration);
         $total = null;
+        $revision = null;
         $received = 0;
         $ids = [];
         $after = 0;
         do {
             $response = $this->requestPage($configuration->sourceUrl, $after, $token);
             $total ??= $response['total'];
-            if ($response['total'] !== $total) {
+            $revision ??= $response['revision'];
+            if ($response['total'] !== $total || $response['revision'] !== $revision) {
                 throw new SourceUnavailableException('The export changed while it was read.', 1798300202);
             }
             if ($response['next'] !== null && ($response['documents'] === [] || $response['next'] <= $after)) {
@@ -97,7 +100,7 @@ final readonly class Typo3Adapter implements ExternalSourceAdapterInterface
     }
 
     /**
-     * @return array{total: int, documents: list<ExternalDocument>, next: ?int}
+     * @return array{total: int, revision: string, documents: list<ExternalDocument>, next: ?int}
      */
     private function requestPage(string $sourceUrl, int $after, string $token): array
     {
@@ -120,13 +123,14 @@ final readonly class Typo3Adapter implements ExternalSourceAdapterInterface
         } catch (\JsonException) {
             $body = null;
         }
-        if (!is_array($body) || !is_int($body['total'] ?? null) || !is_array($body['documents'] ?? null) || !array_is_list($body['documents'])
+        if (!is_array($body) || !is_int($body['total'] ?? null) || !is_string($body['revision'] ?? null) || !is_array($body['documents'] ?? null) || !array_is_list($body['documents'])
             || !array_key_exists('next', $body) || !is_int($body['next']) && $body['next'] !== null) {
             throw new SourceUnavailableException(sprintf('The page of the export after %d is no export page.', $after), 1798300209);
         }
 
         return [
             'total' => $body['total'],
+            'revision' => $body['revision'],
             'documents' => array_map($this->document(...), $body['documents']),
             'next' => $body['next'],
         ];

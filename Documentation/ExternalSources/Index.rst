@@ -62,6 +62,7 @@ after the value of ``next`` of the previous one, the last page has ``null``:
 
     {
         "total": 120,
+        "revision": "5f0c3a9d27e4b1c8f6a2d90e7b3c4a1f8e6d2b70",
         "documents": [
             {
                 "id": "page:20:4:0:4:::0",
@@ -83,7 +84,9 @@ absolute link of the record in its language, or ``null`` without a link.
 ``locale`` is the locale of the language of the site, or ``null`` for a record
 of all languages. The dates are Unix timestamps. Pages continue after the last
 record instead of counting from the start, so records removed by an indexing
-run while a consumer reads do not shift the following pages.
+run while a consumer reads do not shift the following pages. ``revision``
+changes while the site is indexed; a consumer discards a read during which it
+changed.
 
 Without a valid token the export answers with status 401. Answers are sent
 with ``Cache-Control: no-store``, the parameter is excluded from the cHash.
@@ -163,9 +166,10 @@ the indexing report and the notification mail of ke_search:
 *   an invalid configuration, an unknown adapter or an empty environment
     variable,
 *   an unreachable source, any status other than 200, also 401 and 403, a
-    redirect, a broken page, a page that does not continue the previous one, a
-    document with missing or mistyped fields, a document sent twice, or more or
-    fewer records than the export announced,
+    redirect, a broken page, a page that does not continue the previous one, an
+    export that changed while it was read, a document with missing or mistyped
+    fields, a document sent twice, or more or fewer records than the export
+    announced,
 *   no stored record,
 *   fewer stored records than ``min_ratio`` (default ``0.5``) times the records
     of the source before the run,

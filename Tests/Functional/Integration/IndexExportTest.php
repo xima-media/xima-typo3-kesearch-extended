@@ -60,7 +60,7 @@ final class IndexExportTest extends FunctionalTestCase
     {
         $response = $this->export();
 
-        self::assertSame(['total', 'documents', 'next'], array_keys($response));
+        self::assertSame(['total', 'revision', 'documents', 'next'], array_keys($response));
         self::assertSame([5, null], [$response['total'], $response['next']]);
         self::assertSame([
             'id' => 'page:20:4:0:4:::0',
@@ -110,6 +110,20 @@ final class IndexExportTest extends FunctionalTestCase
     }
 
     #[Test]
+    public function revisionChangesWhileTheSiteIsIndexed(): void
+    {
+        $connection = $this->get(ConnectionPool::class)->getConnectionForTable('tx_kesearch_index');
+        $revisions = [$this->export()['revision']];
+        $connection->update('tx_kesearch_index', ['fe_group' => '1', 'tstamp' => time()], ['uid' => 1]);
+        $revisions[] = $this->export()['revision'];
+        $connection->delete('tx_kesearch_index', ['uid' => 4]);
+        $revisions[] = $this->export()['revision'];
+
+        self::assertSame($revisions, array_unique($revisions));
+        self::assertSame($revisions[2], $this->export()['revision']);
+    }
+
+    #[Test]
     public function recordIndexedInTwoFoldersHasTwoIds(): void
     {
         $this->writeExportSite(['enabled' => true, 'tokenEnv' => self::TOKEN_ENV, 'startingPoints' => '20,21']);
@@ -149,7 +163,7 @@ final class IndexExportTest extends FunctionalTestCase
     {
         $this->writeExportSite(['enabled' => true, 'tokenEnv' => self::TOKEN_ENV, 'startingPoints' => '51']);
 
-        self::assertSame(['total' => 0, 'documents' => [], 'next' => null], $this->export());
+        self::assertSame(['total' => 0, 'revision' => '', 'documents' => [], 'next' => null], $this->export());
     }
 
     #[Test]
