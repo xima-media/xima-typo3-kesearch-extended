@@ -404,8 +404,10 @@ the same restrictions as the result list:
 
     *   The page a record links to is checked with its parent pages that
         extend their restrictions to subpages, also when
-        ``config.typolinkLinkAccessRestrictedPages`` links protected pages. A
-        content element is no source once it was moved to another page.
+        ``config.typolinkLinkAccessRestrictedPages`` links protected pages.
+        A record indexed in another language also needs the visible
+        translation of that page. A content element is no source once it was
+        moved to another page.
     *   Content elements and news are looked up with the restrictions of the
         visitor. A translation connected to a record in the default language
         is only used while that record is visible too.

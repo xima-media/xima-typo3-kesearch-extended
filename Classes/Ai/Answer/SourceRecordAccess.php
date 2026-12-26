@@ -8,7 +8,7 @@ use TYPO3\CMS\Core\Context\Context;
 use TYPO3\CMS\Core\Database\Connection;
 use TYPO3\CMS\Core\Database\ConnectionPool;
 use TYPO3\CMS\Core\Database\Query\Restriction\FrontendRestrictionContainer;
-use TYPO3\CMS\Core\Exception\Page\PageNotFoundException;
+use TYPO3\CMS\Core\Exception\Page\RootLineException;
 use TYPO3\CMS\Core\LinkHandling\Exception\UnknownLinkHandlerException;
 use TYPO3\CMS\Core\LinkHandling\Exception\UnknownUrnException;
 use TYPO3\CMS\Core\LinkHandling\LinkService;
@@ -19,10 +19,10 @@ use TYPO3\CMS\Core\Utility\RootlineUtility;
 /**
  * Checks an index row live with the frontend restrictions of the visitor:
  * deleted, hidden, start and end time and user groups. This covers the page
- * the row links to with its parent pages that extend their restrictions to
- * subpages, and the record of content elements and news. A connected
- * translation is only shown together with its record in the default language,
- * so both have to pass.
+ * the row links to with its translation and its parent pages that extend
+ * their restrictions to subpages, and the record of content elements and
+ * news. A connected translation is only shown together with its record in the
+ * default language, so both have to pass.
  *
  * Building the link checks no access: with
  * `config.typolinkLinkAccessRestrictedPages` it links protected pages, and it
@@ -58,7 +58,7 @@ final readonly class SourceRecordAccess
     {
         $table = self::TABLES[$type] ?? '';
         $target = $this->targetOf($row);
-        if (!isset($GLOBALS['TCA'][$table]) || $target === null || !$this->isPageVisible($target['page'])) {
+        if (!isset($GLOBALS['TCA'][$table]) || $target === null || !$this->isPageVisible($target['page'], (int)($row['language'] ?? 0))) {
             return false;
         }
 
@@ -99,13 +99,14 @@ final readonly class SourceRecordAccess
 
     /**
      * Like in the frontend, a parent page restricts its subpages only with
-     * `extendToSubpages`.
+     * `extendToSubpages`. A row indexed from a translation needs the
+     * translation of its page, which can be hidden or scheduled on its own.
      */
-    private function isPageVisible(int $pageId): bool
+    private function isPageVisible(int $pageId, int $languageId): bool
     {
         try {
             $rootline = GeneralUtility::makeInstance(RootlineUtility::class, $pageId, '', $this->context)->get();
-        } catch (PageNotFoundException) {
+        } catch (RootLineException) {
             return false;
         }
         $restrictingPages = [$pageId];
@@ -125,7 +126,25 @@ final readonly class SourceRecordAccess
             ->executeQuery()
             ->fetchOne();
 
-        return $visiblePages === count($restrictingPages);
+        return $visiblePages === count($restrictingPages)
+            && ($languageId <= 0 || $this->hasVisibleTranslation($pageId, $languageId));
+    }
+
+    private function hasVisibleTranslation(int $pageId, int $languageId): bool
+    {
+        $queryBuilder = $this->connectionPool->getQueryBuilderForTable('pages');
+        $queryBuilder->setRestrictions(new FrontendRestrictionContainer($this->context));
+
+        return $queryBuilder
+            ->select('uid')
+            ->from('pages')
+            ->where(
+                $queryBuilder->expr()->eq('l10n_parent', $queryBuilder->createNamedParameter($pageId, Connection::PARAM_INT)),
+                $queryBuilder->expr()->eq('sys_language_uid', $queryBuilder->createNamedParameter($languageId, Connection::PARAM_INT)),
+            )
+            ->setMaxResults(1)
+            ->executeQuery()
+            ->fetchOne() !== false;
     }
 
     /**

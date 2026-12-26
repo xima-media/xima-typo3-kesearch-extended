@@ -165,6 +165,7 @@ final class AnswerSourceFinderTest extends FunctionalTestCase
 
         return [
             'protected page' => [[3 => ['fe_group' => '1'], 10 => ['fe_group' => '1']], false, true],
+            'deleted page' => [[3 => ['deleted' => 1], 10 => ['deleted' => 1]], false, false],
             'protected parent extending to subpages' => [[30 => $parent + ['fe_group' => '1', 'extendToSubpages' => 1]], false, true],
             'hidden parent extending to subpages' => [[30 => $parent + ['hidden' => 1, 'extendToSubpages' => 1]], false, false],
             'expired parent extending to subpages' => [[30 => $parent + ['endtime' => 946684800, 'extendToSubpages' => 1]], false, false],
@@ -203,6 +204,34 @@ final class AnswerSourceFinderTest extends FunctionalTestCase
 
         self::assertSame($visitorsSee ? $onPages : [], $this->titlesAmong($onPages));
         self::assertSame($membersSee ? $onPages : [], $this->titlesAmong($onPages, $member));
+    }
+
+    /**
+     * @return array<string, array{array<string, int>}>
+     */
+    public static function translationRestrictionsSinceTheLastIndexing(): array
+    {
+        return [
+            'hidden' => [['hidden' => 1]],
+            'deleted' => [['deleted' => 1]],
+            'scheduled' => [['starttime' => 2000000000]],
+        ];
+    }
+
+    /**
+     * @param array<string, int> $fields
+     */
+    #[Test]
+    #[DataProvider('translationRestrictionsSinceTheLastIndexing')]
+    public function rowsOfPageTranslationsRestrictedSinceTheLastIndexingAreNoSources(array $fields): void
+    {
+        $this->writeAnswerSite();
+        self::assertSame(['Notebook guide', 'Notebook-Messe'], $this->sortedTitles(self::BASE . 'de/', self::QUESTION));
+
+        $this->getConnectionPool()->getConnectionForTable('pages')->update('pages', $fields, ['uid' => 103]);
+
+        self::assertSame(['Notebook guide'], $this->sortedTitles(self::BASE . 'de/', self::QUESTION));
+        self::assertContains('Notebook fair', $this->sortedTitles(self::BASE, self::QUESTION));
     }
 
     #[Test]
