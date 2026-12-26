@@ -40,9 +40,6 @@ final readonly class ZeroResultsController
         $site = $page !== null ? $this->findSite((int)$page['uid']) : null;
         $view = $this->moduleTemplateFactory->create($request);
         $view->setTitle($this->getLanguageService()->sL(self::LABELS . 'title'));
-        if ($page !== null) {
-            $view->getDocHeaderComponent()->setMetaInformation($page);
-        }
 
         if ($page === null || !$site instanceof Site) {
             $view->assign('missingSite', true);
