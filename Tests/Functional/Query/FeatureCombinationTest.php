@@ -9,16 +9,19 @@ use PHPUnit\Framework\Attributes\Test;
 use TYPO3\TestingFramework\Core\Functional\FunctionalTestCase;
 use Xima\XimaTypo3KesearchExtended\Configuration\FeatureSettings;
 use Xima\XimaTypo3KesearchExtended\Tests\Functional\Configuration\SiteTrait;
+use Xima\XimaTypo3KesearchExtended\Tests\Functional\WordParts\WordPartsTrait;
 
 /**
- * Synonyms, keywords and the ranking factor all change the same query. Every
- * combination of them, with and without a facet and a date filter, has to find
- * what each feature finds alone and count the facets of exactly these results.
+ * Synonyms, keywords, the ranking factor and word parts all change the same
+ * query. Every combination of them, with and without a facet and a date
+ * filter, has to find what each feature finds alone and count the facets of
+ * exactly these results.
  */
 final class FeatureCombinationTest extends FunctionalTestCase
 {
     use SearchIndexTrait;
     use SiteTrait;
+    use WordPartsTrait;
 
     private const SEARCH_WORD = 'notebook';
 
@@ -32,13 +35,15 @@ final class FeatureCombinationTest extends FunctionalTestCase
 
     private const FOUND_BY_KEYWORD = ['Docking station'];
 
+    private const FOUND_BY_WORD_PART = ['Subnotebook sleeve'];
+
     private const WITH_KEYWORD = ['Docking station', 'Shoulder bag'];
 
-    private const PRODUCTS = ['Docking station', 'Office laptop', 'Shoulder bag'];
+    private const PRODUCTS = ['Docking station', 'Office laptop', 'Shoulder bag', 'Subnotebook sleeve'];
 
-    private const IN_DATE_RANGE = ['Docking station', 'Notebook fair', 'Office laptop'];
+    private const IN_DATE_RANGE = ['Docking station', 'Notebook fair', 'Office laptop', 'Subnotebook sleeve'];
 
-    private const RANKING_FACTORS = ['Docking station' => 0.5, 'Laptop workshop' => 1.0, 'Notebook fair' => 1.0, 'Office laptop' => 3.0, 'Shoulder bag' => 4.0];
+    private const RANKING_FACTORS = ['Docking station' => 0.5, 'Laptop workshop' => 1.0, 'Notebook fair' => 1.0, 'Office laptop' => 3.0, 'Shoulder bag' => 4.0, 'Subnotebook sleeve' => 2.0];
 
     protected array $testExtensionsToLoad = [
         'tpwd/ke_search',
@@ -54,15 +59,16 @@ final class FeatureCombinationTest extends FunctionalTestCase
     protected function tearDown(): void
     {
         unset($GLOBALS['TYPO3_REQUEST']);
+        $this->switchWordParts(false);
         parent::tearDown();
     }
 
     /**
-     * @return \Generator<string, array{bool, bool, bool, bool, bool}>
+     * @return \Generator<string, array{bool, bool, bool, bool, bool, bool}>
      */
     public static function combinationProvider(): \Generator
     {
-        $names = ['synonyms', 'keywords', 'ranking factor', 'facet', 'date filter'];
+        $names = ['synonyms', 'keywords', 'ranking factor', 'word parts', 'facet', 'date filter'];
         for ($combination = 0; $combination < 2 ** count($names); $combination++) {
             $switches = array_map(static fn (int $bit): bool => ($combination >> $bit & 1) === 1, array_keys($names));
             $enabled = array_keys(array_filter(array_combine($names, $switches)));
@@ -72,25 +78,25 @@ final class FeatureCombinationTest extends FunctionalTestCase
 
     #[Test]
     #[DataProvider('combinationProvider')]
-    public function combinationFindsWhatEachFeatureFinds(bool $synonyms, bool $keywords, bool $rankingFactor, bool $facet, bool $dateFilter): void
+    public function combinationFindsWhatEachFeatureFinds(bool $synonyms, bool $keywords, bool $rankingFactor, bool $wordParts, bool $facet, bool $dateFilter): void
     {
         $filter = $this->filter($facet, $dateFilter);
-        $this->enableFeatures($synonyms, $keywords, $rankingFactor);
+        $this->enableFeatures($synonyms, $keywords, $rankingFactor, $wordParts);
 
         $results = $this->searchResults(self::SEARCH_WORD, $filter);
         $titles = array_keys($results);
         sort($titles);
 
-        self::assertSame($this->expectedTitles($synonyms, $keywords, $facet, $dateFilter), $titles);
+        self::assertSame($this->expectedTitles($synonyms, $keywords, $wordParts, $facet, $dateFilter), $titles);
         self::assertSame($this->countTags($results), $this->tagCounts(self::SEARCH_WORD, $filter), 'Facet counts');
     }
 
     #[Test]
     #[DataProvider('combinationProvider')]
-    public function combinationSortsByTheBoostedAndWeightedScore(bool $synonyms, bool $keywords, bool $rankingFactor, bool $facet, bool $dateFilter): void
+    public function combinationSortsByTheBoostedAndWeightedScore(bool $synonyms, bool $keywords, bool $rankingFactor, bool $wordParts, bool $facet, bool $dateFilter): void
     {
         $filter = $this->filter($facet, $dateFilter);
-        $this->enableFeatures($synonyms, $keywords, $rankingFactor);
+        $this->enableFeatures($synonyms, $keywords, $rankingFactor, $wordParts);
         $scores = $this->searchScores(self::SEARCH_WORD, $filter);
 
         $sortedScores = $scores;
@@ -98,7 +104,7 @@ final class FeatureCombinationTest extends FunctionalTestCase
         self::assertSame(array_keys($sortedScores), array_keys($scores), 'Results are sorted by score');
 
         if ($rankingFactor) {
-            $this->enableFeatures($synonyms, $keywords, false);
+            $this->enableFeatures($synonyms, $keywords, false, $wordParts);
             $unweightedScores = $this->searchScores(self::SEARCH_WORD, $filter);
             foreach ($scores as $title => $score) {
                 self::assertEqualsWithDelta(self::RANKING_FACTORS[$title] * $unweightedScores[$title], $score, 0.0001, $title);
@@ -107,7 +113,7 @@ final class FeatureCombinationTest extends FunctionalTestCase
 
         // Keywords also extend the columns that ke_search scores, so only a weight of 0 isolates the boost.
         if ($keywords) {
-            $this->enableFeatures($synonyms, true, $rankingFactor, 0.0);
+            $this->enableFeatures($synonyms, true, $rankingFactor, $wordParts, 0.0);
             $unboostedScores = $this->searchScores(self::SEARCH_WORD, $filter);
             foreach ($scores as $title => $score) {
                 if (in_array($title, self::WITH_KEYWORD, true)) {
@@ -118,13 +124,21 @@ final class FeatureCombinationTest extends FunctionalTestCase
             }
         }
 
-        if (!$synonyms && !$keywords && !$rankingFactor) {
+        $insideMatches = array_intersect_key($scores, array_flip(self::FOUND_BY_WORD_PART));
+        $otherMatches = array_diff_key($scores, $insideMatches);
+        if ($insideMatches !== [] && $otherMatches !== []) {
+            self::assertGreaterThan(max($insideMatches), min($otherMatches), 'Inside matches come last');
+        }
+
+        if (!$synonyms && !$keywords && !$rankingFactor && !$wordParts) {
             self::assertSame($this->withoutExtension(fn (): array => $this->searchScores(self::SEARCH_WORD, $filter)), $scores);
         }
     }
 
-    private function enableFeatures(bool $synonyms, bool $keywords, bool $rankingFactor, float $keywordsWeight = 2.0): void
+    private function enableFeatures(bool $synonyms, bool $keywords, bool $rankingFactor, bool $wordParts, float $keywordsWeight = 2.0): void
     {
+        $this->switchWordParts($wordParts);
+        $this->fillWordParts($keywords);
         $this->setRequestSite($this->createSite(
             sprintf('combination-%d%d%d-%d', $synonyms, $keywords, $rankingFactor, $keywordsWeight),
             1,
@@ -156,12 +170,13 @@ final class FeatureCombinationTest extends FunctionalTestCase
     /**
      * @return list<string>
      */
-    private function expectedTitles(bool $synonyms, bool $keywords, bool $facet, bool $dateFilter): array
+    private function expectedTitles(bool $synonyms, bool $keywords, bool $wordParts, bool $facet, bool $dateFilter): array
     {
         $titles = [
             ...self::FOUND_BY_TEXT,
             ...($synonyms ? self::FOUND_BY_SYNONYM : []),
             ...($keywords ? self::FOUND_BY_KEYWORD : []),
+            ...($wordParts ? self::FOUND_BY_WORD_PART : []),
         ];
         if ($facet) {
             $titles = array_intersect($titles, self::PRODUCTS);

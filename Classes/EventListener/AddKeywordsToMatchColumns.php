@@ -8,7 +8,7 @@ use Psr\Log\LoggerInterface;
 use Tpwd\KeSearch\Event\MatchColumnsEvent;
 use Tpwd\KeSearch\Lib\Db;
 use Xima\XimaTypo3KesearchExtended\Configuration\FeatureSettings;
-use Xima\XimaTypo3KesearchExtended\Ranking\KeywordsSchema;
+use Xima\XimaTypo3KesearchExtended\Indexing\IndexSchema;
 use Xima\XimaTypo3KesearchExtended\Ranking\RankingField;
 
 /**
@@ -26,7 +26,7 @@ final class AddKeywordsToMatchColumns
 
     public function __construct(
         private readonly FeatureSettings $featureSettings,
-        private readonly KeywordsSchema $keywordsSchema,
+        private readonly IndexSchema $indexSchema,
         private readonly LoggerInterface $logger,
     ) {
     }
@@ -46,10 +46,10 @@ final class AddKeywordsToMatchColumns
             return;
         }
 
-        if (!$this->keywordsSchema->hasCombinedIndex()) {
+        if (!$this->indexSchema->hasCombinedIndex()) {
             $this->logWarningOnce(
                 'The FULLTEXT index "{index}" is missing, keywords do not find results until the database schema is updated.',
-                ['index' => KeywordsSchema::COMBINED_INDEX]
+                ['index' => IndexSchema::COMBINED_INDEX]
             );
 
             return;

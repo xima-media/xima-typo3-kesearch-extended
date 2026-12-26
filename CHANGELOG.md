@@ -9,6 +9,7 @@ All notable changes to this project are documented in this file. The format foll
 ### Added
 
 - JSON search: with site setting `kesearchExtended.searchApi.enabled` (off by default), a `GET` with `tx_ximatypo3kesearchextended_search[sword|page|filter]` to the page of a ke_search plugin returns the results of the plugin through `SearchService`, with its starting points, filters, preselected filters, sorting and results per page; each result has only `title`, `url`, `type`, `teaser` and `date`, the facets count the results per option like the plugin, and only options of the plugin's filters can be selected
+- Word parts: with extension configuration `wordParts` (off by default) and a full indexing run, search words are found inside words, "burg" finds "Hamburg"; results that ke_search finds on its own stay above them in their order, the facets count them, and the plugin highlights them; the index grows about fivefold, keywords count where the site of the storage folder has the keywords boost on, and nothing is stored while the setting is off
 
 ## [0.5.0] - 2026-12-26
 

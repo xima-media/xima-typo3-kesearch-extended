@@ -260,8 +260,16 @@ Extension configuration
 
 Settings that shape the shared index apply to all sites. Change them in
 :guilabel:`Admin Tools > Settings > Extension Configuration`, extension
-``xima_typo3_kesearch_extended``. They are only used with
-:ref:`AiM <installation-ai>`.
+``xima_typo3_kesearch_extended``. All settings except
+:confval:`extconf-word-parts` are only used with :ref:`AiM <installation-ai>`.
+
+..  confval:: wordParts
+    :name: extconf-word-parts
+    :type: boolean
+    :default: 0
+
+    Finds search words inside words, see :ref:`word-parts`. Each change needs a
+    full indexing run.
 
 ..  confval:: embeddingModel
     :name: extconf-embedding-model

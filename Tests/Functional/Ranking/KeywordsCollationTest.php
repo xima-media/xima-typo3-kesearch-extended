@@ -11,7 +11,7 @@ use TYPO3\CMS\Core\Database\Schema\SchemaMigrator;
 use TYPO3\CMS\Core\Database\Schema\SqlReader;
 use TYPO3\TestingFramework\Core\Functional\FunctionalTestCase;
 use Xima\XimaTypo3KesearchExtended\Configuration\FeatureSettings;
-use Xima\XimaTypo3KesearchExtended\Ranking\KeywordsSchema;
+use Xima\XimaTypo3KesearchExtended\Indexing\IndexSchema;
 use Xima\XimaTypo3KesearchExtended\Ranking\RankingField;
 use Xima\XimaTypo3KesearchExtended\Tests\Functional\Configuration\SiteTrait;
 use Xima\XimaTypo3KesearchExtended\Tests\Functional\Query\SearchIndexTrait;
@@ -105,7 +105,7 @@ final class KeywordsCollationTest extends FunctionalTestCase
         )->fetchOne();
         $otherCollation = $tableCollation === 'utf8mb4_general_ci' ? 'utf8mb4_unicode_ci' : 'utf8mb4_general_ci';
 
-        $alterations = ['DROP INDEX ' . KeywordsSchema::COMBINED_INDEX];
+        $alterations = ['DROP INDEX ' . IndexSchema::COMBINED_INDEX];
         foreach (self::CONTENT_COLUMNS as $column => $type) {
             $alterations[] = sprintf('MODIFY %s %s CHARACTER SET utf8mb4 COLLATE %s', $column, $type, $otherCollation);
         }

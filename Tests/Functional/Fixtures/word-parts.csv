@@ -1,0 +1,24 @@
+"pages",,,,,,,
+,"uid","pid","title","slug","is_siteroot","doktype"
+,1,0,"Root","/",1,1
+,20,1,"Storage","/storage",0,254
+"tx_kesearch_index",,,,,,,
+,"uid","pid","title","content","type","language","tags"
+,1,20,"Burg Rabenstein","Die Burg liegt hoch über dem Tal","page",0,"#castle#"
+,2,20,"Burgführung","Rundgang für Familien am Sonntag","page",0,"#tour#"
+,3,20,"Stadtmuseum","Plakate der Burgfestspiele seit dem Jahr 1950","page",0,"#tour#"
+,4,20,"Hamburg","Hafen, Elbe und Speicherstadt","page",0,"#city#"
+,5,20,"Wasserburg","Ein Schloss mitten im See","page",0,"#castle#"
+,6,20,"Wehrturm","Ein Turm an der alten Stadtmauer","page",0,"#castle#"
+,7,20,"Turmuhr","Die Uhr schlägt jede Stunde","page",0,"#tour#"
+,8,20,"Bäckerei","Brot und Kuchen jeden Morgen","page",0,""
+,9,20,"Garten","Blumen, Kräuter und Gemüse","page",0,""
+,10,20,"Bibliothek","Bücher und Zeitschriften zum Ausleihen","page",0,""
+,11,20,"Schwimmbad","Becken mit warmem Wasser","page",0,""
+,12,20,"Kontakt","Telefon und Adresse des Teams","page",0,""
+,13,20,"Impressum","Angaben zum Anbieter","page",0,""
+,14,20,"Fahrradverleih","Räder für Ausflüge mieten","page",0,""
+,15,20,"Wochenmarkt","Obst und Käse aus der Region","page",0,""
+,16,20,"Theater","Spielplan der neuen Saison","page",0,""
+,17,20,"Burgfest am Turmplatz","Feier mit Musik","page",0,"#tour#"
+,18,20,"Burg und Wehrturm","Die Burg hat einen Wehrturm","page",0,"#castle#"

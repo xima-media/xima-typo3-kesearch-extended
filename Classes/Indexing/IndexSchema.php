@@ -2,22 +2,24 @@
 
 declare(strict_types=1);
 
-namespace Xima\XimaTypo3KesearchExtended\Ranking;
+namespace Xima\XimaTypo3KesearchExtended\Indexing;
 
 use Doctrine\DBAL\Platforms\AbstractMySQLPlatform;
 use TYPO3\CMS\Core\Database\Connection;
 use TYPO3\CMS\Core\Database\ConnectionPool;
 
 /**
- * Reads the parts of the index table that keywords depend on from the
- * database, because they can differ from the definitions of ke_search and
- * this extension on tables that existed before the extension was installed.
+ * Reads the parts of the index table that keywords and word parts depend on
+ * from the database, because they can differ from the definitions of ke_search
+ * and this extension on tables that existed before the extension was installed.
  */
-class KeywordsSchema
+class IndexSchema
 {
     public const COMBINED_INDEX = 'tx_ximatypo3kesearchextended_contentkeywords';
 
     public const KEYWORDS_INDEX = 'tx_ximatypo3kesearchextended_keywords';
+
+    public const WORD_PARTS_INDEX = 'tx_ximatypo3kesearchextended_wordparts';
 
     private const TABLE = 'tx_kesearch_index';
 
@@ -48,9 +50,15 @@ class KeywordsSchema
         return $this->hasIndex(self::KEYWORDS_INDEX);
     }
 
+    public function hasWordPartsIndex(): bool
+    {
+        return $this->hasIndex(self::WORD_PARTS_INDEX);
+    }
+
     /**
      * A FULLTEXT index needs one collation for all its columns, so the
-     * keywords follow the title column of ke_search.
+     * keywords follow the title column of ke_search. The word parts follow it
+     * too, so they fold letters like the columns they are built from.
      *
      * @return array{charset: string, collation: string}|null null while the table does not exist yet
      */
