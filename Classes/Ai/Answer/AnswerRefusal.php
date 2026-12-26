@@ -11,4 +11,6 @@ enum AnswerRefusal: string
     case NoQuestion = 'noQuestion';
     case QuestionTooLong = 'questionTooLong';
     case LimitReached = 'limitReached';
+    case NoSources = 'noSources';
+    case Failed = 'failed';
 }

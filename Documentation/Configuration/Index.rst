@@ -219,6 +219,16 @@ site configuration module, category :guilabel:`ke_search extended`.
     ``file:pdf`` matches ``file``. Only for pages is access checked live, see
     :ref:`answer sources <configuration-answer-sources>`.
 
+..  confval:: kesearchExtended.answer.prompt
+    :name: setting-answer-prompt
+    :type: text
+    :default: Answer briefly, in plain text and in the language of the question.
+
+    Label :guilabel:`Instruction for answers`. Tells the AI how to answer, for
+    example how long and in which tone. The rules to answer only from the
+    sources, to say so when they do not answer the question and to cite them
+    are always added and cannot be changed here.
+
 The settings editor writes the changed values to the ``settings.yaml`` of the
 site, which can also be edited directly:
 
@@ -408,6 +418,80 @@ The answer is escaped before a visitor sees it. Links are only created for
 citations like ``[1]`` and point to the URL of that source. Links and URLs
 written by the model itself are removed.
 
-Answers are cached for an hour, separately for each site, language and
-combination of frontend user groups. The cache identifier contains the question
-as a keyed hash only. Flushing the frontend caches empties it.
+Answers are cached for an hour, separately for each site, language,
+combination of frontend user groups, instruction and set of sources. The
+sources are searched for every question, so an answer from a source that has
+expired or was restricted since is not reused. The cache identifier contains
+the question as a keyed hash only. Flushing the frontend caches empties it, so
+flush them after changing :confval:`extconf-answer-provider`.
+Every question counts towards the limits, also one answered from the cache.
+
+..  _configuration-answer-endpoint:
+
+Asking a question
+~~~~~~~~~~~~~~~~~
+
+Send the question as form field ``tx_ximatypo3kesearchextended_answer`` in a
+``POST`` request to any page of the site. Other requests are rendered as usual,
+so prefetching and crawlers do not use up the limits.
+
+..  code-block:: bash
+
+    curl -N https://example.com/ \
+        --data-urlencode 'tx_ximatypo3kesearchextended_answer=When are you open?'
+
+A refused question gets a JSON object with the reason:
+
+..  code-block:: json
+
+    {"refusal": "limitReached"}
+
+=====================  ======  ==============================================
+Refusal                Status  Reason
+=====================  ======  ==============================================
+``noQuestion``         400     The question is empty.
+``questionTooLong``    400     See :confval:`setting-answer-max-question-length`.
+``limitReached``       429     A limit of the extension configuration.
+``noProvider``         503     No AiM or no :confval:`extconf-answer-provider`.
+``noSources``          200     No source matches, the provider is not asked.
+=====================  ======  ==============================================
+
+With :confval:`setting-answer-enabled` off the page is rendered as if the field
+was not sent.
+
+An answer is sent as `Server-Sent Events
+<https://html.spec.whatwg.org/multipage/server-sent-events.html>`__ while the
+model writes it. The data of every event is JSON:
+
+``sources``
+    The first event: a list of the sources with ``title`` and ``url``. The
+    citation ``[1]`` refers to the first one.
+
+``text``
+    A part of the answer as escaped HTML. Citations are links to their source.
+
+``done``
+    The answer is complete.
+
+``error``
+    The provider failed or sent no text, with ``{"refusal": "failed"}``. The
+    text sent so far is incomplete. The failure is logged with its error code,
+    without question, sources or provider message.
+
+..  code-block:: text
+
+    event: sources
+    data: [{"title":"Opening hours","url":"https://example.com/hours"}]
+
+    event: text
+    data: "Open daily from 9 to 17 "
+
+    event: text
+    data: "<a href=\"https://example.com/hours\">[1]</a>."
+
+    event: done
+    data: {}
+
+The response carries ``X-Accel-Buffering: no``, which nginx needs to pass the
+events on at once. Other proxies in front of the site must not buffer
+``text/event-stream`` responses either.

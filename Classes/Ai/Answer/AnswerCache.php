@@ -13,8 +13,10 @@ use TYPO3\CMS\Core\Site\Entity\SiteLanguage;
 
 /**
  * Answers depend on the sources a visitor may see, so they are only shared with
- * visitors of the same site, language and frontend user groups. The question is
- * part of the key as a keyed hash only.
+ * visitors of the same site, language and frontend user groups, and only for the
+ * same instruction and sources. Sources are searched for every question, so a
+ * source that expired or was restricted since changes the key instead of being
+ * answered from the cache. The question is part of the key as a keyed hash only.
  */
 final readonly class AnswerCache
 {
@@ -25,19 +27,28 @@ final readonly class AnswerCache
     ) {
     }
 
-    public function get(ServerRequestInterface $request, string $question): ?string
+    /**
+     * @param list<AnswerSource> $sources
+     */
+    public function get(ServerRequestInterface $request, string $question, string $instruction, array $sources): ?string
     {
-        $answer = $this->answerCache->get($this->identifier($request, $question));
+        $answer = $this->answerCache->get($this->identifier($request, $question, $instruction, $sources));
 
         return is_string($answer) ? $answer : null;
     }
 
-    public function set(ServerRequestInterface $request, string $question, string $answer): void
+    /**
+     * @param list<AnswerSource> $sources
+     */
+    public function set(ServerRequestInterface $request, string $question, string $instruction, array $sources, string $answer): void
     {
-        $this->answerCache->set($this->identifier($request, $question), $answer);
+        $this->answerCache->set($this->identifier($request, $question, $instruction, $sources), $answer);
     }
 
-    private function identifier(ServerRequestInterface $request, string $question): string
+    /**
+     * @param list<AnswerSource> $sources
+     */
+    private function identifier(ServerRequestInterface $request, string $question, string $instruction, array $sources): string
     {
         $site = $request->getAttribute('site');
         $language = $request->getAttribute('language');
@@ -48,7 +59,9 @@ final readonly class AnswerCache
             $site instanceof Site ? $site->getIdentifier() : '',
             $language instanceof SiteLanguage ? $language->getLanguageId() : 0,
             array_values(array_unique($groupIds)),
-            mb_strtolower(preg_replace('/\s+/u', ' ', trim($question)) ?? $question),
+            trim($question),
+            $instruction,
+            array_map(static fn (AnswerSource $source): array => [$source->title, $source->url, $source->content], $sources),
         ]), self::class);
     }
 }
