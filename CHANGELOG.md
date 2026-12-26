@@ -6,6 +6,10 @@ All notable changes to this project are documented in this file. The format foll
 
 ## [Unreleased]
 
+### Added
+
+- JSON search: with site setting `kesearchExtended.searchApi.enabled` (off by default), a `GET` with `tx_ximatypo3kesearchextended_search[sword|page|filter]` to the page of a ke_search plugin returns the results of the plugin through `SearchService`, with its starting points, filters, preselected filters, sorting and results per page; each result has only `title`, `url`, `type`, `teaser` and `date`, the facets count the results per option like the plugin, and only options of the plugin's filters can be selected
+
 ## [0.5.0] - 2026-12-26
 
 ### Added

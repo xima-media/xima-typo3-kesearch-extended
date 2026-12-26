@@ -1,0 +1,61 @@
+"pages",,,,,,,,,,
+,"uid","pid","title","slug","doktype","is_siteroot","sys_language_uid","l10n_parent","fe_group",
+,1,0,"Root","/",1,1,0,0,"",
+,2,1,"Search","/search",1,0,0,0,"",
+,3,1,"Member search","/member-search",1,0,0,0,"1",
+,4,1,"About","/about",1,0,0,0,"",
+,5,1,"Products","/products",1,0,0,0,"",
+,6,1,"Sorted","/sorted",1,0,0,0,"",
+,7,1,"Without storage","/without-storage",1,0,0,0,"",
+,20,1,"Storage","/storage",254,0,0,0,"",
+,21,1,"Archive","/archive",254,0,0,0,"",
+,101,0,"Start","/",1,1,1,1,"",
+,102,1,"Suche","/suche",1,0,1,2,"",
+"fe_groups",,,,,,,,,,
+,"uid","pid","title",,,,,,,
+,1,1,"Members",,,,,,,
+"fe_users",,,,,,,,,,
+,"uid","pid","username","password","usergroup",,,,,
+,1,1,"member","-","1",,,,,
+"tt_content",,,,,,,,,,
+,"uid","pid","CType","colPos","sorting","sys_language_uid","pages","pi_flexform",,
+,900,2,"ke_search_pi1",0,1,-1,"20","<?xml version=""1.0"" encoding=""utf-8"" standalone=""yes"" ?><T3FlexForms><data><sheet index=""MAIN""><language index=""lDEF""><field index=""resultPage""><value index=""vDEF"">2</value></field><field index=""countSearchPhrases""><value index=""vDEF"">0</value></field></language></sheet><sheet index=""sorting""><language index=""lDEF""><field index=""sortByAdmin""><value index=""vDEF"">score desc</value></field><field index=""sortWithoutSearchword""><value index=""vDEF"">sortdate desc</value></field><field index=""showSortInFrontend""><value index=""vDEF"">0</value></field></language></sheet><sheet index=""view""><language index=""lDEF""><field index=""highlightSword""><value index=""vDEF"">1</value></field><field index=""previewMode""><value index=""vDEF"">abstract</value></field><field index=""resultChars""><value index=""vDEF"">60</value></field></language></sheet><sheet index=""pagebrowser""><language index=""lDEF""><field index=""resultsPerPage""><value index=""vDEF"">3</value></field></language></sheet><sheet index=""filter""><language index=""lDEF""><field index=""filters""><value index=""vDEF"">1</value></field><field index=""checkFilterCondition""><value index=""vDEF"">multi</value></field></language></sheet></data></T3FlexForms>",,
+,901,2,"ke_search_pi2",0,2,-1,"20","<?xml version=""1.0"" encoding=""utf-8"" standalone=""yes"" ?><T3FlexForms><data><sheet index=""MAIN""><language index=""lDEF""><field index=""loadFlexformsFromOtherCE""><value index=""vDEF"">900</value></field></language></sheet></data></T3FlexForms>",,
+,902,3,"ke_search_pi1",0,1,-1,"20","<?xml version=""1.0"" encoding=""utf-8"" standalone=""yes"" ?><T3FlexForms><data><sheet index=""MAIN""><language index=""lDEF""><field index=""resultPage""><value index=""vDEF"">3</value></field></language></sheet></data></T3FlexForms>",,
+,903,5,"ke_search_pi2",0,1,-1,"20","<?xml version=""1.0"" encoding=""utf-8"" standalone=""yes"" ?><T3FlexForms><data><sheet index=""MAIN""><language index=""lDEF""><field index=""loadFlexformsFromOtherCE""><value index=""vDEF"">904</value></field></language></sheet></data></T3FlexForms>",,
+,904,5,"ke_search_pi1",0,2,-1,"20","<?xml version=""1.0"" encoding=""utf-8"" standalone=""yes"" ?><T3FlexForms><data><sheet index=""MAIN""><language index=""lDEF""><field index=""resultPage""><value index=""vDEF"">5</value></field></language></sheet><sheet index=""filter""><language index=""lDEF""><field index=""filters""><value index=""vDEF"">1</value></field><field index=""preselected_filters""><value index=""vDEF"">1</value></field></language></sheet></data></T3FlexForms>",,
+,905,6,"ke_search_pi1",0,1,-1,"20","<?xml version=""1.0"" encoding=""utf-8"" standalone=""yes"" ?><T3FlexForms><data><sheet index=""MAIN""><language index=""lDEF""><field index=""resultPage""><value index=""vDEF"">6</value></field></language></sheet><sheet index=""sorting""><language index=""lDEF""><field index=""sortWithoutSearchword""><value index=""vDEF"">title asc</value></field><field index=""showSortInFrontend""><value index=""vDEF"">1</value></field><field index=""sortByVisitor""><value index=""vDEF"">score,title</value></field></language></sheet></data></T3FlexForms>",,
+,906,6,"ke_search_pi2",0,2,-1,"20","<?xml version=""1.0"" encoding=""utf-8"" standalone=""yes"" ?><T3FlexForms><data><sheet index=""MAIN""><language index=""lDEF""><field index=""loadFlexformsFromOtherCE""><value index=""vDEF"">905</value></field></language></sheet></data></T3FlexForms>",,
+,907,7,"ke_search_pi1",0,1,-1,"","<?xml version=""1.0"" encoding=""utf-8"" standalone=""yes"" ?><T3FlexForms><data><sheet index=""MAIN""><language index=""lDEF""><field index=""resultPage""><value index=""vDEF"">7</value></field></language></sheet></data></T3FlexForms>",,
+"tx_kesearch_filters",,,,,,,,,,
+,"uid","pid","title","rendertype","options",,,,,
+,1,20,"Type","select","1,2",,,,,
+,2,20,"Topic","select","2",,,,,
+"tx_kesearch_filteroptions",,,,,,,,,,
+,"uid","pid","title","tag",,,,,,
+,1,20,"Product","product",,,,,,
+,2,20,"Event","event",,,,,,
+"tx_kesearch_index",,,,,,,,,,
+,"uid","pid","title","content","abstract","type","targetpid","tags","sortdate","language","fe_group","starttime"
+,1,20,"Notebook fair","The notebook fair shows every notebook","","page",4,"#event#",1773576000,0,"",0
+,2,20,"Shoulder bag","Fits a notebook up to fourteen inches","","page",4,"#product#",1757937600,0,"",0
+,3,20,"Office notebook","A notebook for the office desk","Office <b>equipment</b> for every desk","page",4,"#product#",1776254400,0,"",0
+,4,20,"Notebook workshop","Repair your own notebook","","page",4,"#event#",1760529600,0,"",0
+,5,20,"Docking station","Connects a notebook to screens and keyboards","","page",4,"#product#",1778846400,0,"",0
+,6,20,"Library","A new reading room","","page",4,"#event#",1771156800,0,"",0
+,7,20,"Contact","Call our team","","page",4,"",1763208000,0,"",0
+,8,20,"Delivery","Parcels arrive soon","","page",4,"#product#",1765800000,0,"",0
+,9,20,"Imprint","Example company","","page",4,"",1763208000,0,"",0
+,10,20,"Garden","Plants and flowers","","page",4,"",1765800000,0,"",0
+,11,20,"Bicycle","Repair shop for city bicycles","","page",4,"#product#",1771156800,0,"",0
+,12,20,"Cycling tour","A guided cycling tour","","page",4,"#event#",1773576000,0,"",0
+,13,20,"Subscription","Subscribe every week","","page",4,"",1763208000,0,"",0
+,14,20,"Kitchen","Pots and pans","","page",4,"#product#",1765800000,0,"",0
+,15,20,"Notebook members","A notebook for members only","","page",4,"#product#",1770000000,0,"1",0
+,16,20,"Notebook preview","The notebook of next year","","page",4,"#product#",1770000000,0,"",2100000000
+,17,20,"Notebook-Messe","Die Messe zeigt jedes Notebook","","page",4,"#event#",1770000000,1,"",0
+,18,21,"Notebook archive","An old notebook","","page",4,"#product#",1770000000,0,"",0
+,19,20,"Travel","Trains and buses","","page",4,"",1763208000,0,"",0
+,20,20,"Weather","Sun and rain","","page",4,"",1763208000,0,"",0
+,21,20,"Museum","Paintings and sculptures","","page",4,"#event#",1763208000,0,"",0
+,22,20,"Bakery","Bread and cakes","","page",4,"#product#",1763208000,0,"",0

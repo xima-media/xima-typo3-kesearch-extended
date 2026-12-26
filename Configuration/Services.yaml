@@ -11,6 +11,8 @@ services:
       - '../Classes/Ai/Answer/{AnswerEventStream,AnswerFailedException,AnswerRefusal,AnswerSource,AnswerTextFilter}.php'
       - '../Classes/Ai/{Embedding,EmbeddingFailedException}.php'
       - '../Classes/Ai/Index/{EmbeddingSchemaException,EmbeddingStatusProvider,SynchronisationResult,VectorTypeDriverMiddleware}.php'
+      - '../Classes/Api/SearchPlugin.php'
+      - '../Classes/Query/GlobalRequest.php'
       - '../Classes/Synonym/{ExpandedSearchWords,SynonymExpander,SynonymGroup}.php'
 
   Xima\XimaTypo3KesearchExtended\Query\SearchQueryHook:

@@ -71,6 +71,7 @@ final class FeatureSettingsTest extends FunctionalTestCase
                 FeatureSettings::ANSWER_MAX_SOURCE_LENGTH,
                 FeatureSettings::ANSWER_SOURCE_TYPES,
                 FeatureSettings::ANSWER_PROMPT,
+                FeatureSettings::SEARCH_API,
             ],
             array_map(static fn (SettingDefinition $setting): string => $setting->key, $settings)
         );
@@ -128,6 +129,7 @@ final class FeatureSettingsTest extends FunctionalTestCase
                 FeatureSettings::ANSWER_MAX_SOURCE_LENGTH => $featureSettings->getAnswerMaxSourceLength(),
                 FeatureSettings::ANSWER_SOURCE_TYPES => implode(',', $featureSettings->getAnswerSourceTypes()),
                 FeatureSettings::ANSWER_PROMPT => $featureSettings->getAnswerPrompt(),
+                FeatureSettings::SEARCH_API => $featureSettings->isSearchApiEnabled(),
             ],
             $defaults
         );
