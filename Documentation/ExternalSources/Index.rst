@@ -209,10 +209,13 @@ The selectors support element names and ``*``, ``#id``, ``.class``,
 space), the child combinator ``>`` and lists separated by commas. Other
 selectors are an invalid configuration.
 
-Every request is anonymous, without cookies or token, and verifies TLS as
-configured in ``$GLOBALS['TYPO3_CONF_VARS']['HTTP']['verify']`` (on by
-default). Up to 5 redirects are followed if they stay on an allowed host; the
-record links to the URL that answered. A record gets:
+Every request is sent without a cookie jar or credentials of its own and
+verifies TLS as configured in ``$GLOBALS['TYPO3_CONF_VARS']['HTTP']['verify']``
+(on by default). Headers set in ``$GLOBALS['TYPO3_CONF_VARS']['HTTP']['headers']``
+are sent too, so don't put credentials such as ``Authorization`` or ``Cookie``
+there when you index foreign websites. Up to 5 redirects are followed if they
+stay on an allowed host; the record links to the URL that answered. A record
+gets:
 
 *   the ``<title>`` as title, the meta description as abstract,
 *   the ``<lastmod>`` of the sitemap as date,
