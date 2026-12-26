@@ -52,6 +52,7 @@ final readonly class Typo3Adapter implements ExternalSourceAdapterInterface
         $token = $this->token($configuration);
         $total = null;
         $received = 0;
+        $ids = [];
         $after = 0;
         do {
             $response = $this->requestPage($configuration->sourceUrl, $after, $token);
@@ -62,7 +63,14 @@ final readonly class Typo3Adapter implements ExternalSourceAdapterInterface
             if ($response['next'] !== null && ($response['documents'] === [] || $response['next'] <= $after)) {
                 throw new SourceUnavailableException(sprintf('The page of the export after %d does not continue it.', $after), 1798300203);
             }
+            if ($received + count($response['documents']) > $total) {
+                throw new SourceUnavailableException(sprintf('The export sent more than the announced %d documents.', $total), 1798300211);
+            }
             foreach ($response['documents'] as $document) {
+                if (isset($ids[$document->id])) {
+                    throw new SourceUnavailableException(sprintf('The export sent document "%s" twice.', $document->id), 1798300212);
+                }
+                $ids[$document->id] = true;
                 $received++;
                 yield $document;
             }

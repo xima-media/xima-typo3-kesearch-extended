@@ -64,7 +64,7 @@ after the value of ``next`` of the previous one, the last page has ``null``:
         "total": 120,
         "documents": [
             {
-                "id": "page:4:0:4:::en-US",
+                "id": "page:4:0:4:::0",
                 "url": "https://example.com/about",
                 "title": "About us",
                 "content": "Opening hours of the library",
@@ -164,16 +164,16 @@ the indexing report and the notification mail of ke_search:
     variable,
 *   an unreachable source, any status other than 200, also 401 and 403, a
     redirect, a broken page, a page that does not continue the previous one, a
-    document with missing or mistyped fields, or fewer records than the export
-    announced,
+    document with missing or mistyped fields, a document sent twice, or more or
+    fewer records than the export announced,
 *   no stored record,
 *   fewer stored records than ``min_ratio`` (default ``0.5``) times the records
     of the source before the run,
 *   an unexpected error.
 
 Single invalid records are skipped and logged: without id, title or language,
-with an id that appeared before, or with a URL that is not ``http`` or
-``https``.
+or with a URL that is not ``http`` or ``https``. An own adapter that yields an
+id twice gets the second record skipped too.
 
 Records are kept for at most ``max_stale_days`` (default ``7``) after the last
 complete run of the source. After that, a failing run lets the cleanup remove

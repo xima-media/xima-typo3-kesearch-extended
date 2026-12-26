@@ -127,7 +127,7 @@ final readonly class IndexExport
         $url = $this->resultUrlBuilder->build($row, $request, $language?->getLanguageId());
 
         return [
-            'id' => implode(':', [$row['type'], $row['orig_uid'], $row['orig_pid'], $row['targetpid'], $row['params'], $row['hash'], $locale ?? '*']),
+            'id' => implode(':', [$row['type'], $row['orig_uid'], $row['orig_pid'], $row['targetpid'], $row['params'], $row['hash'], $row['language']]),
             'url' => $url === '' ? null : $url,
             'title' => (string)$row['title'],
             'content' => (string)$row['content'],

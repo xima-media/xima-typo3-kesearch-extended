@@ -121,7 +121,7 @@ final readonly class SourceConfiguration
     private static function identifierOf(array $indexerConfiguration): string
     {
         $identifier = (string)($indexerConfiguration['identifier'] ?? '');
-        if (preg_match('/^[a-z0-9_-]{1,100}$/', $identifier) !== 1) {
+        if (preg_match('/^[a-z0-9_-]{1,100}\z/', $identifier) !== 1) {
             throw new InvalidSourceConfigurationException('Option "identifier" may only contain lowercase letters, digits, "_" and "-".', 1798300005);
         }
 

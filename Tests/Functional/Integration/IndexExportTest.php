@@ -63,7 +63,7 @@ final class IndexExportTest extends FunctionalTestCase
         self::assertSame(['total', 'documents', 'next'], array_keys($response));
         self::assertSame([5, null], [$response['total'], $response['next']]);
         self::assertSame([
-            'id' => 'page:4:0:4:::en-US',
+            'id' => 'page:4:0:4:::0',
             'url' => self::EXPORT_BASE . 'about',
             'title' => 'Public page',
             'content' => 'Opening hours of the library',

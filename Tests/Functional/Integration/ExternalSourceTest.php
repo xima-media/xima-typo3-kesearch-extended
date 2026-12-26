@@ -162,6 +162,8 @@ final class ExternalSourceTest extends FunctionalTestCase
             'no JSON' => [[], [0 => [200, '<html></html>', []]], 'The page of the export after 0 is no export page.'],
             'failing second page' => [[], [0 => self::exportPage($twoDocuments, 4, 12), 12 => [500, '', []]], 'The page of the export after 12 answered with HTTP 500.'],
             'repeated page' => [[], [0 => self::exportPage($twoDocuments, 4, 12), 12 => self::exportPage($twoDocuments, 4, 12)], 'The page of the export after 12 does not continue it.'],
+            'repeated document' => [[], [0 => self::exportPage($twoDocuments, 4, 12), 12 => self::exportPage([self::document('c', 'Third'), self::document('a', 'First')], 4)], 'The export sent document "a" twice.'],
+            'more documents than announced' => [[], [0 => self::exportPage($twoDocuments, 3, 12), 12 => self::exportPage($twoDocuments, 3)], 'The export sent more than the announced 3 documents.'],
             'mistyped end time' => [[], [0 => self::exportPage([self::document('a', 'First', 'en-US', ['endtime' => '2000000000'])])], 'The export contains a document with missing or invalid fields.'],
             'missing locale' => [[], [0 => self::exportPage([array_diff_key(self::document('a', 'First'), ['locale' => true])])], 'The export contains a document with missing or invalid fields.'],
             'fewer documents than announced' => [[], [0 => self::exportPage($twoDocuments, 4)], 'The export announced 4 documents, but sent 2.'],
@@ -278,14 +280,13 @@ final class ExternalSourceTest extends FunctionalTestCase
             self::document('c', 'Relative link', 'en-US', ['url' => '/relative']),
             self::document('d', ''),
             self::document('e', 'Unknown language', 'fr-FR'),
-            self::document('a', 'Duplicate id'),
             self::document('', 'Without id'),
         ])]);
 
         $report = $this->index();
 
         self::assertSame(['Valid'], array_keys($this->rows()));
-        self::assertStringContainsString('Stored: 1, skipped: 6.', $report);
+        self::assertStringContainsString('Stored: 1, skipped: 5.', $report);
     }
 
     #[Test]
