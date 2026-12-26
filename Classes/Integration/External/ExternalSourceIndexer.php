@@ -8,6 +8,7 @@ use Psr\Log\LoggerInterface;
 use Tpwd\KeSearch\Indexer\IndexerRunner;
 use TYPO3\CMS\Core\Database\Connection;
 use TYPO3\CMS\Core\Database\ConnectionPool;
+use TYPO3\CMS\Core\Database\Query\QueryBuilder;
 use TYPO3\CMS\Core\Exception\SiteNotFoundException;
 use TYPO3\CMS\Core\Localization\Locale;
 use TYPO3\CMS\Core\Registry;
@@ -64,15 +65,15 @@ final readonly class ExternalSourceIndexer
             $configuration = SourceConfiguration::fromIndexerConfiguration($indexerConfiguration);
             $adapter = $this->adapterFor($configuration);
             $languageOf = $this->languageResolver($configuration);
-            [$stored, $skipped, $failed] = $this->store($adapter->fetch($configuration), $configuration, $languageOf, $indexerRunner);
+            [$stored, $skipped, $failed, $kept] = $this->store($adapter->fetch($configuration), $configuration, $languageOf, $indexerRunner);
             if ($stored === 0) {
                 throw new SourceUnavailableException('No document was stored.', 1798300101);
             }
             if ($failed * 100 > ($stored + $skipped + $failed) * self::MAX_FAILED_PERCENT) {
                 throw new SourceUnavailableException(sprintf('%d of %d documents failed.', $failed, $stored + $skipped + $failed), 1798300106);
             }
-            if ($stored + $failed < $configuration->minRatio * $rowsBefore) {
-                throw new SourceUnavailableException(sprintf('Only %d documents were stored, the index had %d.', $stored + $failed, $rowsBefore), 1798300102);
+            if ($stored + $kept < $configuration->minRatio * $rowsBefore) {
+                throw new SourceUnavailableException(sprintf('Only %d documents were stored, the index had %d.', $stored + $kept, $rowsBefore), 1798300102);
             }
         } catch (InvalidSourceConfigurationException|SourceUnavailableException $exception) {
             return $this->keepRows($indexerConfiguration, $recordType, $exception->getMessage());
@@ -83,7 +84,7 @@ final readonly class ExternalSourceIndexer
         $this->registry->set(self::REGISTRY_NAMESPACE, $this->lastCompleteRunKey($recordType), time());
 
         return new ExternalSourceReport(
-            sprintf('Stored: %d, skipped: %d.', $stored, $skipped) . ($failed > 0 ? sprintf(' Kept after an error: %d.', $failed) : ''),
+            sprintf('Stored: %d, skipped: %d.', $stored, $skipped) . ($failed > 0 ? sprintf(' Failed: %d, of which kept from the last run: %d.', $failed, $kept) : ''),
             [],
         );
     }
@@ -91,30 +92,37 @@ final readonly class ExternalSourceIndexer
     /**
      * @param iterable<ExternalDocument|FailedDocument> $documents
      * @param \Closure(?string): ?int $languageOf
-     * @return array{int, int, int} the numbers of stored, skipped and failed documents
+     * @return array{int, int, int, int} the numbers of stored, skipped and failed documents, and of failed documents with a row
      */
     private function store(iterable $documents, SourceConfiguration $configuration, \Closure $languageOf, IndexerRunner $indexerRunner): array
     {
         $stored = 0;
         $skipped = 0;
         $failed = 0;
+        $kept = 0;
         $originalUids = [];
         foreach ($documents as $document) {
             $originalUid = $this->originalUid($document->id);
+            $problem = match (true) {
+                trim($document->id) === '' => 'it has no id',
+                isset($originalUids[$originalUid]) => 'its id is not unique',
+                default => null,
+            };
+            if ($problem !== null) {
+                $skipped++;
+                $this->logSkipped($document, $configuration, $problem);
+                continue;
+            }
             if ($document instanceof FailedDocument) {
-                if (isset($originalUids[$originalUid])) {
-                    throw new SourceUnavailableException(sprintf('The adapter yielded document "%s" twice.', $document->id), 1798300107);
-                }
                 $originalUids[$originalUid] = true;
                 $failed++;
-                $this->logger->warning('Kept the row of document "{id}" of external source "{source}": {reason}', ['id' => $document->id, 'source' => $configuration->identifier, 'reason' => $document->reason]);
-                $this->refreshRow($configuration, $originalUid);
+                $hasRow = $this->refreshRow($configuration, $originalUid);
+                $kept += (int)$hasRow;
+                $this->logger->warning('Document "{id}" of external source "{source}" failed, {row}: {reason}', ['id' => $document->id, 'source' => $configuration->identifier, 'row' => $hasRow ? 'its row is kept' : 'it has no row yet', 'reason' => $document->reason]);
                 continue;
             }
             $language = $languageOf($document->locale);
             $problem = match (true) {
-                trim($document->id) === '' => 'it has no id',
-                isset($originalUids[$originalUid]) => 'its id is not unique',
                 !$this->isWebUrl($document->url) => 'its URL is no http or https URL',
                 trim($document->title) === '' => 'it has no title',
                 $language === null => 'no language of the site matches its locale',
@@ -122,7 +130,7 @@ final readonly class ExternalSourceIndexer
             };
             if ($problem !== null) {
                 $skipped++;
-                $this->logger->warning('Skipped document "{id}" of external source "{source}": {problem}.', ['id' => $document->id, 'source' => $configuration->identifier, 'problem' => $problem]);
+                $this->logSkipped($document, $configuration, $problem);
                 continue;
             }
             $originalUids[$originalUid] = true;
@@ -148,21 +156,53 @@ final readonly class ExternalSourceIndexer
             $stored++;
         }
 
-        return [$stored, $skipped, $failed];
+        return [$stored, $skipped, $failed, $kept];
     }
 
-    private function refreshRow(SourceConfiguration $configuration, int $originalUid): void
+    private function logSkipped(ExternalDocument|FailedDocument $document, SourceConfiguration $configuration, string $problem): void
     {
+        $this->logger->warning('Skipped document "{id}" of external source "{source}": {problem}.', ['id' => $document->id, 'source' => $configuration->identifier, 'problem' => $problem]);
+    }
+
+    /**
+     * Counts first, because MySQL reports no affected row for a timestamp
+     * that is already current.
+     *
+     * @return bool whether the document has a row
+     */
+    private function refreshRow(SourceConfiguration $configuration, int $originalUid): bool
+    {
+        $queryBuilder = $this->connectionPool->getQueryBuilderForTable(self::INDEX_TABLE);
+        $queryBuilder->getRestrictions()->removeAll();
+        $rows = (int)$queryBuilder
+            ->count('uid')
+            ->from(self::INDEX_TABLE)
+            ->where(...$this->rowOf($queryBuilder, $configuration, $originalUid))
+            ->executeQuery()
+            ->fetchOne();
+        if ($rows === 0) {
+            return false;
+        }
         $queryBuilder = $this->connectionPool->getQueryBuilderForTable(self::INDEX_TABLE);
         $queryBuilder
             ->update(self::INDEX_TABLE)
             ->set('tstamp', time())
-            ->where(
-                $queryBuilder->expr()->eq('type', $queryBuilder->createNamedParameter($configuration->getRecordType())),
-                $queryBuilder->expr()->eq('pid', $queryBuilder->createNamedParameter($configuration->storagePid, Connection::PARAM_INT)),
-                $queryBuilder->expr()->eq('orig_uid', $queryBuilder->createNamedParameter((string)$originalUid)),
-            )
+            ->where(...$this->rowOf($queryBuilder, $configuration, $originalUid))
             ->executeStatement();
+
+        return true;
+    }
+
+    /**
+     * @return list<string>
+     */
+    private function rowOf(QueryBuilder $queryBuilder, SourceConfiguration $configuration, int $originalUid): array
+    {
+        return [
+            $queryBuilder->expr()->eq('type', $queryBuilder->createNamedParameter($configuration->getRecordType())),
+            $queryBuilder->expr()->eq('pid', $queryBuilder->createNamedParameter($configuration->storagePid, Connection::PARAM_INT)),
+            $queryBuilder->expr()->eq('orig_uid', $queryBuilder->createNamedParameter((string)$originalUid)),
+        ];
     }
 
     /**

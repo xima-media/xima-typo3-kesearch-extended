@@ -194,7 +194,8 @@ its main content:
 ``allowed_hosts``
     Optional, comma separated: hosts besides the host of the sitemap whose
     pages and sitemaps are read. Every other URL is never requested, also when
-    a page or sitemap redirects to it.
+    a page or sitemap redirects to it. Neither is a URL with a user name or
+    password.
 
 ``max_documents``
     Optional, ``1000`` by default: a sitemap with more pages makes the source

@@ -46,12 +46,29 @@ final readonly class HtmlPage
 
     public function isNoindex(): bool
     {
-        return self::forbidsIndexing($this->metaContent('robots'));
+        foreach ($this->elements('//meta[@name][@content]') as $meta) {
+            if (strtolower(trim($meta->getAttribute('name'))) === 'robots' && self::forbidsIndexing($meta->getAttribute('content'))) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     public static function forbidsIndexing(string $robotsDirectives): bool
     {
         return preg_match('/\b(noindex|none)\b/i', $robotsDirectives) === 1;
+    }
+
+    /**
+     * The URL relative URLs of the page are resolved against, if it is not
+     * the URL of the page.
+     */
+    public function baseUrl(): ?string
+    {
+        $base = $this->elements('//base[@href]')[0] ?? null;
+
+        return $base !== null ? trim($base->getAttribute('href')) : null;
     }
 
     public function canonicalUrl(): ?string

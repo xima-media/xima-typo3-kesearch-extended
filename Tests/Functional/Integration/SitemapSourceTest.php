@@ -155,6 +155,8 @@ final class SitemapSourceTest extends FunctionalTestCase
                 'https://docs.example.org/redirect-away' => '',
                 'https://docs.example.org/redirect-inside' => '',
                 'http://docs.example.org/redirect-twice' => '',
+                'https://user:secret@docs.example.org/credentials' => '',
+                'https://docs.example.org/redirect-credentials' => '',
             ]),
             'https://docs.example.org/a' => self::page('On the sitemap host'),
             'https://other.example.net/b' => self::page('On another host'),
@@ -165,6 +167,9 @@ final class SitemapSourceTest extends FunctionalTestCase
             'https://docs.example.org/moved' => self::page('Moved on the host'),
             'http://docs.example.org/redirect-twice' => [301, '', ['Location' => 'https://docs.example.org/redirect-twice']],
             'https://docs.example.org/redirect-twice' => [302, '', ['Location' => 'https://other.example.net/moved']],
+            'https://user:secret@docs.example.org/credentials' => self::page('With credentials'),
+            'https://docs.example.org/credentials' => self::page('With credentials'),
+            'https://docs.example.org/redirect-credentials' => [302, '', ['Location' => 'https://user:secret@docs.example.org/credentials']],
         ];
 
         $this->index();
@@ -175,6 +180,7 @@ final class SitemapSourceTest extends FunctionalTestCase
         foreach (self::$requestedUrls as $url) {
             self::assertContains(parse_url($url, PHP_URL_HOST), ['docs.example.org', 'cdn.example.org'], $url);
         }
+        self::assertSame([''], array_unique(self::$credentials));
     }
 
     #[Test]
@@ -182,15 +188,18 @@ final class SitemapSourceTest extends FunctionalTestCase
     {
         self::$responses = [
             self::SITEMAP => self::urlSet(array_fill_keys(array_map(static fn (string $path): string => 'https://docs.example.org/' . $path, [
-                'valid', 'noindex', 'robots-none', 'header-noindex', 'pdf', 'canonical-elsewhere', 'canonical-itself', 'gone', 'forbidden', 'no-language', 'no-main', 'too-large',
+                'valid', 'noindex', 'second-robots-tag', 'robots-none', 'header-noindex', 'pdf', 'canonical-elsewhere', 'canonical-itself', 'sub/canonical-by-base', 'canonical-elsewhere-by-base', 'gone', 'forbidden', 'no-language', 'no-main', 'too-large',
             ]), '')),
             'https://docs.example.org/valid' => self::page('Valid'),
             'https://docs.example.org/noindex' => self::page('Noindex', 'en', '<p>Text</p>', '<meta name="ROBOTS" content="noindex, follow">'),
+            'https://docs.example.org/second-robots-tag' => self::page('Second robots tag', 'en', '<p>Text</p>', '<meta name="robots" content="index, follow"><meta name="robots" content="noindex">'),
             'https://docs.example.org/robots-none' => self::page('Robots none', 'en', '<p>Text</p>', '<meta name="robots" content="none">'),
             'https://docs.example.org/header-noindex' => [200, self::html('Header noindex'), ['Content-Type' => 'text/html', 'X-Robots-Tag' => 'noindex']],
             'https://docs.example.org/pdf' => [200, '%PDF-1.7', ['Content-Type' => 'application/pdf']],
             'https://docs.example.org/canonical-elsewhere' => self::page('Canonical elsewhere', 'en', '<p>Text</p>', '<link rel="canonical" href="/valid">'),
             'https://docs.example.org/canonical-itself' => self::page('Canonical itself', 'en', '<p>Text</p>', '<link rel="Canonical" href="https://DOCS.example.org/canonical-itself/">'),
+            'https://docs.example.org/sub/canonical-by-base' => self::page('Canonical by base', 'en', '<p>Text</p>', '<base href="/"><link rel="canonical" href="sub/canonical-by-base">'),
+            'https://docs.example.org/canonical-elsewhere-by-base' => self::page('Canonical elsewhere by base', 'en', '<p>Text</p>', '<base href="https://docs.example.org/sub/"><link rel="canonical" href="canonical-elsewhere-by-base">'),
             'https://docs.example.org/gone' => [410, '', []],
             'https://docs.example.org/forbidden' => [403, self::html('Forbidden'), ['Content-Type' => 'text/html']],
             'https://docs.example.org/no-language' => [200, '<html><head><title>No language</title></head><body><main>Text</main></body></html>', ['Content-Type' => 'text/html']],
@@ -200,8 +209,8 @@ final class SitemapSourceTest extends FunctionalTestCase
 
         $report = $this->index();
 
-        self::assertSame(['Valid', 'Canonical itself'], array_keys($this->rows()));
-        self::assertStringContainsString('Stored: 2, skipped: 1.', $report);
+        self::assertSame(['Valid', 'Canonical itself', 'Canonical by base'], array_keys($this->rows()));
+        self::assertStringContainsString('Stored: 3, skipped: 1.', $report);
     }
 
     #[Test]
@@ -256,7 +265,22 @@ final class SitemapSourceTest extends FunctionalTestCase
         $report = $this->index();
 
         self::assertCount(10, $this->rows());
-        self::assertStringContainsString('Stored: 9, skipped: 0. Kept after an error: 1.', $report);
+        self::assertStringContainsString('Stored: 9, skipped: 0. Failed: 1, of which kept from the last run: 1.', $report);
+    }
+
+    #[Test]
+    public function failedPageWithoutRowDoesNotCountForMinRatio(): void
+    {
+        $this->indexPages(20);
+
+        $this->respondWithPages(9);
+        $urls = array_fill_keys(array_map(static fn (int $number): string => 'https://docs.example.org/page-' . $number, [1, 2, 3, 4, 5, 6, 7, 8, 9, 21]), '');
+        self::$responses[self::SITEMAP] = self::urlSet($urls);
+        self::$responses['https://docs.example.org/page-21'] = [503, '', []];
+        $report = $this->index();
+
+        self::assertCount(20, $this->rows());
+        self::assertStringContainsString('Only 9 documents were stored, the index had 20.', $report);
     }
 
     /**

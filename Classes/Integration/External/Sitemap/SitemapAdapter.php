@@ -234,8 +234,12 @@ final readonly class SitemapAdapter implements ExternalSourceAdapterInterface
             throw new UrlRejectedException('Its robots meta tag forbids indexing.', 1798300410);
         }
         $canonicalUrl = $page->canonicalUrl();
-        if ($canonicalUrl !== null && self::normalizeUrl($this->resolve($url, $canonicalUrl)) !== self::normalizeUrl($url)) {
-            throw new UrlRejectedException(sprintf('Its canonical URL is "%s".', $canonicalUrl), 1798300411);
+        if ($canonicalUrl !== null) {
+            $baseUrl = $page->baseUrl();
+            $resolvedCanonicalUrl = $this->resolve($baseUrl !== null ? $this->resolve($url, $baseUrl) : $url, $canonicalUrl);
+            if (self::normalizeUrl($resolvedCanonicalUrl) !== self::normalizeUrl($url)) {
+                throw new UrlRejectedException(sprintf('Its canonical URL is "%s".', $resolvedCanonicalUrl), 1798300411);
+            }
         }
         $content = $page->content($contentXPath, $excludeXPath);
         if ($content === null) {
@@ -269,6 +273,8 @@ final readonly class SitemapAdapter implements ExternalSourceAdapterInterface
             try {
                 $response = $this->requestFactory->request($url, 'GET', [
                     'headers' => ['Accept' => $accept],
+                    'auth' => null,
+                    'cookies' => false,
                     'allow_redirects' => false,
                     'http_errors' => false,
                     'timeout' => self::TIMEOUT_SECONDS,
@@ -330,12 +336,16 @@ final readonly class SitemapAdapter implements ExternalSourceAdapterInterface
     }
 
     /**
+     * Also rejects credentials in the URL, so every request stays anonymous.
+     *
      * @param list<string> $hosts
      */
     private function isAllowed(string $url, array $hosts): bool
     {
         return in_array(parse_url($url, PHP_URL_SCHEME), ['http', 'https'], true)
-            && in_array(strtolower((string)parse_url($url, PHP_URL_HOST)), $hosts, true);
+            && in_array(strtolower((string)parse_url($url, PHP_URL_HOST)), $hosts, true)
+            && parse_url($url, PHP_URL_USER) === null
+            && parse_url($url, PHP_URL_PASS) === null;
     }
 
     /**
