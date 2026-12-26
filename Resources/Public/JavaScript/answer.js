@@ -170,6 +170,9 @@ class Answer {
   }
 
   reset() {
+    if (this.text.contains(document.activeElement) || this.sources.contains(document.activeElement)) {
+      this.button.focus();
+    }
     this.text.replaceChildren();
     this.sources.replaceChildren();
     this.sources.hidden = true;
