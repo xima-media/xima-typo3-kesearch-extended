@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Xima\XimaTypo3KesearchExtended\Tests\Functional\Ai;
 
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use TYPO3\TestingFramework\Core\Functional\Framework\Frontend\InternalRequestContext;
 use TYPO3\TestingFramework\Core\Functional\FunctionalTestCase;
@@ -28,6 +29,7 @@ final class AnswerSourceFinderTest extends FunctionalTestCase
     private const PUBLIC_TITLES = ['Notebook bag', 'Notebook fair', 'Notebook fair', 'Notebook guide', 'Notebook stand', 'Travel notebook'];
 
     protected array $testExtensionsToLoad = [
+        'georgringer/news',
         'tpwd/ke_search',
         'xima/xima-typo3-kesearch-extended',
         __DIR__ . '/../Fixtures/Extensions/answer_sources_probe',
@@ -77,27 +79,112 @@ final class AnswerSourceFinderTest extends FunctionalTestCase
     #[Test]
     public function onlyRecordsOfTheSourceTypesAreSources(): void
     {
-        $connection = $this->getConnectionPool()->getConnectionForTable('tx_kesearch_index');
-        $connection->insert('tx_kesearch_index', [
+        $this->insertContentElementAndNews();
+        $this->getConnectionPool()->getConnectionForTable('tx_kesearch_index')->insert('tx_kesearch_index', [
             'pid' => 20,
-            'title' => 'Notebook news',
-            'type' => 'news',
+            'title' => 'Notebook address',
+            'type' => 'tt_address',
             'targetpid' => 3,
-        ]);
-        $connection->insert('tx_kesearch_index', [
-            'pid' => 20,
-            'title' => 'Notebook element',
-            'type' => 'content',
-            'targetpid' => '3#c1',
         ]);
 
         $this->writeAnswerSite();
-        self::assertSame(self::PUBLIC_TITLES, $this->sortedTitles(self::BASE, self::QUESTION));
+        self::assertSame(
+            ['Notebook bag', 'Notebook element', 'Notebook fair', 'Notebook fair', 'Notebook guide', 'Notebook news', 'Notebook stand', 'Travel notebook'],
+            $this->sortedTitles(self::BASE, self::QUESTION),
+        );
 
-        $this->writeAnswerSite([FeatureSettings::ANSWER_SOURCE_TYPES => 'page,news']);
+        $this->writeAnswerSite([FeatureSettings::ANSWER_SOURCE_TYPES => 'page,news,tt_address']);
         $titles = $this->sortedTitles(self::BASE, self::QUESTION);
         self::assertContains('Notebook news', $titles);
+        self::assertContains('Notebook address', $titles);
         self::assertNotContains('Notebook element', $titles);
+    }
+
+    /**
+     * @return array<string, array{string, string, array<string, int|string>}>
+     */
+    public static function restrictionsSinceTheLastIndexing(): array
+    {
+        $restrictions = [
+            'hidden' => ['hidden' => 1],
+            'deleted' => ['deleted' => 1],
+            'protected' => ['fe_group' => '1'],
+            'scheduled' => ['starttime' => 2000000000],
+            'expired' => ['endtime' => 946684800],
+        ];
+        $cases = [];
+        foreach (['tt_content' => 'Notebook element', 'tx_news_domain_model_news' => 'Notebook news'] as $table => $title) {
+            foreach ($restrictions as $name => $fields) {
+                $cases[$title . ' ' . $name] = [$table, $title, $fields];
+            }
+        }
+
+        return $cases;
+    }
+
+    /**
+     * @param array<string, int|string> $fields
+     */
+    #[Test]
+    #[DataProvider('restrictionsSinceTheLastIndexing')]
+    public function contentElementsAndNewsRestrictedSinceTheLastIndexingAreNoSources(string $table, string $title, array $fields): void
+    {
+        $this->insertContentElementAndNews();
+        $this->writeAnswerSite();
+        self::assertContains($title, $this->sortedTitles(self::BASE, self::QUESTION));
+
+        $this->getConnectionPool()->getConnectionForTable($table)->update($table, $fields, ['uid' => 1]);
+
+        self::assertNotContains($title, $this->sortedTitles(self::BASE, self::QUESTION));
+    }
+
+    #[Test]
+    public function membersGetTheContentElementsAndNewsOfTheirGroup(): void
+    {
+        $this->insertContentElementAndNews();
+        foreach (['tt_content', 'tx_news_domain_model_news'] as $table) {
+            $this->getConnectionPool()->getConnectionForTable($table)->update($table, ['fe_group' => '1'], ['uid' => 1]);
+        }
+        $this->writeAnswerSite();
+
+        $titles = $this->sortedTitles(self::BASE, self::QUESTION, (new InternalRequestContext())->withFrontendUserId(1));
+        self::assertContains('Notebook element', $titles);
+        self::assertContains('Notebook news', $titles);
+    }
+
+    #[Test]
+    public function translationsOfAHiddenContentElementOrNewsAreNoSources(): void
+    {
+        $this->insertContentElementAndNews();
+        $this->getConnectionPool()->getConnectionForTable('tt_content')->insert('tt_content', [
+            'uid' => 2,
+            'pid' => 3,
+            'CType' => 'text',
+            'header' => 'Notebook-Element',
+            'sys_language_uid' => 1,
+            'l18n_parent' => 1,
+        ]);
+        $this->getConnectionPool()->getConnectionForTable('tx_news_domain_model_news')->insert('tx_news_domain_model_news', [
+            'uid' => 2,
+            'pid' => 20,
+            'title' => 'Notebook-Neuigkeit',
+            'sys_language_uid' => 1,
+            'l10n_parent' => 1,
+        ]);
+        $index = $this->getConnectionPool()->getConnectionForTable('tx_kesearch_index');
+        $index->insert('tx_kesearch_index', ['pid' => 20, 'title' => 'Notebook-Element', 'type' => 'content', 'targetpid' => '3#c2', 'language' => 1]);
+        $index->insert('tx_kesearch_index', ['pid' => 20, 'title' => 'Notebook-Neuigkeit', 'type' => 'news', 'targetpid' => 3, 'orig_uid' => 2, 'language' => 1]);
+        $this->writeAnswerSite();
+        self::assertSame(
+            ['Notebook guide', 'Notebook-Element', 'Notebook-Messe', 'Notebook-Neuigkeit'],
+            $this->sortedTitles(self::BASE . 'de/', self::QUESTION),
+        );
+
+        foreach (['tt_content', 'tx_news_domain_model_news'] as $table) {
+            $this->getConnectionPool()->getConnectionForTable($table)->update($table, ['hidden' => 1], ['uid' => 1]);
+        }
+
+        self::assertSame(['Notebook guide', 'Notebook-Messe'], $this->sortedTitles(self::BASE . 'de/', self::QUESTION));
     }
 
     #[Test]
@@ -144,6 +231,28 @@ final class AnswerSourceFinderTest extends FunctionalTestCase
 
         self::assertCount(2, $sources);
         self::assertSame(['Opens', 'Opens'], array_column($sources, 'content'));
+    }
+
+    /**
+     * A visible content element on page 3 and a visible news item, each with
+     * its index row.
+     */
+    private function insertContentElementAndNews(): void
+    {
+        $this->getConnectionPool()->getConnectionForTable('tt_content')->insert('tt_content', [
+            'uid' => 1,
+            'pid' => 3,
+            'CType' => 'text',
+            'header' => 'Notebook element',
+        ]);
+        $this->getConnectionPool()->getConnectionForTable('tx_news_domain_model_news')->insert('tx_news_domain_model_news', [
+            'uid' => 1,
+            'pid' => 20,
+            'title' => 'Notebook news',
+        ]);
+        $index = $this->getConnectionPool()->getConnectionForTable('tx_kesearch_index');
+        $index->insert('tx_kesearch_index', ['pid' => 20, 'title' => 'Notebook element', 'type' => 'content', 'targetpid' => '3#c1']);
+        $index->insert('tx_kesearch_index', ['pid' => 20, 'title' => 'Notebook news', 'type' => 'news', 'targetpid' => 3, 'orig_uid' => 1]);
     }
 
     /**

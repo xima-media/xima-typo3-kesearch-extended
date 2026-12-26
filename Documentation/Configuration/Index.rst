@@ -212,11 +212,12 @@ site configuration module, category :guilabel:`ke_search extended`.
 ..  confval:: kesearchExtended.answer.sourceTypes
     :name: setting-answer-source-types
     :type: string
-    :default: page
+    :default: page,content,news
 
     Label :guilabel:`Types of sources`. Comma-separated types of the index
-    records an answer may use, for example ``page,news``. A type like
-    ``file:pdf`` matches ``file``. Only for pages is access checked live, see
+    records an answer may use, for example ``page,news,file``. A type like
+    ``file:pdf`` matches ``file``. Access is checked live for pages, content
+    elements and news only, see
     :ref:`answer sources <configuration-answer-sources>`.
 
 ..  confval:: kesearchExtended.answer.prompt
@@ -397,12 +398,20 @@ the same restrictions as the result list:
 *   Records without a link are skipped, because an answer has to link its
     sources.
 *   Only records of the types in :confval:`setting-answer-source-types` are
-    used, by default pages. A page record links to its page, and no link is
-    built to a page the visitor may not open, so a page protected, hidden or
-    deleted since the last indexing run is no source. Records of other types,
-    for example content elements indexed on their own or news, keep the access
-    of the last indexing run until the next one, so add them only if the index
-    is renewed often enough.
+    used, by default pages, content elements indexed on their own and news.
+    Their access is checked live, so a record protected, hidden, deleted,
+    scheduled or expired since the last indexing run is no source:
+
+    *   A page record links to its page, and no link is built to a page the
+        visitor may not open. The same applies to the page of a content
+        element.
+    *   Content elements and news are looked up with the restrictions of the
+        visitor. A translation is only used while its record in the default
+        language is visible too.
+
+    Records of other types, for example files, addresses or the types of
+    other indexers, keep the access of the last indexing run until the next
+    one, so add them only if the index is renewed often enough.
 *   A question without a word of the minimum length of ke_search
     (``searchWordLength``) has no sources, because ke_search would then return
     every record.

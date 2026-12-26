@@ -104,7 +104,7 @@ settings:
 
   kesearchExtended.answer.sourceTypes:
     type: string
-    default: 'page'
+    default: 'page,content,news'
     category: kesearchExtended
 
   kesearchExtended.answer.prompt:

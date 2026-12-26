@@ -60,7 +60,7 @@ final class FeatureSettings
         self::ANSWER_STARTING_POINTS => '',
         self::ANSWER_MAX_SOURCES => 5,
         self::ANSWER_MAX_SOURCE_LENGTH => 2000,
-        self::ANSWER_SOURCE_TYPES => 'page',
+        self::ANSWER_SOURCE_TYPES => 'page,content,news',
         self::ANSWER_PROMPT => 'Answer briefly, in plain text and in the language of the question.',
     ];
 
