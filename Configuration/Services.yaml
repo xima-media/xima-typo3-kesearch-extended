@@ -12,7 +12,8 @@ services:
       - '../Classes/Ai/{Embedding,EmbeddingFailedException}.php'
       - '../Classes/Ai/Index/{EmbeddingSchemaException,EmbeddingStatusProvider,SynchronisationResult,VectorTypeDriverMiddleware}.php'
       - '../Classes/Api/SearchPlugin.php'
-      - '../Classes/Integration/External/{ExternalDocument,ExternalSourceIndexerHook,ExternalSourceReport,InvalidSourceConfigurationException,SourceConfiguration,SourceUnavailableException}.php'
+      - '../Classes/Integration/External/{ExternalDocument,ExternalSourceIndexerHook,ExternalSourceReport,FailedDocument,InvalidSourceConfigurationException,SourceConfiguration,SourceUnavailableException}.php'
+      - '../Classes/Integration/External/Sitemap/{CssSelector,HtmlPage,UrlFailedException,UrlRejectedException}.php'
       - '../Classes/Query/GlobalRequest.php'
       - '../Classes/Synonym/{ExpandedSearchWords,SynonymExpander,SynonymGroup}.php'
 
