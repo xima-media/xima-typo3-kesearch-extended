@@ -31,7 +31,7 @@ trait MostSearchedSiteTrait
                 $connection->insert('tx_kesearch_stat_search', [
                     'pid' => $startingPoint,
                     'searchphrase' => $phrase,
-                    'tstamp' => $now - $day * self::SECONDS_PER_DAY - $search,
+                    'tstamp' => $now - $day * self::SECONDS_PER_DAY,
                     'hits' => $hits,
                     'language' => $language,
                 ]);
