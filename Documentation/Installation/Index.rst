@@ -34,13 +34,13 @@ Optional AI services
 ====================
 
 AI features need the extension `AiM <https://packagist.org/packages/b13/aim>`__
-(``b13/aim`` 0.5), and :ref:`embeddings <embeddings>` also need MariaDB 11.8 or
+(``b13/aim`` 0.5.1 or later 0.5), and :ref:`embeddings <embeddings>` also need MariaDB 11.8 or
 later. Everything else works without them, and installing AiM does not change
 search results.
 
 ..  code-block:: bash
 
-    composer require b13/aim
+    composer require 'b13/aim:^0.5.1'
 
 Without AiM, a feature that needs embeddings fails with a message that names
 the missing package.

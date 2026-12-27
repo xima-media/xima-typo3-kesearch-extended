@@ -47,7 +47,7 @@ Setting up AI proposals
 =======================
 
 The command asks an AI model for synonyms of frequent search phrases. It needs
-`AiM <https://github.com/b13/aim>`__ (``composer require b13/aim``) with a
+`AiM <https://github.com/b13/aim>`__ (``composer require 'b13/aim:^0.5.1'``) with a
 provider for conversations.
 
 The phrases are those the :ref:`autocomplete <autocomplete>` could suggest, also

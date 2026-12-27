@@ -20,8 +20,9 @@ ke_search extended
     |today|
 
 Extends ke_search, the faceted search for TYPO3, with weighted ranking,
-synonym groups, keywords, autocomplete, spelling suggestions, hybrid semantic
-search and AI answers with sources.
+synonym groups, keywords, autocomplete, spelling suggestions, word parts, hybrid
+semantic search, AI answers with sources, a JSON search, external sources and
+search reports.
 
 ..  card-grid::
     :columns: 1
@@ -67,7 +68,7 @@ search and AI answers with sources.
 
     ..  card:: :ref:`External sources <external-sources>`
 
-        Find the content of another TYPO3 installation in the search.
+        Find the content of another TYPO3 installation or of a sitemap in the search.
 
     ..  card:: :ref:`Spelling suggestions <spelling>`
 

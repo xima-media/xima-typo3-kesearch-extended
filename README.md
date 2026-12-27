@@ -28,14 +28,18 @@ Extends [ke_search](https://extensions.typo3.org/extension/ke_search), the facet
 * **Spelling suggestions:** offer a corrected search phrase when a search finds nothing.
 * **Hybrid search:** add the results closest in meaning to the keyword results and to the autocomplete, based on embeddings from an AI provider.
 * **AI answers:** answer a visitor's question from the search results they may see, streamed below the search form with links to its sources and labelled as AI-generated.
+* **Word parts:** find search words inside words as well, "burg" finds "Hamburg".
+* **JSON search:** return the results and facets of a ke_search plugin to headless frontends.
+* **External sources:** export the public index records of a site, and index those of another installation or the pages of a sitemap.
+* **Search reports:** list the phrases that found nothing in a backend module, and show the most searched pages in a content element.
 
 ## Requirements
 
 | Extension | TYPO3 | ke_search | PHP |
 |-----------|-------|-----------|-----|
-| 0.1 to 0.5 | 13.4 or 14.3 LTS | ^7.5 | ^8.2, within TYPO3's supported range |
+| 0.1 to 0.6 | 13.4 or 14.3 LTS | ^7.5 | ^8.2, within TYPO3's supported range |
 
-The hybrid search also needs [AiM](https://github.com/b13/aim) (`b13/aim` 0.5) and MariaDB 11.8 or later. AI answers and synonym proposals need AiM as well. All other features work without them.
+The hybrid search also needs [AiM](https://github.com/b13/aim) (`b13/aim` 0.5.1 or later 0.5 releases) and MariaDB 11.8 or later. AI answers and synonym proposals need AiM as well. All other features work without them.
 
 ## Installation
 
@@ -43,6 +47,8 @@ The hybrid search also needs [AiM](https://github.com/b13/aim) (`b13/aim` 0.5) a
 composer require xima/xima-typo3-kesearch-extended
 vendor/bin/typo3 extension:setup
 ```
+
+Run `extension:setup` after every update as well, before you flush the caches.
 
 Set a ranking factor in an indexer configuration or in the search tab of a page, then run the indexer. Every factor starts at 1, so results keep their order until you change one.
 
