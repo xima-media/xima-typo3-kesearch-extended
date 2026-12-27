@@ -23,9 +23,9 @@ use Xima\XimaTypo3KesearchExtended\Ai\Synonym\SynonymSuggestion;
 use Xima\XimaTypo3KesearchExtended\Ai\Synonym\SynonymSuggestionFailedException;
 
 /**
- * Search phrases can contain personal data: they go to one provider only, the one
- * chosen in `synonymProvider` or else the default of AiM, without rerouting or
- * fallback chain, and AiM logs them without content. The request runs through the
+ * Search phrases can contain personal data: they go to the provider chosen in
+ * `synonymProvider` only, without a default, rerouting or fallback chain, and AiM
+ * logs them without content. The request runs through the
  * pipeline of AiM, so its budgets apply.
  */
 final readonly class AimSynonymSuggester implements SynonymSuggesterInterface
@@ -37,9 +37,11 @@ final readonly class AimSynonymSuggester implements SynonymSuggesterInterface
     ) {
     }
 
-    public function isAvailable(): bool
+    public function findUnavailabilityReason(): ?string
     {
-        return true;
+        return $this->provider() === ''
+            ? 'No AiM provider is chosen for synonym proposals, set "synonymProvider" in the extension configuration.'
+            : null;
     }
 
     public function suggest(string $phrase, string $languageCode): SynonymSuggestion
@@ -79,19 +81,22 @@ final readonly class AimSynonymSuggester implements SynonymSuggesterInterface
 
     private function resolve(): ResolvedProvider
     {
-        try {
-            $notation = $this->extensionConfiguration->get(EmbeddingConfiguration::EXTENSION_KEY, 'synonymProvider');
-        } catch (ExtensionConfigurationExtensionNotConfiguredException|ExtensionConfigurationPathDoesNotExistException) {
-            $notation = '';
-        }
-        $notation = is_string($notation) ? trim($notation) : '';
-        $resolved = $notation === ''
-            ? $this->providerResolver->resolveForCapability(ConversationCapableInterface::class)
-            : $this->providerResolver->resolveByString($notation, ConversationCapableInterface::class);
+        $resolved = $this->providerResolver->resolveByString($this->provider(), ConversationCapableInterface::class);
 
         return new ResolvedProvider(
             $resolved->manifest,
             new ProviderConfiguration([...$resolved->configuration->row, 'rerouting_allowed' => 0]),
         );
+    }
+
+    private function provider(): string
+    {
+        try {
+            $provider = $this->extensionConfiguration->get(EmbeddingConfiguration::EXTENSION_KEY, 'synonymProvider');
+        } catch (ExtensionConfigurationExtensionNotConfiguredException|ExtensionConfigurationPathDoesNotExistException) {
+            return '';
+        }
+
+        return is_string($provider) ? trim($provider) : '';
     }
 }

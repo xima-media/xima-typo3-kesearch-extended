@@ -45,6 +45,12 @@ final class ProposeSynonymsTest extends FunctionalTestCase
         'typo3/cms-backend',
     ];
 
+    protected array $configurationToUseInTestInstance = [
+        'EXTENSIONS' => [
+            'xima_typo3_kesearch_extended' => ['synonymProvider' => 'fake:demo-model'],
+        ],
+    ];
+
     protected array $testExtensionsToLoad = [
         'b13/aim',
         'tpwd/ke_search',
@@ -233,12 +239,60 @@ final class ProposeSynonymsTest extends FunctionalTestCase
     #[Test]
     public function theChosenProviderIsTheOnlyOneAsked(): void
     {
-        $GLOBALS['TYPO3_CONF_VARS']['EXTENSIONS']['xima_typo3_kesearch_extended']['synonymProvider'] = 'missing:model';
+        $other = new RecordingConversationProvider();
+        $this->get(AiProviderRegistry::class)->addProvider($other->manifest('other'));
+        $this->getConnectionPool()->getConnectionForTable('tx_aim_configuration')->update('tx_aim_configuration', ['default' => 0], ['ai_provider' => 'fake']);
+        $this->getConnectionPool()->getConnectionForTable('tx_aim_configuration')
+            ->insert('tx_aim_configuration', ['pid' => 0, 'ai_provider' => 'other', 'title' => 'other', 'model' => 'demo-model', 'default' => 1]);
+        $this->provider->failing = true;
 
         $this->propose(['--language' => '0'], Command::FAILURE);
 
+        self::assertCount(3, $this->provider->requests);
+        self::assertSame([], $other->requests);
+    }
+
+    #[Test]
+    public function withoutAChosenProviderNoPhraseLeavesTheSite(): void
+    {
+        $GLOBALS['TYPO3_CONF_VARS']['EXTENSIONS']['xima_typo3_kesearch_extended']['synonymProvider'] = '';
+
+        $output = $this->propose([], Command::FAILURE);
+
+        self::assertStringContainsString('synonymProvider', $output);
         self::assertSame([], $this->provider->requests);
-        self::assertSame([], $this->storedGroups());
+    }
+
+    #[Test]
+    public function theBlocklistAlsoAppliesToThePhraseAsSent(): void
+    {
+        $this->removeSites();
+        $this->createSite('quoted', 1, [
+            FeatureSettings::AUTOCOMPLETE_STARTING_POINTS => '20',
+            FeatureSettings::AUTOCOMPLETE_PHRASES_BLOCKLIST => ['notebook stand'],
+        ]);
+        foreach ([1767225600, 1767312000, 1767398400] as $tstamp) {
+            $this->getConnectionPool()->getConnectionForTable('tx_kesearch_stat_search')
+                ->insert('tx_kesearch_stat_search', ['pid' => 20, 'searchphrase' => 'notebook "stand"', 'tstamp' => $tstamp, 'hits' => 1, 'language' => 0]);
+        }
+
+        $this->propose(['--site' => 'quoted', '--language' => '0']);
+
+        self::assertSame(['notebook bag', 'notebook fair', 'notebook guide'], $this->askedPhrases());
+    }
+
+    #[Test]
+    public function aRunPrintsNoPhraseUnlessAskedTo(): void
+    {
+        $this->provider->chunks = ['["sack"]'];
+
+        self::assertStringNotContainsString('notebook', $this->propose(['--language' => '0', '--limit' => '1']));
+    }
+
+    #[Test]
+    public function aLanguageNoSiteHasIsAnError(): void
+    {
+        $this->propose(['--language' => '7'], Command::FAILURE);
     }
 
     #[Test]

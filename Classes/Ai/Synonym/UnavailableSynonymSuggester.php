@@ -6,16 +6,15 @@ namespace Xima\XimaTypo3KesearchExtended\Ai\Synonym;
 
 final class UnavailableSynonymSuggester implements SynonymSuggesterInterface
 {
-    public function isAvailable(): bool
+    private const REASON = 'Synonym proposals need the extension b13/aim, install it with "composer require b13/aim".';
+
+    public function findUnavailabilityReason(): string
     {
-        return false;
+        return self::REASON;
     }
 
     public function suggest(string $phrase, string $languageCode): SynonymSuggestion
     {
-        throw new SynonymSuggestionFailedException(
-            'Synonym proposals need the extension b13/aim, install it with "composer require b13/aim".',
-            1798380001,
-        );
+        throw new SynonymSuggestionFailedException(self::REASON, 1798380001);
     }
 }

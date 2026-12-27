@@ -18,7 +18,7 @@ services:
       - '../Classes/Integration/External/Sitemap/{CssSelector,HtmlPage,UrlFailedException,UrlRejectedException}.php'
       - '../Classes/Query/GlobalRequest.php'
       - '../Classes/Statistics/ZeroResultPhrase.php'
-      - '../Classes/Synonym/{ExpandedSearchWords,SynonymExpander,SynonymGroup}.php'
+      - '../Classes/Synonym/{ExpandedSearchWords,ProposalRun,SynonymExpander,SynonymGroup,SynonymProposal}.php'
 
   Xima\XimaTypo3KesearchExtended\Query\SearchQueryHook:
     public: true

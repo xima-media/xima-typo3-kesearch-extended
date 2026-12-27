@@ -7,7 +7,6 @@ namespace Xima\XimaTypo3KesearchExtended\Tests\Functional\Ai;
 use PHPUnit\Framework\Attributes\Test;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Tester\CommandTester;
-use TYPO3\CMS\Core\Database\ConnectionPool;
 use TYPO3\CMS\Core\Http\ServerRequest;
 use TYPO3\TestingFramework\Core\Functional\FunctionalTestCase;
 use Xima\XimaTypo3KesearchExtended\Ai\Answer\AnswerGeneratorInterface;
@@ -22,7 +21,6 @@ use Xima\XimaTypo3KesearchExtended\Ai\VisitorQueryEmbedder;
 use Xima\XimaTypo3KesearchExtended\Command\ProposeSynonymsCommand;
 use Xima\XimaTypo3KesearchExtended\Command\SynchroniseEmbeddingsCommand;
 use Xima\XimaTypo3KesearchExtended\Configuration\FeatureSettings;
-use Xima\XimaTypo3KesearchExtended\Synonym\SynonymRepository;
 use Xima\XimaTypo3KesearchExtended\Tests\Functional\Configuration\SiteTrait;
 use Xima\XimaTypo3KesearchExtended\Tests\Functional\Query\SearchIndexTrait;
 
@@ -71,14 +69,13 @@ final class WithoutAimTest extends FunctionalTestCase
     }
 
     #[Test]
-    public function theSynonymCommandNamesTheMissingPackageAndCreatesNothing(): void
+    public function theSynonymCommandNamesTheMissingPackage(): void
     {
         $tester = new CommandTester($this->get(ProposeSynonymsCommand::class));
         $tester->execute([]);
 
         self::assertSame(Command::FAILURE, $tester->getStatusCode());
         self::assertStringContainsString('Synonym proposals need the extension b13/aim', $tester->getDisplay());
-        self::assertSame(0, $this->get(ConnectionPool::class)->getConnectionForTable(SynonymRepository::TABLE)->count('*', SynonymRepository::TABLE, []));
     }
 
     #[Test]

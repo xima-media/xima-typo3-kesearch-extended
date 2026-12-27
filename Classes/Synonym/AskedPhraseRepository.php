@@ -40,12 +40,18 @@ final readonly class AskedPhraseRepository
             ->fetchFirstColumn());
     }
 
-    public function add(int $pageId, int $languageId, string $phrase): void
+    /**
+     * Stored on every starting point, so the phrase stays known when one of them
+     * is removed from the site.
+     *
+     * @param non-empty-list<int> $startingPoints
+     */
+    public function add(array $startingPoints, int $languageId, string $phrase): void
     {
-        $this->connectionPool->getConnectionForTable(self::TABLE)->insert(self::TABLE, [
-            'pid' => $pageId,
-            'language' => $languageId,
-            'searchphrase' => $phrase,
-        ]);
+        $this->connectionPool->getConnectionForTable(self::TABLE)->bulkInsert(
+            self::TABLE,
+            array_map(static fn (int $pageId): array => [$pageId, $languageId, $phrase], $startingPoints),
+            ['pid', 'language', 'searchphrase'],
+        );
     }
 }

@@ -6,7 +6,10 @@ namespace Xima\XimaTypo3KesearchExtended\Ai\Synonym;
 
 interface SynonymSuggesterInterface
 {
-    public function isAvailable(): bool;
+    /**
+     * @return string|null what is missing to ask a provider, null if nothing is
+     */
+    public function findUnavailabilityReason(): ?string;
 
     /**
      * @param string $languageCode ISO 639 code of the language the phrase was searched in

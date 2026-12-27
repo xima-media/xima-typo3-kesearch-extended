@@ -11,6 +11,9 @@ use Symfony\Component\Console\Input\InputOption;
 use Symfony\Component\Console\Output\OutputInterface;
 use Symfony\Component\Console\Style\SymfonyStyle;
 use TYPO3\CMS\Core\Core\Bootstrap;
+use TYPO3\CMS\Core\Locking\Exception\LockAcquireWouldBlockException;
+use TYPO3\CMS\Core\Locking\LockFactory;
+use TYPO3\CMS\Core\Locking\LockingStrategyInterface;
 use TYPO3\CMS\Core\Site\Entity\Site;
 use TYPO3\CMS\Core\Site\Entity\SiteLanguage;
 use TYPO3\CMS\Core\Site\SiteFinder;
@@ -30,6 +33,7 @@ final class ProposeSynonymsCommand extends Command
         private readonly SynonymProposer $proposer,
         private readonly SynonymSuggesterInterface $synonymSuggester,
         private readonly SiteFinder $siteFinder,
+        private readonly LockFactory $lockFactory,
     ) {
         parent::__construct();
     }
@@ -45,8 +49,9 @@ final class ProposeSynonymsCommand extends Command
     protected function execute(InputInterface $input, OutputInterface $output): int
     {
         $io = new SymfonyStyle($input, $output);
-        if (!$this->synonymSuggester->isAvailable()) {
-            $io->error('Synonym proposals need the extension b13/aim, install it with "composer require b13/aim".');
+        $unavailabilityReason = $this->synonymSuggester->findUnavailabilityReason();
+        if ($unavailabilityReason !== null) {
+            $io->error($unavailabilityReason);
             return Command::FAILURE;
         }
 
@@ -68,24 +73,49 @@ final class ProposeSynonymsCommand extends Command
             return Command::FAILURE;
         }
 
-        $run = new ProposalRun((int)$limit, (bool)$input->getOption('dry-run'));
-        if (!$run->dryRun) {
-            Bootstrap::initializeBackendAuthentication();
-        }
+        $targets = [];
         foreach ($sites as $site) {
             foreach ($this->getLanguages($site, $languageId) as $language) {
-                $this->proposer->propose($site, $language, $run);
+                $targets[] = [$site, $language];
             }
         }
+        if ($targets === []) {
+            $io->error(sprintf('No matching site has an enabled language %s.', $languageId));
+            return Command::FAILURE;
+        }
 
-        foreach ($run->proposals as $proposal) {
-            $io->writeln(sprintf(
-                'Page %d, language %d: %s → %s',
-                $proposal->pageId,
-                $proposal->languageId,
-                $proposal->phrase,
-                implode(', ', $proposal->synonyms),
-            ));
+        // Two runs at once would both propose the same phrases.
+        $lock = $this->lockFactory->createLocker(self::class, LockingStrategyInterface::LOCK_CAPABILITY_EXCLUSIVE | LockingStrategyInterface::LOCK_CAPABILITY_NOBLOCK);
+        try {
+            $lock->acquire(LockingStrategyInterface::LOCK_CAPABILITY_EXCLUSIVE | LockingStrategyInterface::LOCK_CAPABILITY_NOBLOCK);
+        } catch (LockAcquireWouldBlockException) {
+            $io->error('Another run is still proposing synonyms.');
+            return Command::FAILURE;
+        }
+
+        $run = new ProposalRun((int)$limit, (bool)$input->getOption('dry-run'));
+        try {
+            if (!$run->dryRun) {
+                Bootstrap::initializeBackendAuthentication();
+            }
+            foreach ($targets as [$site, $language]) {
+                $this->proposer->propose($site, $language, $run);
+            }
+        } finally {
+            $lock->release();
+        }
+
+        // Search phrases can contain personal data, keep them out of scheduled logs.
+        if ($run->dryRun || $io->isVerbose()) {
+            foreach ($run->proposals as $proposal) {
+                $io->writeln(sprintf(
+                    'Page %d, language %d: %s → %s',
+                    $proposal->pageId,
+                    $proposal->languageId,
+                    $proposal->phrase,
+                    implode(', ', $proposal->synonyms),
+                ));
+            }
         }
         $io->writeln(sprintf(
             $run->dryRun

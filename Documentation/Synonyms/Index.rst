@@ -73,6 +73,10 @@ was searched on several days, finds public content and is not blocked.
 ``--dry-run``
     Only print the proposals and store nothing. The provider is still asked.
 
+A normal run prints only counts, so search phrases do not end up in cron or
+Scheduler logs; add ``-v`` to list the proposals. A run stops with an error while
+another one is still working.
+
 To run it regularly, add a Scheduler task :guilabel:`Execute console commands`,
 choose ``kesearch-extended:synonyms`` and a weekly frequency.
 
@@ -85,11 +89,11 @@ What is sent to the provider
     their content.
 
 Provider and limits
-    Extension configuration ``synonymProvider``, for example
-    ``ollama:llama3.2``, sends phrases to this provider only. Empty uses the
-    default of AiM. There is no rerouting and no fallback to another provider.
-    Budgets of AiM apply; its request rate limit does not apply on the command
-    line. The run stops after three failures in a row.
+    Set the extension configuration :confval:`extconf-synonym-provider`, for
+    example to ``ollama:llama3.2``. Phrases go to this provider only; there is
+    no default, rerouting or fallback. Budgets of AiM apply; its request rate
+    limit does not apply on the command line. The run stops after three failures
+    in a row.
 
 Rejected and answered phrases
     Every phrase the provider answered is stored in the table

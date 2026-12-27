@@ -44,8 +44,8 @@
                 <target>Wortteile: Suchwörter auch innerhalb von Wörtern finden, „burg“ findet „Hamburg“. Der Index wird etwa fünfmal so groß und braucht nach jeder Änderung dieser Einstellung eine vollständige Indexierung.</target>
             </trans-unit>
             <trans-unit id="synonymProvider">
-                <source>AiM provider for synonym proposals: provider and model in AiM's notation, for example "ollama:llama3.2". Empty uses the default of AiM.</source>
-                <target>AiM-Provider für Synonymvorschläge: Provider und Modell in der Schreibweise von AiM, zum Beispiel „ollama:llama3.2“. Leer nutzt den Standard von AiM.</target>
+                <source>AiM provider for synonym proposals: provider and model in AiM's notation, for example "ollama:llama3.2". Empty sends nothing, synonym proposals need it.</source>
+                <target>AiM-Provider für Synonymvorschläge: Provider und Modell in der Schreibweise von AiM, zum Beispiel „ollama:llama3.2“. Leer wird nichts gesendet, Synonymvorschläge brauchen die Einstellung.</target>
             </trans-unit>
         </body>
     </file>

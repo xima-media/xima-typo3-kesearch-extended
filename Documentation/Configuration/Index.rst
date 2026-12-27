@@ -413,8 +413,9 @@ Settings that shape the shared index apply to all sites. Change them in
     :default: (empty)
 
     AiM provider and model for :ref:`synonym proposals
-    <synonym-proposals-setup>` in AiM's notation. Empty uses the default of AiM
-    for conversations.
+    <synonym-proposals-setup>` in AiM's notation, for example
+    ``ollama:llama3.2``. There is no default: as long as it is empty, no search
+    phrase is sent and the command fails.
 
 ..  confval:: semanticMaxDistance
     :name: extconf-semantic-max-distance

@@ -61,15 +61,18 @@ final readonly class SynonymProposer
             $known[$this->normalize($term)] = true;
         }
 
+        $blocklist = $this->featureSettings->getAutocompletePhrasesBlocklist($site);
         $phrases = $this->searchPhraseFinder->findAll(
             $startingPoints,
             $languageId,
             $this->featureSettings->getAutocompletePhrasesMinDays($site),
-            $this->featureSettings->getAutocompletePhrasesBlocklist($site),
+            $blocklist,
         );
         foreach ($phrases as ['phrase' => $searchPhrase, 'pid' => $pageId]) {
             $phrase = SynonymPrompt::cleanTerm($searchPhrase);
-            if ($phrase === '' || mb_strlen($phrase) > self::MAX_PHRASE_LENGTH || isset($known[$this->normalize($phrase)])) {
+            // Cleaning can join words to a blocked entry.
+            if ($phrase === '' || mb_strlen($phrase) > self::MAX_PHRASE_LENGTH || isset($known[$this->normalize($phrase)])
+                || $this->searchPhraseFinder->isBlocked($phrase, $blocklist)) {
                 continue;
             }
             $known[$this->normalize($phrase)] = true;
@@ -79,8 +82,12 @@ final readonly class SynonymProposer
                 $suggestion = $this->synonymSuggester->suggest($phrase, $language->getLocale()->getLanguageCode());
                 if ($suggestion->synonyms !== []) {
                     $proposal = new SynonymProposal($pageId, $languageId, $phrase, $suggestion->synonyms, $suggestion->model);
-                    if (!$run->dryRun) {
-                        $this->createHiddenGroup($proposal);
+                    if (!$run->dryRun && !$this->createHiddenGroup($proposal)) {
+                        $run->failed(sprintf('TYPO3 refused to create a synonym group on page %d, see the system log.', $pageId));
+                        if ($run->isComplete()) {
+                            return;
+                        }
+                        continue;
                     }
                     $run->proposals[] = $proposal;
                     foreach ($suggestion->synonyms as $synonym) {
@@ -88,7 +95,7 @@ final readonly class SynonymProposer
                     }
                 }
                 if (!$run->dryRun) {
-                    $this->askedPhraseRepository->add($pageId, $languageId, $phrase);
+                    $this->askedPhraseRepository->add($startingPoints, $languageId, $phrase);
                 }
                 $run->succeeded();
             } catch (SynonymSuggestionFailedException $exception) {
@@ -101,7 +108,7 @@ final readonly class SynonymProposer
         }
     }
 
-    private function createHiddenGroup(SynonymProposal $proposal): void
+    private function createHiddenGroup(SynonymProposal $proposal): bool
     {
         $dataHandler = GeneralUtility::makeInstance(DataHandler::class);
         $dataHandler->start([
@@ -118,9 +125,8 @@ final readonly class SynonymProposer
             ],
         ], []);
         $dataHandler->process_datamap();
-        if ($dataHandler->errorLog !== []) {
-            throw new \RuntimeException(implode(' ', array_map(strval(...), $dataHandler->errorLog)), 1798380005);
-        }
+
+        return $dataHandler->errorLog === [];
     }
 
     private function normalize(string $term): string

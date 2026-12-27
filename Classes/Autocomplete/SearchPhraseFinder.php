@@ -109,7 +109,7 @@ final readonly class SearchPhraseFinder
     /**
      * @param list<string> $blocklist
      */
-    private function isBlocked(string $phrase, array $blocklist): bool
+    public function isBlocked(string $phrase, array $blocklist): bool
     {
         foreach ($blocklist as $entry) {
             if (preg_match('/(?<![\p{L}\p{N}])' . preg_quote($entry, '/') . '(?![\p{L}\p{N}])/iu', $phrase) === 1) {
