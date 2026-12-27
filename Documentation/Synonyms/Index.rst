@@ -99,8 +99,10 @@ Rejected and answered phrases
     Every phrase the provider answered is stored in the table
     ``tx_ximatypo3kesearchextended_asked_phrase``, also if it knew no synonym,
     and is never sent again. Deleting a proposal therefore rejects it for good.
-    Delete the row of a phrase to have it proposed again. Phrases that are
-    already a term of a group, hidden or not, are skipped as well.
+    Phrases that are
+    already a term of a group, hidden or not, are skipped as well. A phrase has
+    one row per starting point: delete all rows of the phrase and its language
+    to have it proposed again.
 
 Which groups apply
 ==================
