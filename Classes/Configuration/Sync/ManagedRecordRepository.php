@@ -107,6 +107,26 @@ final readonly class ManagedRecordRepository
         return $uids === [] ? [] : $this->findNotDeleted($table, ['uid' => $uids]);
     }
 
+    /**
+     * @return list<array<string, mixed>> records in the default language that are not deleted and list the uid
+     */
+    public function findRecordsListing(string $table, string $column, int $uid): array
+    {
+        $queryBuilder = $this->createQueryBuilder($table);
+
+        return $queryBuilder
+            ->select('*')
+            ->from($table)
+            ->where(
+                $queryBuilder->expr()->inSet($column, $queryBuilder->createNamedParameter($uid, Connection::PARAM_INT)),
+                $queryBuilder->expr()->eq('sys_language_uid', 0),
+                $queryBuilder->expr()->eq('deleted', 0),
+            )
+            ->orderBy('uid')
+            ->executeQuery()
+            ->fetchAllAssociative();
+    }
+
     public function pageExists(int $pageId): bool
     {
         return $this->findNotDeleted('pages', ['uid' => $pageId]) !== [];
@@ -119,6 +139,12 @@ final readonly class ManagedRecordRepository
     public function apply(array $changes, array $uids): void
     {
         $connection = $this->connectionPool->getConnectionForTable(self::TRACKING_TABLE);
+        foreach ($changes as $change) {
+            // One transaction has to cover a site: it cannot span two databases.
+            if ($change->columns !== [] && $this->connectionPool->getConnectionForTable($change->table) !== $connection) {
+                throw new \RuntimeException('The table ' . $change->table . ' is mapped to another database connection than ' . self::TRACKING_TABLE . ', which is not supported.', 1798400000);
+            }
+        }
         $tags = [];
         $connection->transactional(function () use ($changes, $uids, $connection, &$tags): void {
             // New records first, so that every reference between records can be resolved.
@@ -126,21 +152,19 @@ final readonly class ManagedRecordRepository
             foreach ($changes as $index => $change) {
                 if ($change->recordUid === 0 && $change->columns !== []) {
                     $columns = array_filter($change->columns, static fn (mixed $value): bool => !$value instanceof Reference);
-                    $records = $this->connectionPool->getConnectionForTable($change->table);
-                    $records->insert($change->table, [...$columns, 'crdate' => time(), 'tstamp' => time()]);
-                    $uids[$change->key] = $created[$index] = (int)$records->lastInsertId();
+                    $connection->insert($change->table, [...$columns, 'crdate' => time(), 'tstamp' => time()]);
+                    $uids[$change->key] = $created[$index] = (int)$connection->lastInsertId();
                 }
             }
             foreach ($changes as $index => $change) {
                 $recordUid = $created[$index] ?? $change->recordUid;
                 if ($change->columns !== []) {
                     $columns = [...(array)Reference::resolveColumns($change->columns, $uids), 'tstamp' => time()];
-                    $records = $this->connectionPool->getConnectionForTable($change->table);
-                    $records->update($change->table, $columns, ['uid' => $recordUid]);
+                    $connection->update($change->table, $columns, ['uid' => $recordUid]);
                     // Only new options get a slug: filter URLs of existing ones stay.
                     if (isset($created[$index]) && $change->table === FilterRecords::OPTION_TABLE) {
                         $record = (array)$this->findRecord($change->table, $recordUid);
-                        $records->update($change->table, ['slug' => SearchHelper::createFilterOptionSlug($record)], ['uid' => $recordUid]);
+                        $connection->update($change->table, ['slug' => SearchHelper::createFilterOptionSlug($record)], ['uid' => $recordUid]);
                     }
                     $this->referenceIndex->updateRefIndexTable($change->table, $recordUid);
                     array_push($tags, $change->table, $change->table . '_' . $recordUid);

@@ -64,6 +64,13 @@ final readonly class ChangePlanner
         $adopted = [];
         $relinked = [];
         $replaced = [];
+        // Records the files retired do not collide as long as they are hidden.
+        $collides = static function (string $table, array $row) use (&$linked, &$stale, $trackedUids): bool {
+            $uid = (int)$row['uid'];
+
+            return !isset($linked[$table][$uid]) && !isset($stale[$table][$uid])
+                && (!$row['hidden'] || !isset($trackedUids[$table][$uid]));
+        };
         foreach ($records as $record) {
             $key = $record->key();
             $table = $record->table;
@@ -87,20 +94,8 @@ final readonly class ChangePlanner
                 unset($own[$key]);
             }
 
-            // Records the files retired do not collide as long as they are hidden.
-            $collides = static function (array $row) use (&$linked, &$stale, $trackedUids, $table): bool {
-                $uid = (int)$row['uid'];
-
-                return !isset($linked[$table][$uid]) && !isset($stale[$table][$uid])
-                    && (!$row['hidden'] || !isset($trackedUids[$table][$uid]));
-            };
-
             if ($tracked !== null) {
                 $trackingUids[$key] = (int)$tracked['uid'];
-                $conflict = $types[$table]->findConflict($record, $collides);
-                if ($conflict instanceof ConfigurationError) {
-                    $errors[] = $conflict;
-                }
             } else {
                 $current = $this->findAdoptable($record, $parent, $types, $isFree, $collides);
                 if ($current instanceof ConfigurationError) {
@@ -115,6 +110,10 @@ final readonly class ChangePlanner
                     $adopted[$key] = true;
                     $relinked[$key] = true;
                 }
+            }
+            $conflict = $types[$table]->findConflict($record, $parent, $current, $collides);
+            if ($conflict instanceof ConfigurationError) {
+                $errors[] = $conflict;
             }
             if ($current !== null) {
                 $rows[$key] = $current;
@@ -183,7 +182,7 @@ final readonly class ChangePlanner
      * @param array<string, mixed>|null $parent
      * @param array<string, RecordType> $types
      * @param \Closure(int): bool $isFree
-     * @param \Closure(array<string, mixed>): bool $collides
+     * @param \Closure(string, array<string, mixed>): bool $collides
      * @return array<string, mixed>|ConfigurationError|null
      */
     private function findAdoptable(ManagedRecord $record, ?array $parent, array $types, \Closure $isFree, \Closure $collides): array|ConfigurationError|null

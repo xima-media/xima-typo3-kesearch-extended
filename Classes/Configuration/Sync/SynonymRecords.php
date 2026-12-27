@@ -108,7 +108,7 @@ final readonly class SynonymRecords implements RecordType
         return $candidates[0] ?? null;
     }
 
-    public function findConflict(ManagedRecord $record, \Closure $collides): ?ConfigurationError
+    public function findConflict(ManagedRecord $record, ?array $parent, ?array $current, \Closure $collides): ?ConfigurationError
     {
         return null;
     }

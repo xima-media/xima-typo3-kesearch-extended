@@ -492,7 +492,7 @@ final class FilterSyncTest extends FunctionalTestCase
         $this->addFilter(7, 'Old', '1');
         $this->createSiteWithFile(str_replace("    title: 'Topic'", "    title: 'Topic'\n    replaces: 7", self::TOPIC));
 
-        self::assertStringContainsString('has options of another folder', $this->sync(expectedExitCode: 1));
+        self::assertStringContainsString('already used by the option with uid 1', $this->sync(expectedExitCode: 1));
         self::assertCount(1, $this->options());
     }
 
@@ -507,6 +507,51 @@ final class FilterSyncTest extends FunctionalTestCase
         $this->createSiteWithFile(self::TOPIC);
 
         self::assertStringContainsString('already used by the option with uid 1, 3', $this->sync(expectedExitCode: 1));
+    }
+
+    #[Test]
+    public function foreignOptionOfAReplacedFilterCollidesWithATagAddedLater(): void
+    {
+        $this->addOption(1, 'events', 'Events', pid: 30);
+        $this->addFilter(7, 'Old', '1');
+        $content = str_replace("    title: 'Topic'", "    title: 'Topic'\n    replaces: 7", self::TOPIC);
+        $this->createSiteWithFile($content);
+        $this->sync();
+
+        $this->writeFile($content . "\n      events: { title: 'Events' }");
+
+        self::assertStringContainsString('filters.topic.options.events: The tag is already used by the option with uid 1', $this->sync(expectedExitCode: 1));
+    }
+
+    #[Test]
+    public function optionMovedByHandToAnotherFilterIsAnError(): void
+    {
+        $this->createSiteWithFile(self::TOPIC);
+        $this->sync();
+        $news = $this->options()[0]['uid'];
+        $this->getConnectionPool()->getConnectionForTable(FilterRecords::TABLE)->update(FilterRecords::TABLE, ['options' => ''], ['uid' => 1]);
+        $this->addFilter(9, 'By hand', (string)$news);
+
+        $output = $this->sync(expectedExitCode: 1);
+
+        self::assertStringContainsString('The option with uid ' . $news . ' is also assigned to the filter with uid 9', $output);
+        self::assertSame('', $this->filters()[0]['options']);
+    }
+
+    #[Test]
+    public function tablesOnAnotherConnectionAreNotWritten(): void
+    {
+        $databaseConfiguration = $GLOBALS['TYPO3_CONF_VARS']['DB'];
+        $GLOBALS['TYPO3_CONF_VARS']['DB']['Connections']['Filters'] = $databaseConfiguration['Connections']['Default'];
+        $GLOBALS['TYPO3_CONF_VARS']['DB']['TableMapping'][FilterRecords::TABLE] = 'Filters';
+        $this->createSiteWithFile(self::TOPIC);
+
+        try {
+            self::assertStringContainsString('is mapped to another database connection', $this->sync(expectedExitCode: 1));
+            self::assertSame([], $this->options());
+        } finally {
+            $GLOBALS['TYPO3_CONF_VARS']['DB'] = $databaseConfiguration;
+        }
     }
 
     private function createSiteWithFile(string $content): void
