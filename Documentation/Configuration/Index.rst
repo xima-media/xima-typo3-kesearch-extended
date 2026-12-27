@@ -277,6 +277,35 @@ site configuration module, category :guilabel:`ke_search extended`.
     <zero-results>` stays hidden. After that it is listed again if searches
     made after the dismissal reach the minimum days.
 
+..  confval:: kesearchExtended.mostSearched.startingPoints
+    :name: setting-most-searched-starting-points
+    :type: string
+    :default: ''
+
+    Label :guilabel:`Most searched pages: starting points`. Comma-separated IDs
+    of the pages that hold the search index of the site. Only pages inside the
+    site count; without one the content element :ref:`Most searched pages
+    <most-searched>` shows only its editorial links.
+
+..  confval:: kesearchExtended.mostSearched.days
+    :name: setting-most-searched-days
+    :type: int
+    :default: 30
+
+    Label :guilabel:`Most searched pages: days`. Only searches with results
+    from this number of past days count. Within them a phrase still needs
+    searches on the minimum days of the search phrases, at least a day apart, so
+    1 lists no pages from the statistics.
+
+..  confval:: kesearchExtended.mostSearched.cacheLifetime
+    :name: setting-most-searched-cache-lifetime
+    :type: int
+    :default: 86400
+
+    Label :guilabel:`Most searched pages: cache lifetime`. Seconds until the
+    ranking and the pages showing it are built again. Values below 60 count as
+    60.
+
 The settings editor writes the changed values to the ``settings.yaml`` of the
 site, which can also be edited directly:
 
@@ -470,9 +499,9 @@ the same restrictions as the result list:
     Records of other types, for example files, addresses or the types of
     other indexers, keep the access of the last indexing run until the next
     one, so add them only if the index is renewed often enough.
-*   A question without a word of the minimum length of ke_search
-    (``searchWordLength``) has no sources, because ke_search would then return
-    every record.
+*   A question has no sources if no effective search words remain after
+    ke_search applies its minimum length (``searchWordLength``) and synonyms
+    are expanded. This prevents a wordless search from returning every record.
 
 ..  important::
     The text of a source is the text of the last indexing run. A page record

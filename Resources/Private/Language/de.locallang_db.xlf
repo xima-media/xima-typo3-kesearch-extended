@@ -55,6 +55,30 @@
                 <source>One-way: only the first term also finds the other terms</source>
                 <target>Einseitig: Nur der erste Begriff findet auch die anderen Begriffe</target>
             </trans-unit>
+            <trans-unit id="tt_content.CType.most_searched">
+                <source>Most searched pages</source>
+                <target>Meistgesuchte Seiten</target>
+            </trans-unit>
+            <trans-unit id="tt_content.CType.most_searched.description">
+                <source>Links to the pages that searches on this site lead to most often, after your own links.</source>
+                <target>Links zu den Seiten, zu denen Suchen auf dieser Site am häufigsten führen, nach Ihren eigenen Links.</target>
+            </trans-unit>
+            <trans-unit id="tt_content.most_searched.pages">
+                <source>Editorial links</source>
+                <target>Redaktionelle Links</target>
+            </trans-unit>
+            <trans-unit id="tt_content.most_searched.pages.description">
+                <source>Pages listed first, in this order. Pages a visitor may not see are left out.</source>
+                <target>Seiten, die zuerst in dieser Reihenfolge aufgeführt werden. Seiten, die ein Besucher nicht sehen darf, fehlen.</target>
+            </trans-unit>
+            <trans-unit id="tt_content.most_searched.limit">
+                <source>Number of links</source>
+                <target>Anzahl Links</target>
+            </trans-unit>
+            <trans-unit id="tt_content.most_searched.limit.description">
+                <source>Editorial links and most searched pages together, each page once.</source>
+                <target>Redaktionelle Links und meistgesuchte Seiten zusammen, jede Seite einmal.</target>
+            </trans-unit>
         </body>
     </file>
 </xliff>

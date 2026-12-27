@@ -1,0 +1,6 @@
+tt_content.ximatypo3kesearchextended_mostsearched = FLUIDTEMPLATE
+tt_content.ximatypo3kesearchextended_mostsearched {
+  templateName = MostSearchedPages
+  templateRootPaths.0 = EXT:xima_typo3_kesearch_extended/Resources/Private/Templates/ContentElements/
+  dataProcessing.10 = kesearch-extended-most-searched-pages
+}

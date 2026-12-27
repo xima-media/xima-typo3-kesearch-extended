@@ -14,6 +14,7 @@ use Xima\XimaTypo3KesearchExtended\Ai\EmbeddingConfiguration;
 use Xima\XimaTypo3KesearchExtended\Ai\Index\EmbeddingRepository;
 use Xima\XimaTypo3KesearchExtended\Ai\VisitorQueryEmbedder;
 use Xima\XimaTypo3KesearchExtended\Configuration\FeatureSettings;
+use Xima\XimaTypo3KesearchExtended\Query\IndexSearch;
 
 /**
  * Adds the records nearest to the search word to the keyword hits of ke_search.
@@ -71,7 +72,11 @@ final class HybridResults
     {
         $request = $db->searchContext->getRequest() ?? $GLOBALS['TYPO3_REQUEST'] ?? null;
         $wordsAgainst = $db->searchContext->getWordsAgainst();
-        if (!$this->featureSettings->isHybridEnabled() || $wordsAgainst === '' || !$request instanceof ServerRequestInterface) {
+        if (!$this->featureSettings->isHybridEnabled()
+            || $wordsAgainst === ''
+            || !$request instanceof ServerRequestInterface
+            || $request->getAttribute(IndexSearch::KEYWORDS_ONLY) === true
+        ) {
             return $queryParts;
         }
 

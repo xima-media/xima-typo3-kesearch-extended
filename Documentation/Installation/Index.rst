@@ -21,9 +21,9 @@ Composer installation
     composer require xima/xima-typo3-kesearch-extended
     vendor/bin/typo3 extension:setup
 
-The extension adds columns to :sql:`pages`, :sql:`tx_kesearch_indexerconfig` and
-:sql:`tx_kesearch_index`. Search results keep their order until you set a
-:ref:`ranking factor <ranking>`.
+The extension adds columns to :sql:`pages`, :sql:`tt_content`,
+:sql:`tx_kesearch_indexerconfig` and :sql:`tx_kesearch_index`. Search results
+keep their order until you set a :ref:`ranking factor <ranking>`.
 
 Add the site set ``xima/kesearch-extended`` to switch the ranking factor off per site, see
 :ref:`configuration`.

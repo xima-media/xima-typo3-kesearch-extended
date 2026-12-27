@@ -1,0 +1,30 @@
+<html
+    xmlns:f="http://typo3.org/ns/TYPO3/CMS/Fluid/ViewHelpers"
+    data-namespace-typo3-fluid="true"
+>
+
+<f:if condition="{pages}">
+    <f:if condition="{data.header}">
+        <f:then>
+            <nav class="kesearch-extended-most-searched" aria-labelledby="c{data.uid}-most-searched">
+                <h2 id="c{data.uid}-most-searched">{data.header}</h2>
+                <f:render section="List" arguments="{pages: pages}" />
+            </nav>
+        </f:then>
+        <f:else>
+            <nav class="kesearch-extended-most-searched" aria-label="{f:translate(key: 'LLL:EXT:xima_typo3_kesearch_extended/Resources/Private/Language/locallang_most_searched.xlf:label')}">
+                <f:render section="List" arguments="{pages: pages}" />
+            </nav>
+        </f:else>
+    </f:if>
+</f:if>
+
+<f:section name="List">
+    <ul>
+        <f:for each="{pages}" as="page">
+            <li><f:link.page pageUid="{page.uid}">{f:if(condition: page.nav_title, then: page.nav_title, else: page.title)}</f:link.page></li>
+        </f:for>
+    </ul>
+</f:section>
+
+</html>

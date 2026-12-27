@@ -227,6 +227,30 @@
                 <source>Number of days a dismissed phrase stays hidden in the module "Searches without results". After that it is listed again if searches made after the dismissal reach the minimum days.</source>
                 <target>Anzahl Tage, die eine ausgeblendete Phrase im Modul „Suchen ohne Treffer“ verborgen bleibt. Danach erscheint sie wieder, wenn Suchen nach dem Ausblenden die Mindestzahl an Tagen erreichen.</target>
             </trans-unit>
+            <trans-unit id="settings.kesearchExtended.mostSearched.startingPoints">
+                <source>Most searched pages: starting points</source>
+                <target>Meistgesuchte Seiten: Startpunkte</target>
+            </trans-unit>
+            <trans-unit id="settings.description.kesearchExtended.mostSearched.startingPoints">
+                <source>Comma-separated IDs of the pages that hold the search index of the site. Only pages inside the site count; without one the content element "Most searched pages" shows only its editorial links.</source>
+                <target>Kommagetrennte IDs der Seiten, die den Suchindex der Site enthalten. Nur Seiten innerhalb der Site zählen; ohne eine zeigt das Inhaltselement „Meistgesuchte Seiten“ nur seine redaktionellen Links.</target>
+            </trans-unit>
+            <trans-unit id="settings.kesearchExtended.mostSearched.days">
+                <source>Most searched pages: days</source>
+                <target>Meistgesuchte Seiten: Tage</target>
+            </trans-unit>
+            <trans-unit id="settings.description.kesearchExtended.mostSearched.days">
+                <source>Only searches with results from this number of past days count.</source>
+                <target>Nur Suchen mit Treffern aus dieser Anzahl vergangener Tage zählen.</target>
+            </trans-unit>
+            <trans-unit id="settings.kesearchExtended.mostSearched.cacheLifetime">
+                <source>Most searched pages: cache lifetime</source>
+                <target>Meistgesuchte Seiten: Cache-Dauer</target>
+            </trans-unit>
+            <trans-unit id="settings.description.kesearchExtended.mostSearched.cacheLifetime">
+                <source>Seconds until the ranking and the pages showing it are built again, at least 60.</source>
+                <target>Sekunden, bis die Rangfolge und die Seiten, die sie zeigen, neu erstellt werden, mindestens 60.</target>
+            </trans-unit>
         </body>
     </file>
 </xliff>

@@ -9,3 +9,5 @@ kesearchExtended:
   answer:
     enabled: true
     startingPoints: '20'
+  mostSearched:
+    startingPoints: '20'

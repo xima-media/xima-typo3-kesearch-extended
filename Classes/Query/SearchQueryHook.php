@@ -42,6 +42,23 @@ final class SearchQueryHook
      */
     public function getQueryParts(array $queryParts, Db $db, string $searchwordQuoted): array
     {
+        if ($db->searchContext->getRequest()?->getAttribute(IndexSearch::REQUIRE_SEARCH_WORD) === true
+            && trim($db->searchContext->getWordsAgainst()) === ''
+        ) {
+            $queryParts['WHERE'] = '1 = 0';
+
+            return $queryParts;
+        }
+
+        return $this->restrictToRecordType($this->modifyQueryParts($queryParts, $db, $searchwordQuoted), $db);
+    }
+
+    /**
+     * @param array<string, mixed> $queryParts
+     * @return array<string, mixed>
+     */
+    private function modifyQueryParts(array $queryParts, Db $db, string $searchwordQuoted): array
+    {
         // Same condition as Db::getFields(), which only adds a score for a search word.
         if (!(bool)$db->searchContext->getSword()) {
             return $queryParts;
@@ -67,6 +84,25 @@ final class SearchQueryHook
         $queryParts = $this->hybridResults?->addTo($queryParts, $db, $scoreExpression, $modifiedScoreExpression) ?? $queryParts;
 
         return $this->wordPartsQuery?->findMatchesInsideWords($queryParts, $db, $scoreExpression, $where) ?? $queryParts;
+    }
+
+    /**
+     * Searches of this extension can ask for records of one type, see
+     * IndexSearch. The condition comes last, so the other parts still find the
+     * WHERE of ke_search.
+     *
+     * @param array<string, mixed> $queryParts
+     * @return array<string, mixed>
+     */
+    private function restrictToRecordType(array $queryParts, Db $db): array
+    {
+        $recordType = $db->searchContext->getRequest()?->getAttribute(IndexSearch::RECORD_TYPE);
+        if (!is_string($recordType)) {
+            return $queryParts;
+        }
+        $queryParts['WHERE'] = '(' . (string)($queryParts['WHERE'] ?? '') . ') AND type = ' . Db::getQueryBuilder(IndexSearch::TABLE)->quote($recordType);
+
+        return $queryParts;
     }
 
     /**

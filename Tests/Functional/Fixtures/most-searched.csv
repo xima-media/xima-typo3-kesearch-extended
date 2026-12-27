@@ -1,0 +1,46 @@
+"pages",,,,,,,,,,,
+,"uid","pid","title","slug","doktype","is_siteroot","sys_language_uid","l10n_parent","fe_group","extendToSubpages","nav_title"
+,1,0,"Root","/",1,1,0,0,"",0,""
+,2,1,"Search","/search",1,0,0,0,"",0,""
+,3,1,"Harbour tour","/harbour",1,0,0,0,"",0,""
+,4,1,"Castle museum","/castle",1,0,0,0,"",0,""
+,5,1,"Cathedral concert","/cathedral",1,0,0,0,"",0,"Concerts"
+,6,1,"Lighthouse walk","/lighthouse",1,0,0,0,"",0,""
+,7,1,"Market hall","/market",1,0,0,0,"",0,""
+,8,1,"Zoo tickets","/zoo",1,0,0,0,"",0,""
+,9,1,"Event calendar","/events",1,0,0,0,"",0,""
+,13,1,"Member lounge","/lounge",1,0,0,0,"1",0,""
+,14,1,"Club area","/club",1,0,0,0,"1",1,""
+,15,14,"Club calendar","/club/calendar",1,0,0,0,"",0,""
+,16,1,"Guided tours","/tours",1,0,0,0,"",0,""
+,17,16,"Night tour","/tours/night",1,0,0,0,"",0,""
+,20,1,"Storage","/storage",254,0,0,0,"",0,""
+,101,0,"Start","/",1,1,1,1,"",0,""
+,102,1,"Suche","/suche",1,0,1,2,"",0,""
+,103,1,"Hafenrundfahrt","/hafen",1,0,1,3,"",0,""
+,50,0,"Other root","/",1,1,0,0,"",0,""
+,52,50,"Opera house","/opera",1,0,0,0,"",0,""
+,60,50,"Storage","/storage",254,0,0,0,"",0,""
+"fe_groups",,,,,,,,,,,
+,"uid","pid","title",,,,,,,,
+,1,1,"Members",,,,,,,,
+"fe_users",,,,,,,,,,,
+,"uid","pid","username","password","usergroup",,,,,,
+,1,1,"member","-","1",,,,,,
+"tt_content",,,,,,,,,,,
+,"uid","pid","CType","header","sys_language_uid","l18n_parent","tx_ximatypo3kesearchextended_pages","tx_ximatypo3kesearchextended_limit",,,
+,1,2,"ximatypo3kesearchextended_mostsearched","Popular pages",0,0,"",5,,,
+,2,2,"ximatypo3kesearchextended_mostsearched","Beliebte Seiten",1,1,"",5,,,
+"tx_kesearch_index",,,,,,,,,,,
+,"uid","pid","title","content","type","targetpid","language","fe_group",,,
+,1,20,"Harbour tour","Harbour tour","page",3,0,"",,,
+,2,20,"Castle museum","Castle museum","page",4,0,"",,,
+,3,20,"Cathedral concert","Cathedral concert","page",5,0,"",,,
+,4,20,"Lighthouse walk","Lighthouse walk","page",6,0,"",,,
+,5,20,"Market hall","Market hall","page",7,0,"",,,
+,6,20,"Zoo tickets","Zoo tickets","page",8,0,"",,,
+,7,20,"Member lounge","Member lounge","page",13,0,"1",,,
+,8,20,"Club calendar","Club calendar, calendar of the club, calendar","page",15,0,"",,,
+,9,20,"Hafenrundfahrt","Hafenrundfahrt","page",3,1,"",,,
+,11,20,"Event calendar","Event calendar","page",9,0,"",,,
+,12,20,"Night walk","Night walk, a walk at night, walk, walk","page",17,0,"",,,

@@ -42,6 +42,24 @@
             <trans-unit id="tx_ximatypo3kesearchextended_synonym.mode.one_way">
                 <source>One-way: only the first term also finds the other terms</source>
             </trans-unit>
+            <trans-unit id="tt_content.CType.most_searched">
+                <source>Most searched pages</source>
+            </trans-unit>
+            <trans-unit id="tt_content.CType.most_searched.description">
+                <source>Links to the pages that searches on this site lead to most often, after your own links.</source>
+            </trans-unit>
+            <trans-unit id="tt_content.most_searched.pages">
+                <source>Editorial links</source>
+            </trans-unit>
+            <trans-unit id="tt_content.most_searched.pages.description">
+                <source>Pages listed first, in this order. Pages a visitor may not see are left out.</source>
+            </trans-unit>
+            <trans-unit id="tt_content.most_searched.limit">
+                <source>Number of links</source>
+            </trans-unit>
+            <trans-unit id="tt_content.most_searched.limit.description">
+                <source>Editorial links and most searched pages together, each page once.</source>
+            </trans-unit>
         </body>
     </file>
 </xliff>

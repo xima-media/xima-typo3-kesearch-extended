@@ -317,6 +317,16 @@ final class AnswerSourceFinderTest extends FunctionalTestCase
     }
 
     #[Test]
+    public function aShortSynonymTermHasSources(): void
+    {
+        $this->getConnectionPool()->getConnectionForTable('tx_ximatypo3kesearchextended_synonym')
+            ->insert('tx_ximatypo3kesearchextended_synonym', ['pid' => 20, 'terms' => "nb\nnotebook", 'mode' => 'equivalent']);
+        $this->writeAnswerSite([FeatureSettings::SYNONYMS => true]);
+
+        self::assertSame(self::PUBLIC_TITLES, $this->sortedTitles(self::BASE, 'nb'));
+    }
+
+    #[Test]
     public function theSettingsLimitTheNumberAndLengthOfTheSources(): void
     {
         $this->getConnectionPool()->getConnectionForTable('tx_kesearch_index')

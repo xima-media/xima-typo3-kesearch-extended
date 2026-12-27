@@ -5,13 +5,10 @@ declare(strict_types=1);
 namespace Xima\XimaTypo3KesearchExtended\Ai\Answer;
 
 use Psr\Http\Message\ServerRequestInterface;
-use Tpwd\KeSearch\Domain\Search\SearchRequest;
-use Tpwd\KeSearch\Lib\SearchHelper;
-use Tpwd\KeSearch\Service\SearchService;
 use TYPO3\CMS\Core\Site\Entity\Site;
 use Xima\XimaTypo3KesearchExtended\Configuration\FeatureSettings;
 use Xima\XimaTypo3KesearchExtended\Configuration\SiteStartingPoints;
-use Xima\XimaTypo3KesearchExtended\Query\GlobalRequest;
+use Xima\XimaTypo3KesearchExtended\Query\IndexSearch;
 use Xima\XimaTypo3KesearchExtended\Query\ResultUrlBuilder;
 
 /**
@@ -34,7 +31,7 @@ final readonly class AnswerSourceFinder
 
     public function __construct(
         private FeatureSettings $featureSettings,
-        private SearchService $searchService,
+        private IndexSearch $indexSearch,
         private SiteStartingPoints $siteStartingPoints,
         private ResultUrlBuilder $resultUrlBuilder,
         private SourceRecordAccess $sourceRecordAccess,
@@ -47,19 +44,16 @@ final readonly class AnswerSourceFinder
     public function find(string $question, ServerRequestInterface $request): array
     {
         $site = $request->getAttribute('site');
-        if (!$site instanceof Site || !$this->hasSearchWord($question)) {
+        if (!$site instanceof Site) {
             return [];
         }
         $startingPoints = $this->siteStartingPoints->inside($site, $this->featureSettings->getAnswerStartingPoints($site));
-        if ($startingPoints === []) {
-            return [];
-        }
 
         $maxSources = $this->featureSettings->getAnswerMaxSources($site);
         $maxLength = $this->featureSettings->getAnswerMaxSourceLength($site);
         $types = $this->featureSettings->getAnswerSourceTypes($site);
         $sources = [];
-        foreach ($this->search($question, $startingPoints, $maxSources * self::CANDIDATES_PER_SOURCE, $request) as $row) {
+        foreach ($this->indexSearch->search($question, $startingPoints, $maxSources * self::CANDIDATES_PER_SOURCE, $request) as $row) {
             if (count($sources) >= $maxSources) {
                 break;
             }
@@ -81,42 +75,5 @@ final readonly class AnswerSourceFinder
         }
 
         return $sources;
-    }
-
-    /**
-     * Without a word of the minimum length ke_search searches without a search
-     * word and returns every record.
-     */
-    private function hasSearchWord(string $question): bool
-    {
-        $minimumLength = (int)SearchHelper::getExtConf()['searchWordLength'];
-        foreach (preg_split('/\s+/u', $question) ?: [] as $word) {
-            if (mb_strlen(trim($word, '+-~<>*|"')) >= $minimumLength) {
-                return true;
-            }
-        }
-
-        return false;
-    }
-
-    /**
-     * @param list<int> $startingPoints
-     * @return list<array<string, mixed>>
-     */
-    private function search(string $question, array $startingPoints, int $limit, ServerRequestInterface $request): array
-    {
-        return GlobalRequest::run($request, fn (): array => array_values($this->searchService->search(new SearchRequest(
-            searchWord: $question,
-            startingPoints: implode(',', $startingPoints),
-            limit: $limit,
-            conf: [
-                'resultsPerPage' => $limit,
-                'filters' => '',
-                'hiddenfilters' => '',
-                'sortByAdmin' => 'score desc',
-                'sortWithoutSearchword' => 'sortdate desc',
-            ],
-            request: $request,
-        ))->getResults()));
     }
 }

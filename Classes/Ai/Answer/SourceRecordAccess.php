@@ -7,6 +7,7 @@ namespace Xima\XimaTypo3KesearchExtended\Ai\Answer;
 use TYPO3\CMS\Core\Context\Context;
 use TYPO3\CMS\Core\Database\Connection;
 use TYPO3\CMS\Core\Database\ConnectionPool;
+use TYPO3\CMS\Core\Database\Query\Restriction\DeletedRestriction;
 use TYPO3\CMS\Core\Database\Query\Restriction\FrontendRestrictionContainer;
 use TYPO3\CMS\Core\Exception\Page\RootLineException;
 use TYPO3\CMS\Core\LinkHandling\Exception\UnknownLinkHandlerException;
@@ -99,23 +100,15 @@ final readonly class SourceRecordAccess
 
     /**
      * Like in the frontend, a parent page restricts its subpages only with
-     * `extendToSubpages`. A row indexed from a translation needs the
-     * translation of its page, which can be hidden or scheduled on its own.
+     * `extendToSubpages`. A language other than the default needs the
+     * translation of the page, which can be hidden or scheduled on its own.
      */
-    private function isPageVisible(int $pageId, int $languageId): bool
+    public function isPageVisible(int $pageId, int $languageId): bool
     {
-        try {
-            $rootline = GeneralUtility::makeInstance(RootlineUtility::class, $pageId, '', $this->context)->get();
-        } catch (RootLineException) {
+        $restrictingPages = $this->findRestrictingPages($pageId);
+        if ($restrictingPages === []) {
             return false;
         }
-        $restrictingPages = [$pageId];
-        foreach ($rootline as $page) {
-            if ((int)($page['extendToSubpages'] ?? 0) === 1) {
-                $restrictingPages[] = (int)$page['uid'];
-            }
-        }
-        $restrictingPages = array_values(array_unique($restrictingPages));
 
         $queryBuilder = $this->connectionPool->getQueryBuilderForTable('pages');
         $queryBuilder->setRestrictions(new FrontendRestrictionContainer($this->context));
@@ -128,6 +121,115 @@ final readonly class SourceRecordAccess
 
         return $visiblePages === count($restrictingPages)
             && ($languageId <= 0 || $this->hasVisibleTranslation($pageId, $languageId));
+    }
+
+    /**
+     * The next scheduled visibility change of the pages that decide whether
+     * the page is visible, see isPageVisible().
+     */
+    public function findNextVisibilityChange(int $pageId, int $languageId): ?int
+    {
+        $restrictingPages = $this->findRestrictingPages($pageId);
+        if ($restrictingPages === []) {
+            return null;
+        }
+
+        $queryBuilder = $this->connectionPool->getQueryBuilderForTable('pages');
+        $queryBuilder->getRestrictions()->removeAll()->add(new DeletedRestriction());
+        $expr = $queryBuilder->expr();
+        $pages = $expr->in('uid', $queryBuilder->createNamedParameter($restrictingPages, Connection::PARAM_INT_ARRAY));
+        if ($languageId > 0) {
+            $pages = $expr->or($pages, $expr->and(
+                $expr->eq('l10n_parent', $queryBuilder->createNamedParameter($pageId, Connection::PARAM_INT)),
+                $expr->eq('sys_language_uid', $queryBuilder->createNamedParameter($languageId, Connection::PARAM_INT)),
+            ));
+        }
+        $rows = $queryBuilder
+            ->select('starttime', 'endtime')
+            ->from('pages')
+            ->where($pages)
+            ->executeQuery()
+            ->fetchAllAssociative();
+        $now = (int)$this->context->getPropertyFromAspect('date', 'timestamp');
+        $nextChange = null;
+        foreach ($rows as $row) {
+            foreach (['starttime', 'endtime'] as $field) {
+                $timestamp = (int)$row[$field];
+                if ($timestamp > $now) {
+                    $nextChange = $nextChange === null ? $timestamp : min($nextChange, $timestamp);
+                }
+            }
+        }
+
+        return $nextChange;
+    }
+
+    /**
+     * Tags of the pages, their translations in the requested language and all
+     * their parents: a change to any of them can change whether a page is
+     * visible or how it is shown.
+     *
+     * @param list<int> $pageIds
+     * @return list<string>
+     */
+    public function findPageCacheTags(array $pageIds, int $languageId = 0): array
+    {
+        $tags = [];
+        foreach ($pageIds as $pageId) {
+            $tags['pageId_' . $pageId] = true;
+            foreach ($this->findRootline($pageId) as $page) {
+                $tags['pageId_' . (int)$page['uid']] = true;
+            }
+        }
+        if ($languageId > 0 && $pageIds !== []) {
+            $queryBuilder = $this->connectionPool->getQueryBuilderForTable('pages');
+            $queryBuilder->getRestrictions()->removeAll()->add(new DeletedRestriction());
+            $translationIds = $queryBuilder
+                ->select('uid')
+                ->from('pages')
+                ->where(
+                    $queryBuilder->expr()->in('l10n_parent', $queryBuilder->createNamedParameter($pageIds, Connection::PARAM_INT_ARRAY)),
+                    $queryBuilder->expr()->eq('sys_language_uid', $queryBuilder->createNamedParameter($languageId, Connection::PARAM_INT)),
+                )
+                ->executeQuery()
+                ->fetchFirstColumn();
+            foreach ($translationIds as $translationId) {
+                $tags['pageId_' . (int)$translationId] = true;
+            }
+        }
+
+        return array_keys($tags);
+    }
+
+    /**
+     * @return list<int> the page and its parents with `extendToSubpages`, empty without a rootline
+     */
+    private function findRestrictingPages(int $pageId): array
+    {
+        $rootline = $this->findRootline($pageId);
+        if ($rootline === []) {
+            return [];
+        }
+        $restrictingPages = [$pageId];
+        foreach ($rootline as $page) {
+            if ((int)($page['extendToSubpages'] ?? 0) === 1) {
+                $restrictingPages[] = (int)$page['uid'];
+            }
+        }
+
+        return array_values(array_unique($restrictingPages));
+    }
+
+    /**
+     * @return array<int, array<string, mixed>>
+     */
+    private function findRootline(int $pageId): array
+    {
+        try {
+            return GeneralUtility::makeInstance(RootlineUtility::class, $pageId, '', $this->context)->get();
+        } catch (RootLineException) {
+            return [];
+        }
     }
 
     private function hasVisibleTranslation(int $pageId, int $languageId): bool

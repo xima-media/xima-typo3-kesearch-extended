@@ -136,3 +136,18 @@ settings:
     type: int
     default: 90
     category: kesearchExtended
+
+  kesearchExtended.mostSearched.startingPoints:
+    type: string
+    default: ''
+    category: kesearchExtended
+
+  kesearchExtended.mostSearched.days:
+    type: int
+    default: 30
+    category: kesearchExtended
+
+  kesearchExtended.mostSearched.cacheLifetime:
+    type: int
+    default: 86400
+    category: kesearchExtended
