@@ -68,7 +68,7 @@ search reports.
 
     ..  card:: :ref:`External sources <external-sources>`
 
-        Find the content of another TYPO3 installation in the search.
+        Find the content of another TYPO3 installation or of a sitemap in the search.
 
     ..  card:: :ref:`Spelling suggestions <spelling>`
 

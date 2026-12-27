@@ -15,7 +15,7 @@ the keyword search.
 Requirements
 ============
 
-*   `AiM <https://packagist.org/packages/b13/aim>`__ (``b13/aim`` 0.5) with a
+*   `AiM <https://packagist.org/packages/b13/aim>`__ (``b13/aim`` 0.5.1 or later 0.5) with a
     provider that offers embeddings, see :ref:`installation-ai`.
 *   MariaDB 11.8 or later, for its ``VECTOR`` type. MySQL is not supported.
 *   The model and its dimensions in the
