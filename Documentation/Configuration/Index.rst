@@ -53,6 +53,15 @@ site configuration module, category :guilabel:`ke_search extended`.
     Label :guilabel:`Synonyms`. Searches also find the other terms of a
     :ref:`synonym group <synonyms>`. Without synonym groups nothing changes.
 
+..  confval:: kesearchExtended.storagePid
+    :name: setting-storage-pid
+    :type: int
+    :default: 0
+
+    Label :guilabel:`Storage folder of the search`. Page ID of the folder with
+    the search index of the site, needed for
+    :ref:`configuration as code <configuration-as-code>`.
+
 ..  confval:: kesearchExtended.boostKeywords.enabled
     :name: setting-boost-keywords-enabled
     :type: bool

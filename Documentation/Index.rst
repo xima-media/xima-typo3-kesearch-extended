@@ -50,6 +50,10 @@ search reports.
 
         Find pages that use another term for the search word.
 
+    ..  card:: :ref:`Configuration as code <configuration-as-code>`
+
+        Keep synonym groups as YAML files in version control.
+
     ..  card:: :ref:`Keywords <keywords>`
 
         Lift pages and news for the keywords chosen by editors.
@@ -112,6 +116,7 @@ search reports.
     Configuration/Index
     Ranking/Index
     Synonyms/Index
+    ConfigurationAsCode/Index
     Keywords/Index
     WordParts/Index
     Autocomplete/Index

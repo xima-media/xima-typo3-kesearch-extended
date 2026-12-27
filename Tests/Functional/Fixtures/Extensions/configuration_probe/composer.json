@@ -1,0 +1,9 @@
+{
+	"name": "xima/configuration-probe",
+	"type": "typo3-cms-extension",
+	"extra": {
+		"typo3/cms": {
+			"extension-key": "configuration_probe"
+		}
+	}
+}

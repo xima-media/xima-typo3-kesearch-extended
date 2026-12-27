@@ -14,6 +14,7 @@ services:
       - '../Classes/Ai/Index/{EmbeddingSchemaException,EmbeddingStatusProvider,SynchronisationResult,VectorTypeDriverMiddleware}.php'
       - '../Classes/Api/SearchPlugin.php'
       - '../Classes/Backend/ZeroResults/{KeywordPrefill,ReportRow}.php'
+      - '../Classes/Configuration/Sync/{Change,ConfigurationError,ConfigurationFile,Definition,ManagedRecord,SiteResult}.php'
       - '../Classes/Integration/External/{ExternalDocument,ExternalSourceIndexerHook,ExternalSourceReport,FailedDocument,InvalidSourceConfigurationException,SourceConfiguration,SourceUnavailableException}.php'
       - '../Classes/Integration/External/Sitemap/{CssSelector,HtmlPage,UrlFailedException,UrlRejectedException}.php'
       - '../Classes/Query/GlobalRequest.php'
@@ -60,6 +61,16 @@ services:
     class: TYPO3\CMS\Core\Cache\Frontend\FrontendInterface
     factory: ['@TYPO3\CMS\Core\Cache\CacheManager', 'getCache']
     arguments: ['xima_typo3_kesearch_extended_answer']
+
+  Xima\XimaTypo3KesearchExtended\EventListener\SynchroniseConfigurationOnBoot:
+    public: true
+    arguments:
+      $configurationCache: '@cache.xima_typo3_kesearch_extended_configuration'
+
+  cache.xima_typo3_kesearch_extended_configuration:
+    class: TYPO3\CMS\Core\Cache\Frontend\FrontendInterface
+    factory: ['@TYPO3\CMS\Core\Cache\CacheManager', 'getCache']
+    arguments: ['xima_typo3_kesearch_extended_configuration']
 
   Xima\XimaTypo3KesearchExtended\EventListener\StoreRankingFactor:
     tags:

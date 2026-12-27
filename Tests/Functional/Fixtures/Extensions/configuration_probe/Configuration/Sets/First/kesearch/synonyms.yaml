@@ -1,0 +1,5 @@
+synonyms:
+  laptop:
+    terms: [laptop, notebook]
+  phone:
+    terms: [phone, mobile]

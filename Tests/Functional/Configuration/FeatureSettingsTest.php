@@ -79,6 +79,7 @@ final class FeatureSettingsTest extends FunctionalTestCase
                 FeatureSettings::MOST_SEARCHED_STARTING_POINTS,
                 FeatureSettings::MOST_SEARCHED_DAYS,
                 FeatureSettings::MOST_SEARCHED_CACHE_LIFETIME,
+                FeatureSettings::STORAGE_PID,
             ],
             array_map(static fn (SettingDefinition $setting): string => $setting->key, $settings)
         );
@@ -144,6 +145,7 @@ final class FeatureSettingsTest extends FunctionalTestCase
                 FeatureSettings::MOST_SEARCHED_STARTING_POINTS => implode(',', $featureSettings->getMostSearchedStartingPoints()),
                 FeatureSettings::MOST_SEARCHED_DAYS => $featureSettings->getMostSearchedDays(),
                 FeatureSettings::MOST_SEARCHED_CACHE_LIFETIME => $featureSettings->getMostSearchedCacheLifetime(),
+                FeatureSettings::STORAGE_PID => $featureSettings->getStoragePid(),
             ],
             $defaults
         );

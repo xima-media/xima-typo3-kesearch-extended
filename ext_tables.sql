@@ -46,6 +46,22 @@ create table tx_ximatypo3kesearchextended_asked_phrase (
 	KEY tx_ximatypo3kesearchextended_phrase (pid,language,searchphrase(100))
 );
 
+create table tx_ximatypo3kesearchextended_managed (
+	uid int(11) unsigned not null auto_increment,
+	site varchar(255) default '' not null,
+	tablename varchar(64) default '' not null,
+	record_uid int(11) unsigned default '0' not null,
+	identity varchar(255) default '' not null,
+	language int(11) default '0' not null,
+	source_file text,
+	file_hash char(64) default '' not null,
+	record_hash char(64) default '' not null,
+	tstamp int(11) unsigned default '0' not null,
+
+	primary key (uid),
+	KEY record (tablename,record_uid)
+);
+
 create table tx_ximatypo3kesearchextended_vocabulary (
 	uid bigint unsigned not null auto_increment,
 	pid int(11) default '0' not null,
