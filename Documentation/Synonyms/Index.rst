@@ -27,6 +27,8 @@ Adding a synonym group
 
 Groups take effect immediately, no indexing run is needed.
 
+Groups can also be kept in files, see :ref:`configuration-as-code`.
+
 ..  _synonym-proposals:
 
 Reviewing AI proposals

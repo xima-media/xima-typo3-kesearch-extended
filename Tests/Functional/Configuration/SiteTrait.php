@@ -24,14 +24,15 @@ trait SiteTrait
      * of its own.
      *
      * @param array<string, mixed> $settings
+     * @param list<string> $sets further sets of the site
      */
-    private function createSite(string $identifier, int $rootPageId, array $settings): Site
+    private function createSite(string $identifier, int $rootPageId, array $settings, array $sets = []): Site
     {
         $siteWriter = $this->get(SiteWriter::class);
         $siteWriter->write($identifier, [
             'base' => 'https://' . $identifier . '.example.com/',
             'rootPageId' => $rootPageId,
-            'dependencies' => ['xima/kesearch-extended'],
+            'dependencies' => ['xima/kesearch-extended', ...$sets],
             'languages' => [
                 ['languageId' => 0, 'title' => 'English', 'locale' => 'en_US.UTF-8', 'base' => '/'],
                 ['languageId' => 1, 'title' => 'Deutsch', 'locale' => 'de_DE.UTF-8', 'base' => '/de/', 'fallbackType' => 'free'],

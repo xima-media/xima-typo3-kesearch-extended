@@ -1,4 +1,5 @@
 kesearchExtended:
+  storagePid: 20
   boostKeywords:
     enabled: true
   autocomplete:

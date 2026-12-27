@@ -151,3 +151,8 @@ settings:
     type: int
     default: 86400
     category: kesearchExtended
+
+  kesearchExtended.storagePid:
+    type: int
+    default: 0
+    category: kesearchExtended

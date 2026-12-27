@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use TYPO3\CMS\Backend\Form\FormDataProvider\DatabaseEditRow;
+use TYPO3\CMS\Core\Cache\Backend\FileBackend;
 use Xima\XimaTypo3KesearchExtended\Ai\Index\VectorTypeDriverMiddleware;
 use Xima\XimaTypo3KesearchExtended\Api\SearchApiMiddleware;
 use Xima\XimaTypo3KesearchExtended\Autocomplete\AutocompleteMiddleware;
@@ -42,4 +43,9 @@ $GLOBALS['TYPO3_CONF_VARS']['SYS']['caching']['cacheConfigurations']['xima_typo3
 ];
 $GLOBALS['TYPO3_CONF_VARS']['SYS']['caching']['cacheConfigurations']['xima_typo3_kesearch_extended_most_searched'] ??= [
     'groups' => ['pages'],
+];
+// A file cache works before the database schema is updated.
+$GLOBALS['TYPO3_CONF_VARS']['SYS']['caching']['cacheConfigurations']['xima_typo3_kesearch_extended_configuration'] ??= [
+    'backend' => FileBackend::class,
+    'groups' => ['system'],
 ];

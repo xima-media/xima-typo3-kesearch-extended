@@ -251,6 +251,14 @@
                 <source>Seconds until the ranking and the pages showing it are built again, at least 60.</source>
                 <target>Sekunden, bis die Rangfolge und die Seiten, die sie zeigen, neu erstellt werden, mindestens 60.</target>
             </trans-unit>
+            <trans-unit id="settings.kesearchExtended.storagePid">
+                <source>Storage folder of the search</source>
+                <target>Speicherordner der Suche</target>
+            </trans-unit>
+            <trans-unit id="settings.description.kesearchExtended.storagePid">
+                <source>Page ID of the folder with the search index of the site. Records from configuration files are stored there.</source>
+                <target>Seiten-ID des Ordners mit dem Suchindex der Site. Datensätze aus Konfigurationsdateien werden dort gespeichert.</target>
+            </trans-unit>
         </body>
     </file>
 </xliff>
