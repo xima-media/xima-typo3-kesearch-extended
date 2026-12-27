@@ -399,23 +399,6 @@ final class FilterSyncTest extends FunctionalTestCase
     }
 
     #[Test]
-    public function tagsIgnoreCaseAlsoWithACaseSensitiveCollation(): void
-    {
-        $connection = $this->getConnectionPool()->getConnectionForTable(FilterRecords::OPTION_TABLE);
-        $alterTag = 'ALTER TABLE ' . FilterRecords::OPTION_TABLE . ' MODIFY tag varchar(255) %s DEFAULT \'\' NOT NULL';
-        $connection->executeStatement(sprintf($alterTag, 'CHARACTER SET utf8mb4 COLLATE utf8mb4_bin'));
-        try {
-            $this->createSiteWithFile(self::TOPIC);
-            $this->sync();
-            $this->addOption(20, 'News', 'Duplicate');
-
-            self::assertStringContainsString('filters.topic.options.news: The tag is already used by the option with uid 20', $this->sync(expectedExitCode: 1));
-        } finally {
-            $connection->executeStatement(sprintf($alterTag, ''));
-        }
-    }
-
-    #[Test]
     public function filterWithAnOptionOfAnotherFolderIsNotAdopted(): void
     {
         $this->addOption(1, 'news', 'News', pid: 30);

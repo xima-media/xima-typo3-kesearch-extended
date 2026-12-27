@@ -89,32 +89,6 @@ final readonly class ManagedRecordRepository
     }
 
     /**
-     * @return list<array<string, mixed>> records of a page and language with the tag that are not deleted
-     */
-    public function findRecordsByTag(string $table, int $pageId, int $languageId, string $tag): array
-    {
-        $queryBuilder = $this->createQueryBuilder($table);
-
-        return $queryBuilder
-            ->select('*')
-            ->from($table)
-            ->where(
-                $queryBuilder->expr()->eq('pid', $queryBuilder->createNamedParameter($pageId, Connection::PARAM_INT)),
-                $queryBuilder->expr()->eq('sys_language_uid', $queryBuilder->createNamedParameter($languageId, Connection::PARAM_INT)),
-                $queryBuilder->expr()->eq('deleted', 0),
-                // The column collation may be case-sensitive.
-                $queryBuilder->expr()->comparison(
-                    'LOWER(' . $queryBuilder->quoteIdentifier('tag') . ')',
-                    '=',
-                    $queryBuilder->createNamedParameter(strtolower($tag))
-                ),
-            )
-            ->orderBy('uid')
-            ->executeQuery()
-            ->fetchAllAssociative();
-    }
-
-    /**
      * @return list<array<string, mixed>> translations that are not deleted
      */
     public function findTranslations(string $table, int $parentUid, ?int $languageId = null): array
