@@ -28,6 +28,9 @@ final readonly class SynchroniseConfigurationOnBoot
 
     private const RETRY_AFTER_SECONDS = 300;
 
+    /** The name of the sync command and every abbreviation the console accepts. */
+    private const SYNC_COMMAND_PATTERN = '/^k[\w-]*:c\w*:s\w*$/';
+
     public function __construct(
         private ConfigurationFiles $files,
         private ConfigurationSynchronizer $synchronizer,
@@ -40,7 +43,7 @@ final readonly class SynchroniseConfigurationOnBoot
     public function __invoke(BootCompletedEvent $event): void
     {
         // The command applies the changes itself and reports them, or none with --dry-run.
-        if (Environment::isCli() && in_array(SynchroniseConfigurationCommand::NAME, $_SERVER['argv'] ?? [], true)) {
+        if (Environment::isCli() && preg_grep(self::SYNC_COMMAND_PATTERN, $_SERVER['argv'] ?? []) !== []) {
             return;
         }
         try {

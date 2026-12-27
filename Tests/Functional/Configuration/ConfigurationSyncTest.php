@@ -300,6 +300,48 @@ final class ConfigurationSyncTest extends FunctionalTestCase
     }
 
     #[Test]
+    public function dryRunOfARenamedSiteAdoptsItsGroups(): void
+    {
+        $this->createSiteWithFile('main', self::LAPTOP);
+        $this->sync();
+
+        GeneralUtility::rmdir(Environment::getConfigPath() . '/sites/main', true);
+        $this->get(CacheManager::class)->flushCaches();
+        $this->createSiteWithFile('renamed', self::LAPTOP);
+        $output = $this->sync(['--dry-run' => true]);
+
+        self::assertStringContainsString('renamed: would be adopted: laptop@-1 (uid 1)', $output);
+        self::assertStringNotContainsString('would be created', $output);
+    }
+
+    /**
+     * @return array<string, array{string}>
+     */
+    public static function syncCommandProvider(): array
+    {
+        return [
+            'name' => [SynchroniseConfigurationCommand::NAME],
+            'abbreviation' => ['k:c:s'],
+        ];
+    }
+
+    #[Test]
+    #[DataProvider('syncCommandProvider')]
+    public function bootLeavesTheImportToTheSyncCommand(string $command): void
+    {
+        $this->createSiteWithFile('main', self::LAPTOP);
+        $arguments = $_SERVER['argv'];
+        $_SERVER['argv'] = ['typo3', $command, '--dry-run'];
+        try {
+            $this->get(SynchroniseConfigurationOnBoot::class)(new BootCompletedEvent(false));
+        } finally {
+            $_SERVER['argv'] = $arguments;
+        }
+
+        self::assertSame([], $this->synonymGroups());
+    }
+
+    #[Test]
     public function bootImportsChangesOnceAndOnlyLogsErrors(): void
     {
         $this->createSiteWithFile('main', self::LAPTOP);
