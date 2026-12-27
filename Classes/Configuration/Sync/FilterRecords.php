@@ -182,8 +182,9 @@ final readonly class FilterRecords implements RecordType
     {
         $tag = $record->value('tag');
 
+        // The database also matches other accents and trailing spaces.
         return array_values(array_filter(
-            $this->repository->findRecords(self::OPTION_TABLE, (int)$record->value('pid'), $languageId),
+            $this->repository->findRecordsByTag(self::OPTION_TABLE, (int)$record->value('pid'), $languageId, $tag),
             static fn (array $row): bool => strcasecmp((string)$row['tag'], $tag) === 0
         ));
     }

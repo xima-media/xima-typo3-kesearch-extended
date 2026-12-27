@@ -598,6 +598,32 @@ final class FilterSyncTest extends FunctionalTestCase
     }
 
     #[Test]
+    public function repairedTagOfATranslationNoFileDefinesNeedsIndexing(): void
+    {
+        $this->createSiteWithFile(self::TOPIC);
+        $this->sync();
+        $this->addOption(41, 'stale', 'Actualites', language: 2, parent: 1);
+
+        $output = $this->sync();
+
+        self::assertSame('news', array_column($this->options(), 'tag', 'uid')[41]);
+        self::assertStringContainsString('next full indexing run', $output);
+    }
+
+    #[Test]
+    public function movedTranslationNoFileDefinesNeedsNoIndexing(): void
+    {
+        $this->createSiteWithFile(self::TOPIC);
+        $this->sync();
+        $this->addOption(41, 'news', 'Actualites', language: 2, parent: 1, pid: 30);
+
+        $output = $this->sync();
+
+        self::assertStringContainsString('updated translation', $output);
+        self::assertStringNotContainsString('next full indexing run', $output);
+    }
+
+    #[Test]
     public function optionOfAnotherSiteWithTheSameTagInTheFolderIsAnError(): void
     {
         $this->createSiteWithFile(self::TOPIC);

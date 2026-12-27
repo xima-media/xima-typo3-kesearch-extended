@@ -412,7 +412,12 @@ final readonly class ChangePlanner
                 continue;
             }
             $key = $table . '|' . $parentUid . '@' . $row['sys_language_uid'];
-            $changes[] = new Change('updated translation', $table, $key, $uid, $copied, [], 0, [(int)$row['pid'], (int)($copied['pid'] ?? $row['pid'])]);
+            $affectsIndex = $table === FilterRecords::OPTION_TABLE && $resolved !== null && array_filter(
+                array_intersect(self::INDEXED_COLUMNS, array_keys($resolved)),
+                static fn (string $column): bool => (string)$row[$column] !== (string)$resolved[$column]
+            ) !== [];
+            $pageIds = [(int)$row['pid'], (int)($copied['pid'] ?? $row['pid'])];
+            $changes[] = new Change('updated translation', $table, $key, $uid, $copied, [], 0, $pageIds, affectsIndex: $affectsIndex);
         }
 
         return $changes;

@@ -89,6 +89,14 @@ final readonly class ManagedRecordRepository
     }
 
     /**
+     * @return list<array<string, mixed>> records of a page and language with the tag that are not deleted
+     */
+    public function findRecordsByTag(string $table, int $pageId, int $languageId, string $tag): array
+    {
+        return $this->findNotDeleted($table, ['pid' => $pageId, 'sys_language_uid' => $languageId, 'tag' => $tag]);
+    }
+
+    /**
      * @return list<array<string, mixed>> translations that are not deleted
      */
     public function findTranslations(string $table, int $parentUid, ?int $languageId = null): array
@@ -202,7 +210,7 @@ final readonly class ManagedRecordRepository
     }
 
     /**
-     * @param array<string, int|list<int>> $values
+     * @param array<string, int|string|list<int>> $values
      * @return list<array<string, mixed>>
      */
     private function findNotDeleted(string $table, array $values): array
@@ -212,7 +220,7 @@ final readonly class ManagedRecordRepository
         foreach ($values as $column => $value) {
             $queryBuilder->andWhere(is_array($value)
                 ? $queryBuilder->expr()->in($column, $queryBuilder->createNamedParameter($value, Connection::PARAM_INT_ARRAY))
-                : $queryBuilder->expr()->eq($column, $queryBuilder->createNamedParameter($value, Connection::PARAM_INT)));
+                : $queryBuilder->expr()->eq($column, $queryBuilder->createNamedParameter($value, is_int($value) ? Connection::PARAM_INT : Connection::PARAM_STR)));
         }
 
         return $queryBuilder->executeQuery()->fetchAllAssociative();
