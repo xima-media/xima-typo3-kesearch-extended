@@ -93,7 +93,25 @@ final readonly class ManagedRecordRepository
      */
     public function findRecordsByTag(string $table, int $pageId, int $languageId, string $tag): array
     {
-        return $this->findNotDeleted($table, ['pid' => $pageId, 'sys_language_uid' => $languageId, 'tag' => $tag]);
+        $queryBuilder = $this->createQueryBuilder($table);
+
+        return $queryBuilder
+            ->select('*')
+            ->from($table)
+            ->where(
+                $queryBuilder->expr()->eq('pid', $queryBuilder->createNamedParameter($pageId, Connection::PARAM_INT)),
+                $queryBuilder->expr()->eq('sys_language_uid', $queryBuilder->createNamedParameter($languageId, Connection::PARAM_INT)),
+                $queryBuilder->expr()->eq('deleted', 0),
+                // The column collation may be case-sensitive.
+                $queryBuilder->expr()->comparison(
+                    'LOWER(' . $queryBuilder->quoteIdentifier('tag') . ')',
+                    '=',
+                    $queryBuilder->createNamedParameter(strtolower($tag))
+                ),
+            )
+            ->orderBy('uid')
+            ->executeQuery()
+            ->fetchAllAssociative();
     }
 
     /**
@@ -210,7 +228,7 @@ final readonly class ManagedRecordRepository
     }
 
     /**
-     * @param array<string, int|string|list<int>> $values
+     * @param array<string, int|list<int>> $values
      * @return list<array<string, mixed>>
      */
     private function findNotDeleted(string $table, array $values): array
@@ -220,7 +238,7 @@ final readonly class ManagedRecordRepository
         foreach ($values as $column => $value) {
             $queryBuilder->andWhere(is_array($value)
                 ? $queryBuilder->expr()->in($column, $queryBuilder->createNamedParameter($value, Connection::PARAM_INT_ARRAY))
-                : $queryBuilder->expr()->eq($column, $queryBuilder->createNamedParameter($value, is_int($value) ? Connection::PARAM_INT : Connection::PARAM_STR)));
+                : $queryBuilder->expr()->eq($column, $queryBuilder->createNamedParameter($value, Connection::PARAM_INT)));
         }
 
         return $queryBuilder->executeQuery()->fetchAllAssociative();
