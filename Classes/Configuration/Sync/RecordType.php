@@ -32,4 +32,11 @@ interface RecordType
      * @return array<string, mixed>|ConfigurationError|null null to create a record
      */
     public function findAdoptable(ManagedRecord $record, ?array $parent, \Closure $isFree): array|ConfigurationError|null;
+
+    /**
+     * Finds a record created by hand that collides with one a file already owns.
+     *
+     * @param \Closure(int): bool $isUntracked whether no file ever owned the record with this uid
+     */
+    public function findConflict(ManagedRecord $record, \Closure $isUntracked): ?ConfigurationError;
 }

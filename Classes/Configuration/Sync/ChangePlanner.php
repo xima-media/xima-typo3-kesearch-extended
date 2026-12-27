@@ -37,11 +37,13 @@ final readonly class ChangePlanner
         $stale = [];
         $removed = [];
         $linked = [];
+        $trackedUids = [];
         foreach ($this->repository->findTracking() as $row) {
             $isOwn = $row['site'] === $site;
             $table = (string)$row['tablename'];
             $key = $table . '|' . $row['identity'];
             $uid = (int)$row['record_uid'];
+            $trackedUids[$table][$uid] = true;
             if ($isOwn && (isset($defined[$key]) || isset($disabled[explode('@', $key)[0]]))) {
                 $own[$key] = $row;
                 $linked[$table][$uid] = true;
@@ -60,31 +62,37 @@ final readonly class ChangePlanner
         $uids = [];
         $trackingUids = [];
         $adopted = [];
-        $replaced = [];
+        $relinked = [];
         foreach ($records as $record) {
             $key = $record->key();
             $table = $record->table;
             $parent = $rows[$record->parent] ?? null;
             $tracked = $own[$key] ?? null;
             $current = $tracked === null ? null : $this->repository->findRecord($table, (int)$tracked['record_uid']);
+            $isFree = static function (int $uid) use (&$linked, $table): bool {
+                return !isset($linked[$table][$uid]);
+            };
 
-            // With "replaces" another record takes the place of the one the file owns,
-            // its options and translations follow.
-            if ($tracked !== null && $current !== null && (
-                ($record->replaces > 0 && (int)$current['uid'] !== $record->replaces)
-                || (isset($replaced[$record->parent]) && !$this->belongsTo($record, $current, $parent))
+            // Another record takes the place of the one the file owns: the one named
+            // by "replaces", or what belongs to a parent that changed.
+            if ($tracked !== null && (
+                ($record->replaces > 0 && (int)$tracked['record_uid'] !== $record->replaces)
+                || ($current !== null && $parent !== null && $this->isDisplaced($record, $current, $parent, isset($relinked[$record->parent]), $isFree))
             )) {
                 $changes[] = $this->hide('hidden, replaced', $tracked, '', ['identity' => '']);
-                $replaced[$key] = true;
+                $relinked[$key] = true;
                 $tracked = $current = null;
+                unset($own[$key]);
             }
 
             if ($tracked !== null) {
                 $trackingUids[$key] = (int)$tracked['uid'];
+                $isUntracked = static fn (int $uid): bool => !isset($trackedUids[$table][$uid]) && $isFree($uid);
+                $conflict = $types[$table]->findConflict($record, $isUntracked);
+                if ($conflict instanceof ConfigurationError) {
+                    $errors[] = $conflict;
+                }
             } else {
-                $isFree = static function (int $uid) use (&$linked, $table): bool {
-                    return !isset($linked[$table][$uid]);
-                };
                 $current = $this->findAdoptable($record, $parent, $types, $isFree);
                 if ($current instanceof ConfigurationError) {
                     $errors[] = $current;
@@ -96,6 +104,7 @@ final readonly class ChangePlanner
                     unset($stale[$table][$uid], $removed[$table][$uid]);
                     $linked[$table][$uid] = true;
                     $adopted[$key] = true;
+                    $relinked[$key] = true;
                 }
             }
             if ($current !== null) {
@@ -175,18 +184,30 @@ final readonly class ChangePlanner
     }
 
     /**
+     * Whether a translation or option the file owns no longer fits its parent.
+     *
      * @param array<string, mixed> $current
-     * @param array<string, mixed>|null $parent
+     * @param array<string, mixed> $parent
+     * @param \Closure(int): bool $isFree
      */
-    private function belongsTo(ManagedRecord $record, array $current, ?array $parent): bool
+    private function isDisplaced(ManagedRecord $record, array $current, array $parent, bool $isParentRelinked, \Closure $isFree): bool
     {
-        if ($parent === null) {
+        if ($record->language > 0 && $record->parent !== '') {
+            return $isParentRelinked && (int)$current['l10n_parent'] !== (int)$parent['uid'];
+        }
+        if ($record->parent === '') {
+            return false;
+        }
+        // An option moves along with its definition, unless the filter has one with its tag.
+        $attached = array_map(intval(...), explode(',', (string)$parent['options']));
+        if (in_array((int)$current['uid'], $attached, true)) {
             return false;
         }
 
-        return $record->language > 0
-            ? (int)$current['l10n_parent'] === (int)$parent['uid']
-            : in_array((string)$current['uid'], explode(',', (string)$parent['options']), true);
+        return array_filter(
+            $this->repository->findRecordsByUids($record->table, $attached),
+            static fn (array $row): bool => $isFree((int)$row['uid']) && strcasecmp((string)$row['tag'], $record->value('tag')) === 0
+        ) !== [];
     }
 
     /**

@@ -108,6 +108,11 @@ final readonly class SynonymRecords implements RecordType
         return $candidates[0] ?? null;
     }
 
+    public function findConflict(ManagedRecord $record, \Closure $isUntracked): ?ConfigurationError
+    {
+        return null;
+    }
+
     /**
      * @return list<string>
      */

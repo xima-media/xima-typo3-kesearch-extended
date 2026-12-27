@@ -356,6 +356,60 @@ final class FilterSyncTest extends FunctionalTestCase
         self::assertSame([(string)$uids['products'], (string)$uids['news']], array_column($this->filters(), 'options'));
     }
 
+    #[Test]
+    public function replacesUnderANewKeyAdoptsTheOptionsOfTheNamedFilter(): void
+    {
+        $this->createSiteWithFile(self::TOPIC);
+        $this->sync();
+        $this->addOption(20, 'news', 'News', slug: 'kept');
+        $this->addFilter(7, 'Old', '20');
+
+        $this->writeFile(str_replace(['  topic:', "    title: 'Topic'"], ['  subject:', "    title: 'Topic'\n    replaces: 7"], self::TOPIC));
+        $output = $this->sync();
+
+        self::assertStringContainsString('hidden, replaced: option news@0', $output);
+        $options = array_column($this->options(), null, 'uid');
+        $filters = array_column($this->filters(), null, 'uid');
+        self::assertContains('20', explode(',', $filters[7]['options']));
+        self::assertNotContains((string)array_key_first($options), explode(',', $filters[7]['options']));
+        self::assertSame(['kept', 0], [$options[20]['slug'], $options[20]['hidden']]);
+        self::assertStringContainsString('Nothing to change.', $this->sync());
+    }
+
+    #[Test]
+    public function replacesIsCheckedWhenTheOwnedFilterIsGone(): void
+    {
+        $this->createSiteWithFile(self::TOPIC);
+        $this->sync();
+        $this->getConnectionPool()->getConnectionForTable(FilterRecords::TABLE)->delete(FilterRecords::TABLE, ['uid' => 1]);
+        $this->writeFile(str_replace("    title: 'Topic'", "    title: 'Topic'\n    replaces: 99", self::TOPIC));
+
+        self::assertStringContainsString('There is no filter with uid 99', $this->sync(expectedExitCode: 1));
+        self::assertSame([], $this->filters());
+    }
+
+    #[Test]
+    public function tagAddedByHandAfterTheImportFails(): void
+    {
+        $this->createSiteWithFile(self::TOPIC);
+        $this->sync();
+        $this->addOption(20, 'News', 'Duplicate');
+
+        self::assertStringContainsString('filters.topic.options.news: The tag is already used by the option with uid 20', $this->sync(expectedExitCode: 1));
+    }
+
+    #[Test]
+    public function filterWithAnOptionOfAnotherFolderIsNotAdopted(): void
+    {
+        $this->addOption(1, 'news', 'News', pid: 30);
+        $this->addOption(2, 'products', 'Products');
+        $this->addFilter(7, 'Topic', '1,2');
+        $this->createSiteWithFile(self::TOPIC);
+
+        self::assertStringContainsString('filters.topic.options.products: The tag is already used', $this->sync(expectedExitCode: 1));
+        self::assertCount(2, $this->options());
+    }
+
     private function createSiteWithFile(string $content): void
     {
         $this->createSite('main', 1, ['kesearchExtended.storagePid' => 20]);
@@ -395,11 +449,11 @@ final class FilterSyncTest extends FunctionalTestCase
         ]);
     }
 
-    private function addOption(int $uid, string $tag, string $title, int $language = 0, int $parent = 0, string $slug = ''): void
+    private function addOption(int $uid, string $tag, string $title, int $language = 0, int $parent = 0, string $slug = '', int $pid = 20): void
     {
         $this->getConnectionPool()->getConnectionForTable(FilterRecords::OPTION_TABLE)->insert(FilterRecords::OPTION_TABLE, [
             'uid' => $uid,
-            'pid' => 20,
+            'pid' => $pid,
             'title' => $title,
             'tag' => $tag,
             'slug' => $slug,

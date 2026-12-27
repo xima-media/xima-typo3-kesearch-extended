@@ -126,19 +126,21 @@ final readonly class ManagedRecordRepository
             foreach ($changes as $index => $change) {
                 if ($change->recordUid === 0 && $change->columns !== []) {
                     $columns = array_filter($change->columns, static fn (mixed $value): bool => !$value instanceof Reference);
-                    $connection->insert($change->table, [...$columns, 'crdate' => time(), 'tstamp' => time()]);
-                    $uids[$change->key] = $created[$index] = (int)$connection->lastInsertId();
+                    $records = $this->connectionPool->getConnectionForTable($change->table);
+                    $records->insert($change->table, [...$columns, 'crdate' => time(), 'tstamp' => time()]);
+                    $uids[$change->key] = $created[$index] = (int)$records->lastInsertId();
                 }
             }
             foreach ($changes as $index => $change) {
                 $recordUid = $created[$index] ?? $change->recordUid;
                 if ($change->columns !== []) {
                     $columns = [...(array)Reference::resolveColumns($change->columns, $uids), 'tstamp' => time()];
-                    $connection->update($change->table, $columns, ['uid' => $recordUid]);
+                    $records = $this->connectionPool->getConnectionForTable($change->table);
+                    $records->update($change->table, $columns, ['uid' => $recordUid]);
                     // Only new options get a slug: filter URLs of existing ones stay.
                     if (isset($created[$index]) && $change->table === FilterRecords::OPTION_TABLE) {
                         $record = (array)$this->findRecord($change->table, $recordUid);
-                        $connection->update($change->table, ['slug' => SearchHelper::createFilterOptionSlug($record)], ['uid' => $recordUid]);
+                        $records->update($change->table, ['slug' => SearchHelper::createFilterOptionSlug($record)], ['uid' => $recordUid]);
                     }
                     $this->referenceIndex->updateRefIndexTable($change->table, $recordUid);
                     array_push($tags, $change->table, $change->table . '_' . $recordUid);

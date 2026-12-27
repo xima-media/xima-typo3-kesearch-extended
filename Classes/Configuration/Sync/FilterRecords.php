@@ -152,6 +152,42 @@ final readonly class FilterRecords implements RecordType
             : $this->findAdoptableOption($record, $parent, $isFree);
     }
 
+    public function findConflict(ManagedRecord $record, \Closure $isUntracked): ?ConfigurationError
+    {
+        // Tags are the identity of options: a second one would be indistinguishable.
+        if ($record->table !== self::OPTION_TABLE || $record->language !== 0) {
+            return null;
+        }
+        $candidates = $this->findOptionsByTag($record, $isUntracked);
+
+        return $candidates === [] ? null : $this->tagConflict($record, $candidates);
+    }
+
+    /**
+     * @param \Closure(int): bool $isFree
+     * @return list<array<string, mixed>> default options of the storage folder with the tag of the record
+     */
+    private function findOptionsByTag(ManagedRecord $record, \Closure $isFree): array
+    {
+        $tag = $record->value('tag');
+
+        return array_values(array_filter(
+            $this->repository->findRecords(self::OPTION_TABLE, (int)$record->value('pid'), 0),
+            static fn (array $row): bool => $isFree((int)$row['uid']) && strcasecmp((string)$row['tag'], $tag) === 0
+        ));
+    }
+
+    /**
+     * @param list<array<string, mixed>> $options
+     */
+    private function tagConflict(ManagedRecord $record, array $options): ConfigurationError
+    {
+        $uids = implode(', ', array_column($options, 'uid'));
+        $path = 'options.' . $record->value('tag');
+
+        return $record->definition->error('The tag is already used by the option with uid ' . $uids . ', which this filter does not adopt.', $path, true);
+    }
+
     /**
      * @param \Closure(int): bool $isFree
      * @return array<string, mixed>|ConfigurationError|null
@@ -180,6 +216,8 @@ final readonly class FilterRecords implements RecordType
                 continue;
             }
             $optionRows = $this->repository->findRecordsByUids(self::OPTION_TABLE, $this->uids((string)$row['options']));
+            // Options of another folder cannot be adopted, so their tags do not count.
+            $optionRows = array_filter($optionRows, static fn (array $option): bool => (int)$option['pid'] === $storagePid);
             if ($this->comparableTags(array_map(strval(...), array_column($optionRows, 'tag'))) !== $tags) {
                 continue;
             }
@@ -205,19 +243,13 @@ final readonly class FilterRecords implements RecordType
      */
     private function findAdoptableOption(ManagedRecord $record, ?array $filter, \Closure $isFree): array|ConfigurationError|null
     {
-        $tag = $record->value('tag');
-        $candidates = array_values(array_filter(
-            $this->repository->findRecords(self::OPTION_TABLE, (int)$record->value('pid'), 0),
-            static fn (array $row): bool => $isFree((int)$row['uid']) && strcasecmp((string)$row['tag'], $tag) === 0
-        ));
+        $candidates = $this->findOptionsByTag($record, $isFree);
         if ($candidates === []) {
             return null;
         }
         $attached = $filter === null ? [] : $this->uids((string)$filter['options']);
         if (count($candidates) > 1 || !in_array((int)$candidates[0]['uid'], $attached, true)) {
-            $uids = implode(', ', array_column($candidates, 'uid'));
-
-            return $record->definition->error('The tag is already used by the option with uid ' . $uids . ', which this filter does not adopt.', 'options.' . $tag, true);
+            return $this->tagConflict($record, $candidates);
         }
 
         return $candidates[0];
