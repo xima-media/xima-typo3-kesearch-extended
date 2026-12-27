@@ -36,7 +36,7 @@ interface RecordType
     /**
      * Finds a record created by hand that collides with one a file already owns.
      *
-     * @param \Closure(int): bool $isUntracked whether no file ever owned the record with this uid
+     * @param \Closure(array<string, mixed>): bool $collides whether a record with the same identity is a conflict
      */
-    public function findConflict(ManagedRecord $record, \Closure $isUntracked): ?ConfigurationError;
+    public function findConflict(ManagedRecord $record, \Closure $collides): ?ConfigurationError;
 }

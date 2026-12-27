@@ -152,28 +152,27 @@ final readonly class FilterRecords implements RecordType
             : $this->findAdoptableOption($record, $parent, $isFree);
     }
 
-    public function findConflict(ManagedRecord $record, \Closure $isUntracked): ?ConfigurationError
+    public function findConflict(ManagedRecord $record, \Closure $collides): ?ConfigurationError
     {
         // Tags are the identity of options: a second one would be indistinguishable.
         if ($record->table !== self::OPTION_TABLE || $record->language !== 0) {
             return null;
         }
-        $candidates = $this->findOptionsByTag($record, $isUntracked);
+        $candidates = array_values(array_filter($this->findOptionsByTag($record), $collides));
 
         return $candidates === [] ? null : $this->tagConflict($record, $candidates);
     }
 
     /**
-     * @param \Closure(int): bool $isFree
      * @return list<array<string, mixed>> default options of the storage folder with the tag of the record
      */
-    private function findOptionsByTag(ManagedRecord $record, \Closure $isFree): array
+    private function findOptionsByTag(ManagedRecord $record): array
     {
         $tag = $record->value('tag');
 
         return array_values(array_filter(
             $this->repository->findRecords(self::OPTION_TABLE, (int)$record->value('pid'), 0),
-            static fn (array $row): bool => $isFree((int)$row['uid']) && strcasecmp((string)$row['tag'], $tag) === 0
+            static fn (array $row): bool => strcasecmp((string)$row['tag'], $tag) === 0
         ));
     }
 
@@ -216,9 +215,11 @@ final readonly class FilterRecords implements RecordType
                 continue;
             }
             $optionRows = $this->repository->findRecordsByUids(self::OPTION_TABLE, $this->uids((string)$row['options']));
-            // Options of another folder cannot be adopted, so their tags do not count.
-            $optionRows = array_filter($optionRows, static fn (array $option): bool => (int)$option['pid'] === $storagePid);
-            if ($this->comparableTags(array_map(strval(...), array_column($optionRows, 'tag'))) !== $tags) {
+            $optionTags = $this->comparableTags(array_map(strval(...), array_column($optionRows, 'tag')));
+            // An option of another folder cannot be adopted, so neither can its filter.
+            $isForeign = static fn (array $option): bool => (int)$option['pid'] !== $storagePid
+                && !str_starts_with(strtolower((string)$option['tag']), SearchHelper::$systemCategoryPrefix);
+            if ($optionTags !== $tags || array_filter($optionRows, $isForeign) !== []) {
                 continue;
             }
             // Without options there are no tags to recognise the filter by.
@@ -243,12 +244,20 @@ final readonly class FilterRecords implements RecordType
      */
     private function findAdoptableOption(ManagedRecord $record, ?array $filter, \Closure $isFree): array|ConfigurationError|null
     {
-        $candidates = $this->findOptionsByTag($record, $isFree);
+        $candidates = array_values(array_filter(
+            $this->findOptionsByTag($record),
+            static fn (array $row): bool => $isFree((int)$row['uid'])
+        ));
         if ($candidates === []) {
             return null;
         }
         $attached = $filter === null ? [] : $this->uids((string)$filter['options']);
-        if (count($candidates) > 1 || !in_array((int)$candidates[0]['uid'], $attached, true)) {
+        $isAttached = static fn (array $row): bool => in_array((int)$row['uid'], $attached, true);
+        if (array_filter($candidates, $isAttached) !== []) {
+            // Hidden options elsewhere, like ones replaced earlier, are no alternative.
+            $candidates = array_values(array_filter($candidates, static fn (array $row): bool => $isAttached($row) || !$row['hidden']));
+        }
+        if (count($candidates) > 1 || !$isAttached($candidates[0])) {
             return $this->tagConflict($record, $candidates);
         }
 

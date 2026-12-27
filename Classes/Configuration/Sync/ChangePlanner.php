@@ -63,6 +63,7 @@ final readonly class ChangePlanner
         $trackingUids = [];
         $adopted = [];
         $relinked = [];
+        $replaced = [];
         foreach ($records as $record) {
             $key = $record->key();
             $table = $record->table;
@@ -76,10 +77,11 @@ final readonly class ChangePlanner
             // Another record takes the place of the one the file owns: the one named
             // by "replaces", or what belongs to a parent that changed.
             if ($tracked !== null && (
-                ($record->replaces > 0 && (int)$tracked['record_uid'] !== $record->replaces)
+                ($record->replaces > 0 && (int)($current['uid'] ?? 0) !== $record->replaces)
                 || ($current !== null && $parent !== null && $this->isDisplaced($record, $current, $parent, isset($relinked[$record->parent]), $isFree))
             )) {
                 $changes[] = $this->hide('hidden, replaced', $tracked, '', ['identity' => '']);
+                $replaced[$table][(int)$tracked['record_uid']] = $tracked;
                 $relinked[$key] = true;
                 $tracked = $current = null;
                 unset($own[$key]);
@@ -87,8 +89,14 @@ final readonly class ChangePlanner
 
             if ($tracked !== null) {
                 $trackingUids[$key] = (int)$tracked['uid'];
-                $isUntracked = static fn (int $uid): bool => !isset($trackedUids[$table][$uid]) && $isFree($uid);
-                $conflict = $types[$table]->findConflict($record, $isUntracked);
+                // Records the files retired do not collide as long as they are hidden.
+                $collides = static function (array $row) use (&$linked, &$stale, $trackedUids, $table): bool {
+                    $uid = (int)$row['uid'];
+
+                    return !isset($linked[$table][$uid]) && !isset($stale[$table][$uid])
+                        && (!$row['hidden'] || !isset($trackedUids[$table][$uid]));
+                };
+                $conflict = $types[$table]->findConflict($record, $collides);
                 if ($conflict instanceof ConfigurationError) {
                     $errors[] = $conflict;
                 }
@@ -138,6 +146,16 @@ final readonly class ChangePlanner
             $known = ($linked[$record->table] ?? []) + ($stale[$record->table] ?? []) + ($removed[$record->table] ?? []);
             $copied = array_intersect_key($desired[$record->key()], array_flip($record->copiedColumns));
             array_push($changes, ...$this->updateOtherTranslations($record->table, $uid, $copied, $known, $uids));
+        }
+
+        $retiredFilters = ($stale[FilterRecords::TABLE] ?? []) + ($removed[FilterRecords::TABLE] ?? []) + ($replaced[FilterRecords::TABLE] ?? []);
+        $optionUids = array_values(array_filter(
+            $uids,
+            static fn (string $key): bool => str_starts_with($key, FilterRecords::OPTION_TABLE . '|'),
+            ARRAY_FILTER_USE_KEY
+        ));
+        foreach ($retiredFilters as $uid => $row) {
+            array_push($changes, ...$this->detachOptions((int)$uid, (string)$row['identity'], $optionUids));
         }
 
         foreach ($own as $key => $row) {
@@ -206,7 +224,10 @@ final readonly class ChangePlanner
 
         return array_filter(
             $this->repository->findRecordsByUids($record->table, $attached),
-            static fn (array $row): bool => $isFree((int)$row['uid']) && strcasecmp((string)$row['tag'], $record->value('tag')) === 0
+            static fn (array $row): bool => $isFree((int)$row['uid'])
+                && (int)$row['pid'] === (int)$record->value('pid')
+                && (int)$row['sys_language_uid'] === 0
+                && strcasecmp((string)$row['tag'], $record->value('tag')) === 0
         ) !== [];
     }
 
@@ -337,6 +358,30 @@ final readonly class ChangePlanner
             }
             $key = $table . '|' . $parentUid . '@' . $row['sys_language_uid'];
             $changes[] = new Change('updated translation', $table, $key, $uid, $copied, [], 0, [(int)$row['pid']]);
+        }
+
+        return $changes;
+    }
+
+    /**
+     * Options that moved to another filter must leave the retired one: deleting it
+     * in the backend would delete the options it lists.
+     *
+     * @param list<int> $movedUids options the files define elsewhere
+     * @return list<Change>
+     */
+    private function detachOptions(int $filterUid, string $identity, array $movedUids): array
+    {
+        $table = FilterRecords::TABLE;
+        $filter = $this->repository->findRecord($table, $filterUid);
+        $rows = $filter === null ? [] : [$filter, ...$this->repository->findTranslations($table, $filterUid)];
+        $changes = [];
+        foreach ($rows as $row) {
+            $listed = array_values(array_filter(array_map(intval(...), explode(',', (string)$row['options']))));
+            $remaining = array_diff($listed, $movedUids);
+            if (count($remaining) < count($listed)) {
+                $changes[] = new Change('detached moved options', $table, $table . '|' . $identity, (int)$row['uid'], ['options' => implode(',', $remaining)], [], 0, [(int)$row['pid']]);
+            }
         }
 
         return $changes;
