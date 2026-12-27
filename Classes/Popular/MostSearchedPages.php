@@ -39,6 +39,7 @@ final readonly class MostSearchedPages
     public const MAX_PAGES = 20;
     private const MAX_PHRASES = 50;
     private const RESULTS_PER_PHRASE = 10;
+    private const CANDIDATE_BATCHES = 10;
     private const SECONDS_PER_DAY = 86400;
 
     public function __construct(
@@ -102,14 +103,14 @@ final readonly class MostSearchedPages
         $weights = [];
         $dependencies = [];
         foreach ($this->findPhrases($startingPoints, $languageId, $since, $minDays) as $phrase) {
-            foreach ($this->findCandidates($phrase['searchphrase'], $site, $startingPoints, $request) as $pageId) {
+            [$winner, $candidateDependencies] = $this->findBestCandidate($phrase['searchphrase'], $site, $startingPoints, $languageId, $request);
+            foreach ($candidateDependencies as $pageId) {
                 $dependencies[$pageId] = $pageId;
-                if ($this->sourceRecordAccess->isPageVisible($pageId, $languageId)) {
-                    $weights[$pageId] ??= [0, 0];
-                    $weights[$pageId][0] += $phrase['days'];
-                    $weights[$pageId][1] += $phrase['searches'];
-                    break;
-                }
+            }
+            if ($winner !== null) {
+                $weights[$winner] ??= [0, 0];
+                $weights[$winner][0] += $phrase['days'];
+                $weights[$winner][1] += $phrase['searches'];
             }
         }
         uasort($weights, static fn (array $a, array $b): int => $b <=> $a);
@@ -148,24 +149,44 @@ final readonly class MostSearchedPages
     }
 
     /**
-     * The pages of the site a phrase finds, the best first. Only keyword
-     * results count, so the phrases of other visitors are not sent to the AI
-     * provider and use up none of the visitor limits.
+     * Fetches the candidates of a phrase in batches until the first visible
+     * one, so a restricted subtree that fills a batch cannot hide the eligible
+     * pages behind it. Only keyword results count, so the phrases of other
+     * visitors are not sent to the AI provider and use up none of the visitor
+     * limits.
      *
      * @param list<int> $startingPoints
-     * @return list<int>
+     * @return array{?int, list<int>} the best candidate the visitor may see, and all candidates up to it
      */
-    private function findCandidates(string $phrase, Site $site, array $startingPoints, ServerRequestInterface $request): array
+    private function findBestCandidate(string $phrase, Site $site, array $startingPoints, int $languageId, ServerRequestInterface $request): array
     {
-        $pageIds = [];
-        foreach ($this->indexSearch->search($phrase, $startingPoints, self::RESULTS_PER_PHRASE, $request, keywordsOnly: true, recordType: 'page') as $row) {
-            $pageId = (int)$row['targetpid'];
-            if ($pageId > 0 && $this->siteStartingPoints->inside($site, [$pageId]) !== []) {
-                $pageIds[] = $pageId;
+        $candidates = [];
+        for ($page = 1; $page <= self::CANDIDATE_BATCHES; $page++) {
+            $rows = $this->indexSearch->search(
+                $phrase,
+                $startingPoints,
+                self::RESULTS_PER_PHRASE,
+                $request,
+                keywordsOnly: true,
+                recordType: 'page',
+                page: $page,
+            );
+            foreach ($rows as $row) {
+                $pageId = (int)$row['targetpid'];
+                if ($pageId <= 0 || $this->siteStartingPoints->inside($site, [$pageId]) === []) {
+                    continue;
+                }
+                $candidates[] = $pageId;
+                if ($this->sourceRecordAccess->isPageVisible($pageId, $languageId)) {
+                    return [$pageId, $candidates];
+                }
+            }
+            if (count($rows) < self::RESULTS_PER_PHRASE) {
+                break;
             }
         }
 
-        return $pageIds;
+        return [null, $candidates];
     }
 
     /**

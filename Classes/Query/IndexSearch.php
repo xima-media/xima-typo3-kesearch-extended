@@ -41,6 +41,7 @@ final readonly class IndexSearch
      *
      * @param list<int> $startingPoints
      * @param string|null $recordType only records of this type, like `page`
+     * @param positive-int $page
      * @return list<array<string, mixed>> index rows, the best first
      */
     public function search(
@@ -50,6 +51,7 @@ final readonly class IndexSearch
         ServerRequestInterface $request,
         bool $keywordsOnly = false,
         ?string $recordType = null,
+        int $page = 1,
     ): array {
         if ($startingPoints === []) {
             return [];
@@ -65,12 +67,13 @@ final readonly class IndexSearch
         return GlobalRequest::run($request, fn (): array => array_values($this->searchService->search(new SearchRequest(
             searchWord: $phrase,
             startingPoints: implode(',', $startingPoints),
+            page: $page,
             limit: $limit,
             conf: [
                 'resultsPerPage' => $limit,
                 'filters' => '',
                 'hiddenfilters' => '',
-                'sortByAdmin' => 'score desc',
+                'sortByAdmin' => 'score desc, uid asc',
                 'sortWithoutSearchword' => 'sortdate desc',
             ],
             request: $request,

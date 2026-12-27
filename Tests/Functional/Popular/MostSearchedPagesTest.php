@@ -289,13 +289,44 @@ final class MostSearchedPagesTest extends FunctionalTestCase
     public function ranksAgainWhenAParentIsRestrictedLater(): void
     {
         $this->writeSite('main', 1, self::BASE, self::SETTINGS);
+        $pages = $this->getConnectionPool()->getConnectionForTable('pages');
+        $index = $this->getConnectionPool()->getConnectionForTable('tx_kesearch_index');
+        $index->update('tx_kesearch_index', ['title' => 'Night walk walk walk'], ['uid' => 12]);
+        for ($number = 1; $number <= 9; $number++) {
+            $pageId = 200 + $number;
+            $pages->insert('pages', [
+                'uid' => $pageId,
+                'pid' => 16,
+                'title' => 'Trail ' . $number,
+                'slug' => '/tours/trail-' . $number,
+            ]);
+            $index->insert('tx_kesearch_index', [
+                'pid' => 20,
+                'title' => 'Trail walk ' . $number,
+                'content' => 'walk walk walk',
+                'type' => 'page',
+                'targetpid' => $pageId,
+            ]);
+            $index->insert('tx_kesearch_index', [
+                'pid' => 20,
+                'title' => 'Filler ' . $number,
+                'type' => 'page',
+            ]);
+        }
         $this->search('walk', [1, 2]);
         self::assertSame(['Night tour'], $this->links(self::BASE . 'search'));
 
-        $this->getConnectionPool()->getConnectionForTable('pages')->update('pages', ['fe_group' => '1', 'extendToSubpages' => 1], ['uid' => 16]);
-        $this->get(CacheManager::class)->flushCachesInGroupByTags('pages', ['pageId_16']);
-
+        $cacheManager = $this->get(CacheManager::class);
+        $pages->update('pages', ['fe_group' => '1', 'extendToSubpages' => 1], ['uid' => 16]);
+        $cacheManager->flushCachesInGroupByTag('pages', 'pageId_16');
         self::assertSame(['Lighthouse walk'], $this->links(self::BASE . 'search'));
+        $tags = $this->getConnectionPool()->getConnectionForTable('cache_pages_tags')
+            ->select(['tag'], 'cache_pages_tags')->fetchFirstColumn();
+        self::assertContains('pageId_209', $tags);
+
+        $pages->update('pages', ['fe_group' => ''], ['uid' => 16]);
+        $cacheManager->flushCachesInGroupByTag('pages', 'pageId_16');
+        self::assertSame(['Night tour'], $this->links(self::BASE . 'search'));
     }
 
     #[Test]
