@@ -25,12 +25,13 @@ trait MostSearchedSiteTrait
     private function search(string $phrase, array $daysAgo, int $searchesPerDay = 1, int $hits = 1, int $language = 0, int $startingPoint = 20): void
     {
         $connection = $this->getConnectionPool()->getConnectionForTable('tx_kesearch_stat_search');
+        $now = time();
         foreach ($daysAgo as $day) {
             for ($search = 0; $search < $searchesPerDay; $search++) {
                 $connection->insert('tx_kesearch_stat_search', [
                     'pid' => $startingPoint,
                     'searchphrase' => $phrase,
-                    'tstamp' => time() - $day * self::SECONDS_PER_DAY - $search,
+                    'tstamp' => $now - $day * self::SECONDS_PER_DAY - $search,
                     'hits' => $hits,
                     'language' => $language,
                 ]);
