@@ -91,7 +91,7 @@ final readonly class SynonymRecords implements RecordType
         return [$records, $errors, $warnings];
     }
 
-    public function findAdoptable(ManagedRecord $record, ?array $parent, \Closure $isFree): array|ConfigurationError|null
+    public function findAdoptable(ManagedRecord $record, ?array $parent, \Closure $isFree, \Closure $collides): array|ConfigurationError|null
     {
         // A group holds the same set of terms, in any order and case.
         $terms = $this->comparableTerms($record->value('terms'));

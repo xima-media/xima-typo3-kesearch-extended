@@ -470,6 +470,45 @@ final class FilterSyncTest extends FunctionalTestCase
         self::assertStringContainsString('which this filter does not adopt', $this->sync(expectedExitCode: 1));
     }
 
+    #[Test]
+    public function optionsThatMovedLeaveADisabledFilter(): void
+    {
+        $this->createSiteWithFile(self::TOPIC);
+        $this->sync();
+
+        $this->writeFile("filters:\n  topic:\n    disabled: true\n  other:\n    title: 'Other'\n    options:\n      news: { title: 'News' }\n");
+        $this->sync();
+
+        $uids = array_column($this->options(), 'uid', 'slug');
+        $filters = array_column($this->filters(), 'options', 'title');
+        self::assertSame((string)$uids['products'], $filters['Topic']);
+        self::assertSame((string)$uids['news'], $filters['Other']);
+    }
+
+    #[Test]
+    public function replacesRejectsAFilterWithTheSameTagInAnotherFolder(): void
+    {
+        $this->addOption(1, 'news', 'News', pid: 30);
+        $this->addFilter(7, 'Old', '1');
+        $this->createSiteWithFile(str_replace("    title: 'Topic'", "    title: 'Topic'\n    replaces: 7", self::TOPIC));
+
+        self::assertStringContainsString('has options of another folder', $this->sync(expectedExitCode: 1));
+        self::assertCount(1, $this->options());
+    }
+
+    #[Test]
+    public function hiddenOptionAddedByHandFailsTheFirstImport(): void
+    {
+        $this->addOption(1, 'news', 'News');
+        $this->addOption(2, 'products', 'Products');
+        $this->addFilter(7, 'Topic', '1,2');
+        $this->addOption(3, 'news', 'Forgotten');
+        $this->getConnectionPool()->getConnectionForTable(FilterRecords::OPTION_TABLE)->update(FilterRecords::OPTION_TABLE, ['hidden' => 1], ['uid' => 3]);
+        $this->createSiteWithFile(self::TOPIC);
+
+        self::assertStringContainsString('already used by the option with uid 1, 3', $this->sync(expectedExitCode: 1));
+    }
+
     private function createSiteWithFile(string $content): void
     {
         $this->createSite('main', 1, ['kesearchExtended.storagePid' => 20]);

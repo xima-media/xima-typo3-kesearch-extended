@@ -87,21 +87,22 @@ final readonly class ChangePlanner
                 unset($own[$key]);
             }
 
+            // Records the files retired do not collide as long as they are hidden.
+            $collides = static function (array $row) use (&$linked, &$stale, $trackedUids, $table): bool {
+                $uid = (int)$row['uid'];
+
+                return !isset($linked[$table][$uid]) && !isset($stale[$table][$uid])
+                    && (!$row['hidden'] || !isset($trackedUids[$table][$uid]));
+            };
+
             if ($tracked !== null) {
                 $trackingUids[$key] = (int)$tracked['uid'];
-                // Records the files retired do not collide as long as they are hidden.
-                $collides = static function (array $row) use (&$linked, &$stale, $trackedUids, $table): bool {
-                    $uid = (int)$row['uid'];
-
-                    return !isset($linked[$table][$uid]) && !isset($stale[$table][$uid])
-                        && (!$row['hidden'] || !isset($trackedUids[$table][$uid]));
-                };
                 $conflict = $types[$table]->findConflict($record, $collides);
                 if ($conflict instanceof ConfigurationError) {
                     $errors[] = $conflict;
                 }
             } else {
-                $current = $this->findAdoptable($record, $parent, $types, $isFree);
+                $current = $this->findAdoptable($record, $parent, $types, $isFree, $collides);
                 if ($current instanceof ConfigurationError) {
                     $errors[] = $current;
                     continue;
@@ -149,6 +150,11 @@ final readonly class ChangePlanner
         }
 
         $retiredFilters = ($stale[FilterRecords::TABLE] ?? []) + ($removed[FilterRecords::TABLE] ?? []) + ($replaced[FilterRecords::TABLE] ?? []);
+        foreach ($own as $key => $row) {
+            if ($row['tablename'] === FilterRecords::TABLE && isset($disabled[explode('@', $key)[0]])) {
+                $retiredFilters[(int)$row['record_uid']] = $row;
+            }
+        }
         $optionUids = array_values(array_filter(
             $uids,
             static fn (string $key): bool => str_starts_with($key, FilterRecords::OPTION_TABLE . '|'),
@@ -177,13 +183,14 @@ final readonly class ChangePlanner
      * @param array<string, mixed>|null $parent
      * @param array<string, RecordType> $types
      * @param \Closure(int): bool $isFree
+     * @param \Closure(array<string, mixed>): bool $collides
      * @return array<string, mixed>|ConfigurationError|null
      */
-    private function findAdoptable(ManagedRecord $record, ?array $parent, array $types, \Closure $isFree): array|ConfigurationError|null
+    private function findAdoptable(ManagedRecord $record, ?array $parent, array $types, \Closure $isFree, \Closure $collides): array|ConfigurationError|null
     {
         // Translations are recognised by their default record, everything else by its type.
         if ($record->language <= 0 || $record->parent === '') {
-            return $types[$record->table]->findAdoptable($record, $parent, $isFree);
+            return $types[$record->table]->findAdoptable($record, $parent, $isFree, $collides);
         }
         if ($parent === null) {
             return null;

@@ -29,9 +29,10 @@ interface RecordType
      *
      * @param array<string, mixed>|null $parent record of the parent, if it exists
      * @param \Closure(int): bool $isFree whether no file owns the record with this uid
+     * @param \Closure(array<string, mixed>): bool $collides whether a record with the same identity is a conflict
      * @return array<string, mixed>|ConfigurationError|null null to create a record
      */
-    public function findAdoptable(ManagedRecord $record, ?array $parent, \Closure $isFree): array|ConfigurationError|null;
+    public function findAdoptable(ManagedRecord $record, ?array $parent, \Closure $isFree, \Closure $collides): array|ConfigurationError|null;
 
     /**
      * Finds a record created by hand that collides with one a file already owns.
