@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use Xima\XimaTypo3KesearchExtended\Backend\SynonymLabel;
 use Xima\XimaTypo3KesearchExtended\Synonym\SynonymGroup;
 
 defined('TYPO3') || die('Access denied.');
@@ -10,6 +11,7 @@ return [
     'ctrl' => [
         'title' => 'LLL:EXT:xima_typo3_kesearch_extended/Resources/Private/Language/locallang_db.xlf:tx_ximatypo3kesearchextended_synonym',
         'label' => 'terms',
+        'label_userFunc' => SynonymLabel::class . '->addOrigin',
         'tstamp' => 'tstamp',
         'crdate' => 'crdate',
         'delete' => 'deleted',
@@ -26,6 +28,7 @@ return [
     'types' => [
         '0' => [
             'showitem' => 'terms, mode,
+                --div--;LLL:EXT:xima_typo3_kesearch_extended/Resources/Private/Language/locallang_db.xlf:tx_ximatypo3kesearchextended_synonym.tab.proposal, source_phrase, ai_model,
                 --div--;LLL:EXT:core/Resources/Private/Language/Form/locallang_tabs.xlf:language, sys_language_uid, l10n_parent,
                 --div--;LLL:EXT:core/Resources/Private/Language/Form/locallang_tabs.xlf:access, hidden',
         ],
@@ -57,6 +60,22 @@ return [
                     ],
                 ],
                 'default' => SynonymGroup::MODE_EQUIVALENT,
+            ],
+        ],
+        'source_phrase' => [
+            'label' => 'LLL:EXT:xima_typo3_kesearch_extended/Resources/Private/Language/locallang_db.xlf:tx_ximatypo3kesearchextended_synonym.source_phrase',
+            'displayCond' => 'FIELD:ai_model:REQ:true',
+            'config' => [
+                'type' => 'input',
+                'readOnly' => true,
+            ],
+        ],
+        'ai_model' => [
+            'label' => 'LLL:EXT:xima_typo3_kesearch_extended/Resources/Private/Language/locallang_db.xlf:tx_ximatypo3kesearchextended_synonym.ai_model',
+            'displayCond' => 'FIELD:ai_model:REQ:true',
+            'config' => [
+                'type' => 'input',
+                'readOnly' => true,
             ],
         ],
     ],

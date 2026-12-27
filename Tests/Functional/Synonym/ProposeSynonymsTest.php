@@ -1,0 +1,318 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Xima\XimaTypo3KesearchExtended\Tests\Functional\Synonym;
+
+use B13\Aim\Ai;
+use B13\Aim\Governance\PrivacyLevel;
+use B13\Aim\Registry\AiProviderRegistry;
+use B13\Aim\Request\ConversationRequest;
+use B13\Aim\Request\Message\UserMessage;
+use PHPUnit\Framework\Attributes\RequiresMethod;
+use PHPUnit\Framework\Attributes\Test;
+use Symfony\Component\Console\Command\Command;
+use Symfony\Component\Console\Tester\CommandTester;
+use TYPO3\CMS\Backend\Form\FormDataCompiler;
+use TYPO3\CMS\Backend\Form\FormDataGroup\TcaDatabaseRecord;
+use TYPO3\CMS\Backend\Utility\BackendUtility;
+use TYPO3\CMS\Core\Authentication\CommandLineUserAuthentication;
+use TYPO3\CMS\Core\Core\Bootstrap;
+use TYPO3\CMS\Core\Core\Environment;
+use TYPO3\CMS\Core\Core\SystemEnvironmentBuilder;
+use TYPO3\CMS\Core\Http\ServerRequest;
+use TYPO3\CMS\Core\Localization\LanguageServiceFactory;
+use TYPO3\CMS\Core\Utility\GeneralUtility;
+use TYPO3\TestingFramework\Core\Functional\FunctionalTestCase;
+use Xima\XimaTypo3KesearchExtended\Command\ProposeSynonymsCommand;
+use Xima\XimaTypo3KesearchExtended\Configuration\FeatureSettings;
+use Xima\XimaTypo3KesearchExtended\Synonym\SynonymRepository;
+use Xima\XimaTypo3KesearchExtended\Tests\Functional\Configuration\SiteTrait;
+use Xima\XimaTypo3KesearchExtended\Tests\Functional\Fixtures\RecordingConversationProvider;
+use Xima\XimaTypo3KesearchExtended\Tests\Functional\Query\SearchIndexTrait;
+
+/**
+ * The fixture has three phrases the autocomplete could suggest for language 0:
+ * "notebook bag", "notebook fair" and "notebook guide".
+ */
+#[RequiresMethod(Ai::class, 'embed')]
+final class ProposeSynonymsTest extends FunctionalTestCase
+{
+    use SearchIndexTrait;
+    use SiteTrait;
+
+    protected array $coreExtensionsToLoad = [
+        'typo3/cms-backend',
+    ];
+
+    protected array $testExtensionsToLoad = [
+        'b13/aim',
+        'tpwd/ke_search',
+        'xima/xima-typo3-kesearch-extended',
+    ];
+
+    private RecordingConversationProvider $provider;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        Bootstrap::initializeBackendUser(CommandLineUserAuthentication::class);
+
+        $this->importCSVDataSet(__DIR__ . '/../Fixtures/autocomplete.csv');
+        $this->provider = new RecordingConversationProvider();
+        $this->provider->streaming = false;
+        $this->provider->chunks = ['[]'];
+        $this->get(AiProviderRegistry::class)->addProvider($this->provider->manifest('fake'));
+        $this->getConnectionPool()->getConnectionForTable('tx_aim_configuration')->insert('tx_aim_configuration', [
+            'pid' => 0,
+            'ai_provider' => 'fake',
+            'title' => 'fake',
+            'model' => 'demo-model',
+            'default' => 1,
+        ]);
+        $this->removeSites();
+        $this->createSite('proposals', 1, [FeatureSettings::AUTOCOMPLETE_STARTING_POINTS => '20']);
+    }
+
+    #[Test]
+    public function onlyTheFrequentPublicPhrasesGoToTheProvider(): void
+    {
+        $this->propose(['--language' => '0']);
+
+        self::assertSame(['notebook bag', 'notebook fair', 'notebook guide'], $this->askedPhrases());
+        $request = $this->provider->requests[0];
+        self::assertTrue($request->disableAutomaticSystemPrompt);
+        self::assertSame(PrivacyLevel::Reduced, $request->privacyLevelOverride);
+        self::assertCount(1, $request->messages);
+        self::assertStringContainsString('"en"', $request->systemPrompt);
+    }
+
+    #[Test]
+    public function blockedPhrasesStayAway(): void
+    {
+        $this->removeSites();
+        $this->createSite('blocked', 1, [
+            FeatureSettings::AUTOCOMPLETE_STARTING_POINTS => '20',
+            FeatureSettings::AUTOCOMPLETE_PHRASES_BLOCKLIST => ['bag'],
+        ]);
+
+        $this->propose(['--site' => 'blocked', '--language' => '0']);
+
+        self::assertSame(['notebook fair', 'notebook guide'], $this->askedPhrases());
+    }
+
+    #[Test]
+    public function proposalsAreHiddenGroupsWithTheirOrigin(): void
+    {
+        $this->provider->chunks = ['["sack"]'];
+
+        $this->propose(['--language' => '0', '--limit' => '1']);
+
+        $groups = $this->storedGroups();
+        self::assertCount(1, $groups);
+        self::assertEquals(
+            ['pid' => 20, 'sys_language_uid' => 0, 'terms' => "notebook bag\nsack", 'mode' => 'equivalent', 'hidden' => 1, 'source_phrase' => 'notebook bag', 'ai_model' => 'demo-model'],
+            array_intersect_key($groups[0], array_flip(['pid', 'sys_language_uid', 'terms', 'mode', 'hidden', 'source_phrase', 'ai_model'])),
+        );
+
+        $GLOBALS['LANG'] = $this->get(LanguageServiceFactory::class)->create('default');
+        self::assertSame(
+            'notebook bag, sack [AI proposal for "notebook bag", model demo-model]',
+            BackendUtility::getRecordTitle(SynonymRepository::TABLE, $groups[0]),
+        );
+    }
+
+    #[Test]
+    public function theRecordFormShowsTheOriginOfProposalsOnly(): void
+    {
+        $GLOBALS['LANG'] = $this->get(LanguageServiceFactory::class)->create('default');
+        $this->provider->chunks = ['["sack"]'];
+        $this->propose(['--language' => '0', '--limit' => '1']);
+        $this->getConnectionPool()->getConnectionForTable(SynonymRepository::TABLE)
+            ->insert(SynonymRepository::TABLE, ['pid' => 20, 'terms' => "laptop\nnotebook"]);
+        [$proposal, $manual] = array_column($this->storedGroups(), 'uid');
+
+        self::assertSame(['source_phrase', 'ai_model'], $this->originFieldsOfTheForm((int)$proposal));
+        self::assertSame([], $this->originFieldsOfTheForm((int)$manual));
+    }
+
+    #[Test]
+    public function proposalsChangeNoSearchResultUntilAnEditorActivatesThem(): void
+    {
+        $this->provider->chunks = ['["sack"]'];
+
+        $this->propose(['--language' => '0', '--limit' => '1']);
+
+        self::assertSame([], $this->searchScores('sack'));
+
+        $this->getConnectionPool()->getConnectionForTable(SynonymRepository::TABLE)
+            ->update(SynonymRepository::TABLE, ['hidden' => 0], ['pid' => 20]);
+
+        self::assertArrayHasKey('Notebook bag', $this->searchScores('sack'));
+    }
+
+    #[Test]
+    public function aPhraseIsNeverAskedTwice(): void
+    {
+        $this->provider->chunks = ['["sack"]'];
+        $this->propose(['--language' => '0', '--limit' => '1']);
+        $this->provider->chunks = ['[]'];
+        $this->propose(['--language' => '0', '--limit' => '1']);
+        $this->propose(['--language' => '0']);
+        $this->propose(['--language' => '0']);
+
+        self::assertSame(['notebook bag', 'notebook fair', 'notebook guide'], $this->askedPhrases());
+        self::assertCount(1, $this->storedGroups());
+    }
+
+    #[Test]
+    public function aRejectedProposalStaysAwayEvenAfterItsRecordIsPurged(): void
+    {
+        $this->provider->chunks = ['["sack"]'];
+        $this->propose(['--language' => '0', '--limit' => '1']);
+        $this->getConnectionPool()->getConnectionForTable(SynonymRepository::TABLE)->truncate(SynonymRepository::TABLE);
+        $this->provider->requests = [];
+
+        $this->propose(['--language' => '0']);
+
+        self::assertSame(['notebook fair', 'notebook guide'], $this->askedPhrases());
+    }
+
+    #[Test]
+    public function phrasesOfExistingGroupsAreSkipped(): void
+    {
+        $connection = $this->getConnectionPool()->getConnectionForTable(SynonymRepository::TABLE);
+        $connection->insert(SynonymRepository::TABLE, ['pid' => 20, 'terms' => "Notebook Bag\nsack", 'hidden' => 0]);
+        $connection->insert(SynonymRepository::TABLE, ['pid' => 20, 'terms' => "fair\nnotebook  fair", 'hidden' => 1]);
+        $connection->insert(SynonymRepository::TABLE, ['pid' => 20, 'terms' => "notebook guide\nmanual", 'deleted' => 1]);
+
+        $this->propose(['--language' => '0']);
+
+        self::assertSame(['notebook guide'], $this->askedPhrases());
+    }
+
+    #[Test]
+    public function aTermProposedInTheSameRunIsNotAskedAgain(): void
+    {
+        $this->provider->chunks = ['["notebook fair"]'];
+
+        $this->propose(['--language' => '0']);
+
+        self::assertSame(['notebook bag', 'notebook guide'], $this->askedPhrases());
+    }
+
+    #[Test]
+    public function dryRunPrintsAndStoresNothing(): void
+    {
+        $this->provider->chunks = ['["sack"]'];
+
+        $output = $this->propose(['--language' => '0', '--limit' => '1', '--dry-run' => true]);
+
+        self::assertStringContainsString('notebook bag → sack', $output);
+        self::assertSame([], $this->storedGroups());
+        $this->provider->requests = [];
+        $this->propose(['--language' => '0', '--limit' => '1']);
+        self::assertSame(['notebook bag'], $this->askedPhrases());
+    }
+
+    #[Test]
+    public function aFailedPhraseIsAskedAgainAndTheRunStopsAfterThreeFailures(): void
+    {
+        $this->provider->failing = true;
+
+        $output = $this->propose(['--language' => '0'], Command::FAILURE);
+
+        self::assertCount(3, $this->provider->requests);
+        self::assertStringNotContainsString('notebook', $output);
+        $this->provider->failing = false;
+        $this->provider->requests = [];
+        $this->propose(['--language' => '0']);
+        self::assertSame(['notebook bag', 'notebook fair', 'notebook guide'], $this->askedPhrases());
+    }
+
+    #[Test]
+    public function theChosenProviderIsTheOnlyOneAsked(): void
+    {
+        $GLOBALS['TYPO3_CONF_VARS']['EXTENSIONS']['xima_typo3_kesearch_extended']['synonymProvider'] = 'missing:model';
+
+        $this->propose(['--language' => '0'], Command::FAILURE);
+
+        self::assertSame([], $this->provider->requests);
+        self::assertSame([], $this->storedGroups());
+    }
+
+    #[Test]
+    public function aSiteWithoutStartingPointsIsAnError(): void
+    {
+        $this->createSite('unconfigured', 50, []);
+
+        $this->propose(['--site' => 'unconfigured'], Command::FAILURE);
+
+        self::assertSame([], $this->provider->requests);
+    }
+
+    /**
+     * @param array<string, string|bool> $options
+     */
+    private function propose(array $options, int $expectedStatus = Command::SUCCESS): string
+    {
+        $tester = new CommandTester($this->get(ProposeSynonymsCommand::class));
+        $tester->execute($options);
+        self::assertSame($expectedStatus, $tester->getStatusCode(), $tester->getDisplay());
+
+        return $tester->getDisplay();
+    }
+
+    /**
+     * @return list<string>
+     */
+    private function originFieldsOfTheForm(int $uid): array
+    {
+        $formData = GeneralUtility::makeInstance(FormDataCompiler::class)->compile(
+            [
+                'request' => (new ServerRequest('https://example.com/typo3/'))
+                    ->withAttribute('applicationType', SystemEnvironmentBuilder::REQUESTTYPE_BE),
+                'tableName' => SynonymRepository::TABLE,
+                'vanillaUid' => $uid,
+                'command' => 'edit',
+            ],
+            GeneralUtility::makeInstance(TcaDatabaseRecord::class),
+        );
+
+        return array_values(array_intersect(['source_phrase', 'ai_model'], array_keys($formData['processedTca']['columns'])));
+    }
+
+    private function removeSites(): void
+    {
+        GeneralUtility::rmdir(Environment::getConfigPath() . '/sites', true);
+    }
+
+    /**
+     * @return list<string>
+     */
+    private function askedPhrases(): array
+    {
+        return array_map(static function (ConversationRequest $request): string {
+            $message = $request->messages[0];
+            self::assertInstanceOf(UserMessage::class, $message);
+            self::assertIsString($message->content);
+
+            return $message->content;
+        }, $this->provider->requests);
+    }
+
+    /**
+     * @return list<array<string, mixed>>
+     */
+    private function storedGroups(): array
+    {
+        $queryBuilder = $this->getConnectionPool()->getQueryBuilderForTable(SynonymRepository::TABLE);
+        $queryBuilder->getRestrictions()->removeAll();
+
+        return $queryBuilder
+            ->select('*')
+            ->from(SynonymRepository::TABLE)
+            ->executeQuery()
+            ->fetchAllAssociative();
+    }
+}

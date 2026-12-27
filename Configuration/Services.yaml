@@ -10,6 +10,7 @@ services:
       - '../Classes/Ai/Aim/*'
       - '../Classes/Ai/Answer/{AnswerEventStream,AnswerFailedException,AnswerRefusal,AnswerSource,AnswerTextFilter}.php'
       - '../Classes/Ai/{Embedding,EmbeddingFailedException}.php'
+      - '../Classes/Ai/Synonym/{SynonymPrompt,SynonymSuggestion,SynonymSuggestionFailedException}.php'
       - '../Classes/Ai/Index/{EmbeddingSchemaException,EmbeddingStatusProvider,SynchronisationResult,VectorTypeDriverMiddleware}.php'
       - '../Classes/Api/SearchPlugin.php'
       - '../Classes/Backend/ZeroResults/{KeywordPrefill,ReportRow}.php'

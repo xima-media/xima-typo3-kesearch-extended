@@ -36,6 +36,16 @@ create table tx_ximatypo3kesearchextended_dismissed_phrase (
 	KEY tx_ximatypo3kesearchextended_phrase (pid,language,searchphrase(100))
 );
 
+create table tx_ximatypo3kesearchextended_asked_phrase (
+	uid int(11) unsigned not null auto_increment,
+	pid int(11) default '0' not null,
+	language int(11) default '0' not null,
+	searchphrase text,
+
+	primary key (uid),
+	KEY tx_ximatypo3kesearchextended_phrase (pid,language,searchphrase(100))
+);
+
 create table tx_ximatypo3kesearchextended_vocabulary (
 	uid bigint unsigned not null auto_increment,
 	pid int(11) default '0' not null,

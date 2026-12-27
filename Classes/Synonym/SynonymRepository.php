@@ -6,6 +6,7 @@ namespace Xima\XimaTypo3KesearchExtended\Synonym;
 
 use TYPO3\CMS\Core\Database\Connection;
 use TYPO3\CMS\Core\Database\ConnectionPool;
+use TYPO3\CMS\Core\Database\Query\Restriction\DeletedRestriction;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
 
 final readonly class SynonymRepository
@@ -52,5 +53,33 @@ final readonly class SynonymRepository
         }
 
         return $groups;
+    }
+
+    /**
+     * Terms of all groups of the pages and language, hidden ones included.
+     *
+     * @param list<int> $pageIds
+     * @return list<string>
+     */
+    public function findAllTerms(array $pageIds, int $languageId): array
+    {
+        $queryBuilder = $this->connectionPool->getQueryBuilderForTable(self::TABLE);
+        $queryBuilder->getRestrictions()->removeAll()->add(GeneralUtility::makeInstance(DeletedRestriction::class));
+        $records = $queryBuilder
+            ->select('terms')
+            ->from(self::TABLE)
+            ->where(
+                $queryBuilder->expr()->in('pid', $queryBuilder->createNamedParameter($pageIds, Connection::PARAM_INT_ARRAY)),
+                $queryBuilder->expr()->in('sys_language_uid', $queryBuilder->createNamedParameter([$languageId, -1], Connection::PARAM_INT_ARRAY)),
+            )
+            ->executeQuery()
+            ->fetchFirstColumn();
+
+        $terms = [];
+        foreach ($records as $record) {
+            array_push($terms, ...(preg_split('/\R/u', (string)$record, -1, PREG_SPLIT_NO_EMPTY) ?: []));
+        }
+
+        return $terms;
     }
 }

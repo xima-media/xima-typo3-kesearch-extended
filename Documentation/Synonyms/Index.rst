@@ -27,6 +27,77 @@ Adding a synonym group
 
 Groups take effect immediately, no indexing run is needed.
 
+..  _synonym-proposals:
+
+Reviewing AI proposals
+======================
+
+If an integrator has set up :ref:`synonym proposals
+<synonym-proposals-setup>`, new hidden groups appear in the folder. Their title
+ends with "AI proposal for" and the search phrase and model, and the tab
+:guilabel:`AI proposal` of the record shows both.
+
+A proposal has no effect while it is hidden. Check its terms, change them if
+needed, and unhide the group to activate it. Delete it to reject it; the phrase
+is not proposed again.
+
+..  _synonym-proposals-setup:
+
+Setting up AI proposals
+=======================
+
+The command asks an AI model for synonyms of frequent search phrases. It needs
+`AiM <https://github.com/b13/aim>`__ (``composer require b13/aim``) with a
+provider for conversations.
+
+The phrases are those the :ref:`autocomplete <autocomplete>` could suggest, also
+if the autocomplete itself is switched off. They need the site settings
+``kesearchExtended.autocomplete.startingPoints`` and follow
+``kesearchExtended.autocomplete.phrases.minDays`` and ``.blocklist``: a phrase
+was searched on several days, finds public content and is not blocked.
+
+..  code-block:: bash
+
+    vendor/bin/typo3 kesearch-extended:synonyms --dry-run
+    vendor/bin/typo3 kesearch-extended:synonyms --site=main --language=0 --limit=10
+
+``--site``
+    Identifier of a site. Without it, every site with starting points.
+
+``--language``
+    Language ID. Without it, every enabled language of the site.
+
+``--limit``
+    Maximum number of phrases sent to the provider per run, 20 by default.
+
+``--dry-run``
+    Only print the proposals and store nothing. The provider is still asked.
+
+To run it regularly, add a Scheduler task :guilabel:`Execute console commands`,
+choose ``kesearch-extended:synonyms`` and a weekly frequency.
+
+Each group is stored on a starting point the phrase was searched on.
+
+What is sent to the provider
+    A fixed instruction, the language code and one phrase per request. Search
+    phrases are typed by visitors and can contain personal data: choose the
+    provider accordingly and use the blocklist. AiM logs these requests without
+    their content.
+
+Provider and limits
+    Extension configuration ``synonymProvider``, for example
+    ``ollama:llama3.2``, sends phrases to this provider only. Empty uses the
+    default of AiM. There is no rerouting and no fallback to another provider.
+    Budgets of AiM apply; its request rate limit does not apply on the command
+    line. The run stops after three failures in a row.
+
+Rejected and answered phrases
+    Every phrase the provider answered is stored in the table
+    ``tx_ximatypo3kesearchextended_asked_phrase``, also if it knew no synonym,
+    and is never sent again. Deleting a proposal therefore rejects it for good.
+    Delete the row of a phrase to have it proposed again. Phrases that are
+    already a term of a group, hidden or not, are skipped as well.
+
 Which groups apply
 ==================
 
