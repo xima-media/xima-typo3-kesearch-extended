@@ -102,9 +102,9 @@ Rejected and answered phrases
     and is never sent again. Deleting a proposal therefore rejects it for good.
     Phrases that are
     already a term of a group, hidden or not, are skipped as well. A phrase has
-    one row per starting point: to have it proposed again, delete all rows of the
-    phrase and its language, and remove the phrase from any group that still
-    contains it.
+    one row per starting point: to have it proposed again, delete its rows of
+    that language on the site's starting points, and remove the phrase from any
+    group there that still contains it.
 
 Which groups apply
 ==================
