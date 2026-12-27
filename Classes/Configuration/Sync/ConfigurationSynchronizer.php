@@ -105,6 +105,7 @@ final readonly class ConfigurationSynchronizer
             if ($errors !== []) {
                 return new SiteResult($identifier, [], $errors, $warnings);
             }
+            $this->repository->assertOneConnection($changes);
             if (!$dryRun) {
                 $this->repository->apply($changes, $uids);
             }

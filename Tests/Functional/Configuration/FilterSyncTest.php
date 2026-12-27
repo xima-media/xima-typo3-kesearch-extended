@@ -539,6 +539,51 @@ final class FilterSyncTest extends FunctionalTestCase
     }
 
     #[Test]
+    public function optionMovedByHandToAFilterOfAnotherSiteIsAnError(): void
+    {
+        $this->createSiteWithFile(self::TOPIC);
+        $this->createSite('other', 2, ['kesearchExtended.storagePid' => 30]);
+        $this->writeFile("filters:\n  elsewhere:\n    title: 'Elsewhere'\n", 'other');
+        $this->sync();
+        $news = $this->options()[0]['uid'];
+        $filters = array_column($this->filters(), 'uid', 'title');
+        $this->getConnectionPool()->getConnectionForTable(FilterRecords::TABLE)->update(FilterRecords::TABLE, ['options' => (string)$news], ['uid' => $filters['Elsewhere']]);
+
+        $output = $this->sync(expectedExitCode: 1);
+
+        self::assertStringContainsString('The option with uid ' . $news . ' is also assigned to the filter with uid ' . $filters['Elsewhere'], $output);
+    }
+
+    #[Test]
+    public function optionMovedByHandToAFilterThatIsReplacedLaterInTheFileIsTakenBack(): void
+    {
+        $this->createSiteWithFile(self::TOPIC);
+        $this->sync();
+        [$news, , $products] = array_column($this->options(), 'uid');
+        $this->getConnectionPool()->getConnectionForTable(FilterRecords::TABLE)->update(FilterRecords::TABLE, ['options' => (string)$products], ['uid' => 1]);
+        $this->addFilter(7, 'By hand', (string)$news);
+
+        $this->writeFile(self::TOPIC . "\n  manual:\n    title: 'Manual'\n    replaces: 7\n");
+        $this->sync();
+
+        $filters = array_column($this->filters(), 'options', 'uid');
+        self::assertSame($news . ',' . $products, $filters[1]);
+        self::assertSame('', $filters[7]);
+    }
+
+    #[Test]
+    public function replacesTargetIsNotTakenByAnEarlierDefinition(): void
+    {
+        $this->addFilter(7, 'Date', '', renderType: 'dateRange');
+        $this->createSiteWithFile("filters:\n  first:\n    title: Date\n    rendertype: dateRange\n  second:\n    title: Date\n    rendertype: dateRange\n    replaces: 7\n");
+
+        $output = $this->sync();
+
+        self::assertStringContainsString('adopted with changes: filter second@0 (uid 7)', $output);
+        self::assertStringContainsString('created: filter first@0', $output);
+    }
+
+    #[Test]
     public function tablesOnAnotherConnectionAreNotWritten(): void
     {
         $databaseConfiguration = $GLOBALS['TYPO3_CONF_VARS']['DB'];
@@ -547,6 +592,7 @@ final class FilterSyncTest extends FunctionalTestCase
         $this->createSiteWithFile(self::TOPIC);
 
         try {
+            self::assertStringContainsString('is mapped to another database connection', $this->sync(['--dry-run' => true], 1));
             self::assertStringContainsString('is mapped to another database connection', $this->sync(expectedExitCode: 1));
             self::assertSame([], $this->options());
         } finally {
@@ -560,9 +606,9 @@ final class FilterSyncTest extends FunctionalTestCase
         $this->writeFile($content);
     }
 
-    private function writeFile(string $content): void
+    private function writeFile(string $content, string $site = 'main'): void
     {
-        $directory = Environment::getConfigPath() . '/sites/main/kesearch';
+        $directory = Environment::getConfigPath() . '/sites/' . $site . '/kesearch';
         GeneralUtility::mkdir_deep($directory);
         file_put_contents($directory . '/search.yaml', $content);
         clearstatcache();

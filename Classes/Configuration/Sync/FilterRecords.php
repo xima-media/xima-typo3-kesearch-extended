@@ -169,22 +169,8 @@ final readonly class FilterRecords implements RecordType
             ...array_filter($this->findOptionsByTag($record), static fn (array $row): bool => $collides(self::OPTION_TABLE, $row)),
             ...$foreign,
         ];
-        if ($candidates !== []) {
-            return $this->tagConflict($record, $candidates);
-        }
-        if ($current === null) {
-            return null;
-        }
-        // Deleting a filter deletes its options, so an option must not have a second one.
-        foreach ($this->repository->findRecordsListing(self::TABLE, 'options', (int)$current['uid']) as $filter) {
-            if ((int)$filter['uid'] !== (int)($parent['uid'] ?? 0) && $collides(self::TABLE, $filter)) {
-                $message = 'The option with uid ' . $current['uid'] . ' is also assigned to the filter with uid ' . $filter['uid'] . ', which no file defines.';
 
-                return $record->definition->error($message, 'options.' . $tag, true);
-            }
-        }
-
-        return null;
+        return $candidates === [] ? null : $this->tagConflict($record, $candidates);
     }
 
     /**

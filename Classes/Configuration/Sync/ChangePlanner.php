@@ -27,8 +27,12 @@ final readonly class ChangePlanner
     public function plan(string $site, array $records, array $types, array $disabled, array $releasedSites): array
     {
         $defined = [];
+        $reserved = [];
         foreach ($records as $record) {
             $defined[$record->key()] = true;
+            if ($record->replaces > 0) {
+                $reserved[$record->table][$record->replaces] ??= $record->key();
+            }
         }
 
         // Records of removed or renamed definitions can be adopted, all others are taken.
@@ -64,6 +68,7 @@ final readonly class ChangePlanner
         $adopted = [];
         $relinked = [];
         $replaced = [];
+        $unresolved = [];
         // Records the files retired do not collide as long as they are hidden.
         $collides = static function (string $table, array $row) use (&$linked, &$stale, $trackedUids): bool {
             $uid = (int)$row['uid'];
@@ -77,8 +82,9 @@ final readonly class ChangePlanner
             $parent = $rows[$record->parent] ?? null;
             $tracked = $own[$key] ?? null;
             $current = $tracked === null ? null : $this->repository->findRecord($table, (int)$tracked['record_uid']);
-            $isFree = static function (int $uid) use (&$linked, $table): bool {
-                return !isset($linked[$table][$uid]);
+            // The target of "replaces" is left to the definition that names it.
+            $isFree = static function (int $uid) use (&$linked, $reserved, $table, $key): bool {
+                return !isset($linked[$table][$uid]) && ($reserved[$table][$uid] ?? $key) === $key;
             };
 
             // Another record takes the place of the one the file owns: the one named
@@ -100,6 +106,7 @@ final readonly class ChangePlanner
                 $current = $this->findAdoptable($record, $parent, $types, $isFree, $collides);
                 if ($current instanceof ConfigurationError) {
                     $errors[] = $current;
+                    $unresolved[$key] = true;
                     continue;
                 }
                 if ($current !== null) {
@@ -111,13 +118,33 @@ final readonly class ChangePlanner
                     $relinked[$key] = true;
                 }
             }
-            $conflict = $types[$table]->findConflict($record, $parent, $current, $collides);
-            if ($conflict instanceof ConfigurationError) {
-                $errors[] = $conflict;
-            }
             if ($current !== null) {
                 $rows[$key] = $current;
                 $uids[$key] = (int)$current['uid'];
+            }
+        }
+        $retiredFilters = ($stale[FilterRecords::TABLE] ?? []) + ($removed[FilterRecords::TABLE] ?? []) + ($replaced[FilterRecords::TABLE] ?? []);
+        foreach ($own as $key => $row) {
+            if ($row['tablename'] === FilterRecords::TABLE && isset($disabled[explode('@', $key)[0]])) {
+                $retiredFilters[(int)$row['record_uid']] = $row;
+            }
+        }
+        // Only after every record is resolved, so the order of the definitions does not matter.
+        $rewrittenFilters = $retiredFilters;
+        foreach ($uids as $key => $uid) {
+            if (str_starts_with($key, FilterRecords::TABLE . '|')) {
+                $rewrittenFilters[$uid] = true;
+            }
+        }
+        foreach ($records as $record) {
+            $key = $record->key();
+            if (isset($unresolved[$key])) {
+                continue;
+            }
+            $conflict = $types[$record->table]->findConflict($record, $rows[$record->parent] ?? null, $rows[$key] ?? null, $collides)
+                ?? $this->findSecondOwner($record, $uids[$key] ?? 0, $rewrittenFilters);
+            if ($conflict instanceof ConfigurationError) {
+                $errors[] = $conflict;
             }
         }
         if ($errors !== []) {
@@ -148,12 +175,6 @@ final readonly class ChangePlanner
             array_push($changes, ...$this->updateOtherTranslations($record->table, $uid, $copied, $known, $uids));
         }
 
-        $retiredFilters = ($stale[FilterRecords::TABLE] ?? []) + ($removed[FilterRecords::TABLE] ?? []) + ($replaced[FilterRecords::TABLE] ?? []);
-        foreach ($own as $key => $row) {
-            if ($row['tablename'] === FilterRecords::TABLE && isset($disabled[explode('@', $key)[0]])) {
-                $retiredFilters[(int)$row['record_uid']] = $row;
-            }
-        }
         $optionUids = array_values(array_filter(
             $uids,
             static fn (string $key): bool => str_starts_with($key, FilterRecords::OPTION_TABLE . '|'),
@@ -176,6 +197,27 @@ final readonly class ChangePlanner
         }
 
         return [array_values(array_filter($changes)), $uids, []];
+    }
+
+    /**
+     * Deleting a filter deletes its options, so an option must not stay in a second one.
+     *
+     * @param array<int, mixed> $rewrittenFilters uids of filters whose options the plan sets or detaches
+     */
+    private function findSecondOwner(ManagedRecord $record, int $uid, array $rewrittenFilters): ?ConfigurationError
+    {
+        if ($record->table !== FilterRecords::OPTION_TABLE || $record->language !== 0 || $uid === 0) {
+            return null;
+        }
+        foreach ($this->repository->findRecordsListing(FilterRecords::TABLE, 'options', $uid) as $filter) {
+            if (!isset($rewrittenFilters[(int)$filter['uid']])) {
+                $message = 'The option with uid ' . $uid . ' is also assigned to the filter with uid ' . $filter['uid'] . ', remove it there.';
+
+                return $record->definition->error($message, 'options.' . $record->value('tag'), true);
+            }
+        }
+
+        return null;
     }
 
     /**

@@ -133,18 +133,27 @@ final readonly class ManagedRecordRepository
     }
 
     /**
+     * One transaction has to cover a site: it cannot span two databases.
+     *
+     * @param list<Change> $changes
+     */
+    public function assertOneConnection(array $changes): void
+    {
+        $connection = $this->connectionPool->getConnectionForTable(self::TRACKING_TABLE);
+        foreach ($changes as $change) {
+            if ($change->columns !== [] && $this->connectionPool->getConnectionForTable($change->table) !== $connection) {
+                throw new \RuntimeException('The table ' . $change->table . ' is mapped to another database connection than ' . self::TRACKING_TABLE . ', which is not supported.', 1798400000);
+            }
+        }
+    }
+
+    /**
      * @param list<Change> $changes
      * @param array<string, int> $uids uids of the existing records by table and identity
      */
     public function apply(array $changes, array $uids): void
     {
         $connection = $this->connectionPool->getConnectionForTable(self::TRACKING_TABLE);
-        foreach ($changes as $change) {
-            // One transaction has to cover a site: it cannot span two databases.
-            if ($change->columns !== [] && $this->connectionPool->getConnectionForTable($change->table) !== $connection) {
-                throw new \RuntimeException('The table ' . $change->table . ' is mapped to another database connection than ' . self::TRACKING_TABLE . ', which is not supported.', 1798400000);
-            }
-        }
         $tags = [];
         $connection->transactional(function () use ($changes, $uids, $connection, &$tags): void {
             // New records first, so that every reference between records can be resolved.
