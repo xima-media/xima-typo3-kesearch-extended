@@ -6,21 +6,33 @@ namespace Xima\XimaTypo3KesearchExtended\Configuration\Sync;
 
 use TYPO3\CMS\Core\Site\Entity\Site;
 use Xima\XimaTypo3KesearchExtended\Synonym\SynonymGroup;
+use Xima\XimaTypo3KesearchExtended\Synonym\SynonymRepository;
 
 /**
  * The synonym groups of the files: validation, one row per language and the
  * comparison that lets a group adopt a record created by hand.
  */
-final readonly class SynonymRecords
+final readonly class SynonymRecords implements RecordType
 {
     private const FIELDS = ['terms', 'mode', 'languages', 'disabled'];
 
     private const ALL_LANGUAGES = -1;
 
-    /**
-     * @param list<Definition> $definitions
-     * @return array{list<ManagedRecord>, list<ConfigurationError>, list<string>} records, errors, warnings
-     */
+    public function __construct(
+        private ManagedRecordRepository $repository,
+    ) {
+    }
+
+    public function section(): string
+    {
+        return 'synonyms';
+    }
+
+    public function table(): string
+    {
+        return SynonymRepository::TABLE;
+    }
+
     public function build(array $definitions, Site $site, int $storagePid): array
     {
         $records = [];
@@ -65,7 +77,7 @@ final readonly class SynonymRecords
                 }
             }
             foreach ($languages as $language) {
-                $records[] = new ManagedRecord($language, [
+                $records[] = new ManagedRecord(SynonymRepository::TABLE, $definition->key . '@' . $language, $language, [
                     'pid' => $storagePid,
                     'sys_language_uid' => $language,
                     'terms' => implode("\n", $group->terms),
@@ -79,16 +91,21 @@ final readonly class SynonymRecords
         return [$records, $errors, $warnings];
     }
 
-    /**
-     * Whether a record holds the same set of terms, in any order and case.
-     *
-     * @param array<string, mixed> $row
-     */
-    public function isSameGroup(array $row, ManagedRecord $record): bool
+    public function findAdoptable(ManagedRecord $record, ?array $parent, \Closure $isFree): array|ConfigurationError|null
     {
-        $terms = $this->comparableTerms((string)$row['terms']);
+        // A group holds the same set of terms, in any order and case.
+        $terms = $this->comparableTerms($record->value('terms'));
+        $candidates = array_values(array_filter(
+            $this->repository->findRecords(SynonymRepository::TABLE, (int)$record->value('pid'), $record->language),
+            fn (array $row): bool => $isFree((int)$row['uid']) && $this->comparableTerms((string)$row['terms']) === $terms
+        ));
+        if (count($candidates) > 1) {
+            $uids = implode(', ', array_column($candidates, 'uid'));
 
-        return $terms !== [] && $terms === $this->comparableTerms((string)$record->columns['terms']);
+            return $record->definition->error('Several groups have these terms, keep one of the records with uid ' . $uids . '.', retryable: true);
+        }
+
+        return $candidates[0] ?? null;
     }
 
     /**
@@ -112,8 +129,6 @@ final readonly class SynonymRecords
     }
 
     /**
-     * A code is a language code like "de" or a locale like "de-CH".
-     *
      * @param list<string> $codes
      * @return array{list<int>, list<string>} language IDs and unknown codes
      */
@@ -122,18 +137,11 @@ final readonly class SynonymRecords
         $languageIds = [];
         $unknown = [];
         foreach ($codes as $code) {
-            $found = false;
-            foreach ($site->getAllLanguages() as $language) {
-                $locale = $language->getLocale();
-                $names = [$locale->getLanguageCode(), str_replace('_', '-', $locale->getName())];
-                if (in_array(strtolower($code), array_map(strtolower(...), $names), true)) {
-                    $languageIds[] = $language->getLanguageId();
-                    $found = true;
-                }
-            }
-            if (!$found) {
+            $found = LanguageCodes::resolve($code, $site);
+            if ($found === []) {
                 $unknown[] = $code;
             }
+            array_push($languageIds, ...$found);
         }
 
         return [array_values(array_unique($languageIds)), $unknown];

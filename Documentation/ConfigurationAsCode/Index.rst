@@ -6,7 +6,7 @@ Configuration as code
 
 Keep the search configuration as YAML files in version control. The files are
 the source of truth and the database follows them, without a manual step per
-deployment. Synonym groups are the first records that can be kept this way.
+deployment. Synonym groups, filters and filter options can be kept this way.
 
 Without files nothing changes: records created in the backend stay as they are.
 
@@ -78,17 +78,95 @@ letters, digits, ``-`` and ``_``.
 ``disabled``
     ``true`` hides the group.
 
+Filters
+=======
+
+..  code-block:: yaml
+
+    filters:
+      content_type:
+        title: 'Content type'
+        rendertype: checkbox
+        translations:
+          de: { title: 'Inhaltstyp' }
+        options:
+          news:
+            title: 'News'
+            automated_tagging: ['@root']
+            translations:
+              de: { title: 'Neuigkeiten' }
+          events:
+            title: 'Events'
+
+The key of a filter follows the same rule as the key of a synonym group. The
+fields have the names of the ke_search records:
+
+``title``
+    Required.
+
+``rendertype``
+    ``select`` (default), ``list``, ``checkbox`` or ``dateRange``.
+
+``markAllCheckboxes``, ``shownumberofresults``, ``alphabeticalsorting``
+    ``true`` or ``false``. ``alphabeticalsorting`` is on by default: switch it
+    off to show the options in the order of the file.
+
+``amount``, ``target_pid``
+    A number and a page.
+
+``options``
+    The options of the filter in their order. The key of an option is its tag:
+    letters and digits, at least as long as the minimal search word length of
+    ke_search, unique in the site regardless of case and not starting with
+    ``syscat``. An option has a ``title``, ``automated_tagging``,
+    ``automated_tagging_exclude`` (lists of pages) and ``translations``.
+
+``translations``
+    The translated ``title`` by language code or locale (``de``, ``de-CH``). A
+    language the site does not have, or its default language, is skipped with a
+    warning.
+
+``replaces``
+    The uid of a filter in the storage folder that this definition takes over.
+
+``disabled``
+    ``true`` hides the filter and its options.
+
+A field you leave out has the default of the ke_search backend form. Pages are
+given as uid, ``@root`` (root page of the site) or ``@storage`` (storage
+folder).
+
+Existing filters
+----------------
+
+A filter you created by hand in the storage folder is taken over if the tags of
+its options are exactly those of the file. It keeps its uid, so search plugins
+keep working, and its options keep their uid and slug, so filter URLs keep
+working. A filter without options also needs the same title and type.
+
+If the options differ, name the filter with ``replaces``. Options of this
+filter that the file does not define stay assigned and are left as they are. A
+tag that belongs to an option outside the adopted filter is an error.
+
+A filter created from a file in an empty database has a new uid: select it in
+the search plugin once.
+
+Options that ke_search generates from categories are never changed. Changed
+tags and automated tagging reach the search results with the next full indexing
+run.
+
 What happens to the records
 ===========================
 
-*   A new key creates a group, a changed one updates it.
+*   A new key creates a record, a changed one updates it.
 *   A group you created by hand in the storage folder, with the same language and
     the same terms in any order, is taken over instead of creating a second one.
     Two such groups are an error: delete one of them.
-*   A group whose definition disappears is hidden, never deleted.
-*   A group from a file that was edited, hidden, moved or deleted in the backend
+*   A record whose definition disappears is hidden, never deleted.
+*   A record from a file that was edited, hidden, moved or deleted in the backend
     is restored with the next synchronisation.
-*   Groups that no file defines are not touched.
+*   Records that no file defines are not touched. Only translations of a filter
+    or option from a file get the values that are not translated.
 
 Synchronisation
 ===============

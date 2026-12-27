@@ -1,0 +1,352 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Xima\XimaTypo3KesearchExtended\Configuration\Sync;
+
+/**
+ * Compares the records the files of a site define with the database. Nothing is
+ * written here, so a dry run plans the same changes.
+ */
+final readonly class ChangePlanner
+{
+    private const INDEXED_COLUMNS = ['tag', 'automated_tagging', 'automated_tagging_exclude', 'hidden', 'deleted'];
+
+    public function __construct(
+        private ManagedRecordRepository $repository,
+    ) {
+    }
+
+    /**
+     * @param list<ManagedRecord> $records with parents first
+     * @param array<string, RecordType> $types by table
+     * @param array<string, Definition> $disabled by table and key
+     * @param list<string> $releasedSites sites whose records are free to adopt
+     * @return array{list<Change>, array<string, int>, list<ConfigurationError>} changes, uids of existing records, errors
+     */
+    public function plan(string $site, array $records, array $types, array $disabled, array $releasedSites): array
+    {
+        $defined = [];
+        foreach ($records as $record) {
+            $defined[$record->key()] = true;
+        }
+
+        // Records of removed or renamed definitions can be adopted, all others are taken.
+        // A dry run leaves the rows of released sites as they are, so they count as free here.
+        $own = [];
+        $stale = [];
+        $removed = [];
+        $linked = [];
+        foreach ($this->repository->findTracking() as $row) {
+            $isOwn = $row['site'] === $site;
+            $table = (string)$row['tablename'];
+            $key = $table . '|' . $row['identity'];
+            $uid = (int)$row['record_uid'];
+            if ($isOwn && (isset($defined[$key]) || isset($disabled[explode('@', $key)[0]]))) {
+                $own[$key] = $row;
+                $linked[$table][$uid] = true;
+            } elseif ($isOwn && $row['source_file'] !== '') {
+                $stale[$table][$uid] = $row;
+            } elseif ($row['source_file'] === '' || in_array($row['site'], $releasedSites, true)) {
+                $removed[$table][$uid] = $row;
+            } else {
+                $linked[$table][$uid] = true;
+            }
+        }
+
+        $changes = [];
+        $errors = [];
+        $rows = [];
+        $uids = [];
+        $trackingUids = [];
+        $adopted = [];
+        $replaced = [];
+        foreach ($records as $record) {
+            $key = $record->key();
+            $table = $record->table;
+            $parent = $rows[$record->parent] ?? null;
+            $tracked = $own[$key] ?? null;
+            $current = $tracked === null ? null : $this->repository->findRecord($table, (int)$tracked['record_uid']);
+
+            // With "replaces" another record takes the place of the one the file owns,
+            // its options and translations follow.
+            if ($tracked !== null && $current !== null && (
+                ($record->replaces > 0 && (int)$current['uid'] !== $record->replaces)
+                || (isset($replaced[$record->parent]) && !$this->belongsTo($record, $current, $parent))
+            )) {
+                $changes[] = $this->hide('hidden, replaced', $tracked, '', ['identity' => '']);
+                $replaced[$key] = true;
+                $tracked = $current = null;
+            }
+
+            if ($tracked !== null) {
+                $trackingUids[$key] = (int)$tracked['uid'];
+            } else {
+                $isFree = static function (int $uid) use (&$linked, $table): bool {
+                    return !isset($linked[$table][$uid]);
+                };
+                $current = $this->findAdoptable($record, $parent, $types, $isFree);
+                if ($current instanceof ConfigurationError) {
+                    $errors[] = $current;
+                    continue;
+                }
+                if ($current !== null) {
+                    $uid = (int)$current['uid'];
+                    $trackingUids[$key] = (int)($stale[$table][$uid]['uid'] ?? $removed[$table][$uid]['uid'] ?? 0);
+                    unset($stale[$table][$uid], $removed[$table][$uid]);
+                    $linked[$table][$uid] = true;
+                    $adopted[$key] = true;
+                }
+            }
+            if ($current !== null) {
+                $rows[$key] = $current;
+                $uids[$key] = (int)$current['uid'];
+            }
+        }
+        if ($errors !== []) {
+            return [[], [], $errors];
+        }
+
+        $desired = $this->completeColumns($records, $rows, $uids);
+        foreach ($records as $record) {
+            $key = $record->key();
+            $changes[] = $this->change(
+                $site,
+                $record,
+                $desired[$key],
+                $rows[$key] ?? null,
+                isset($adopted[$key]) ? null : $own[$key] ?? null,
+                $trackingUids[$key] ?? 0,
+                isset($adopted[$key]),
+                $uids
+            );
+        }
+        foreach ($records as $record) {
+            $uid = $uids[$record->key()] ?? null;
+            if ($uid === null || $record->copiedColumns === []) {
+                continue;
+            }
+            $known = ($linked[$record->table] ?? []) + ($stale[$record->table] ?? []) + ($removed[$record->table] ?? []);
+            $copied = array_intersect_key($desired[$record->key()], array_flip($record->copiedColumns));
+            array_push($changes, ...$this->updateOtherTranslations($record->table, $uid, $copied, $known, $uids));
+        }
+
+        foreach ($own as $key => $row) {
+            $definition = $disabled[explode('@', $key)[0]] ?? null;
+            if ($definition !== null) {
+                $changes[] = $this->hide('disabled', $row, $definition->file->name);
+            }
+        }
+        foreach ($stale as $staleRows) {
+            foreach ($staleRows as $row) {
+                $changes[] = $this->hide('hidden, definition removed', $row, '');
+            }
+        }
+
+        return [array_values(array_filter($changes)), $uids, []];
+    }
+
+    /**
+     * @param array<string, mixed>|null $parent
+     * @param array<string, RecordType> $types
+     * @param \Closure(int): bool $isFree
+     * @return array<string, mixed>|ConfigurationError|null
+     */
+    private function findAdoptable(ManagedRecord $record, ?array $parent, array $types, \Closure $isFree): array|ConfigurationError|null
+    {
+        // Translations are recognised by their default record, everything else by its type.
+        if ($record->language <= 0 || $record->parent === '') {
+            return $types[$record->table]->findAdoptable($record, $parent, $isFree);
+        }
+        if ($parent === null) {
+            return null;
+        }
+        $candidates = array_values(array_filter(
+            $this->repository->findTranslations($record->table, (int)$parent['uid'], $record->language),
+            static fn (array $row): bool => $isFree((int)$row['uid'])
+        ));
+        if (count($candidates) > 1) {
+            $uids = implode(', ', array_column($candidates, 'uid'));
+
+            return $record->definition->error('Several translations exist, keep one of the records with uid ' . $uids . '.', retryable: true);
+        }
+
+        return $candidates[0] ?? null;
+    }
+
+    /**
+     * @param array<string, mixed> $current
+     * @param array<string, mixed>|null $parent
+     */
+    private function belongsTo(ManagedRecord $record, array $current, ?array $parent): bool
+    {
+        if ($parent === null) {
+            return false;
+        }
+
+        return $record->language > 0
+            ? (int)$current['l10n_parent'] === (int)$parent['uid']
+            : in_array((string)$current['uid'], explode(',', (string)$parent['options']), true);
+    }
+
+    /**
+     * Adds what depends on the database: uids a list keeps although no file defines
+     * them, and the columns translations take over from their default record.
+     *
+     * @param list<ManagedRecord> $records with parents first
+     * @param array<string, array<string, mixed>> $rows existing records
+     * @param array<string, int> $uids
+     * @return array<string, array<string, int|string|Reference>>
+     */
+    private function completeColumns(array $records, array $rows, array $uids): array
+    {
+        $managedUids = [];
+        foreach ($uids as $key => $uid) {
+            $managedUids[explode('|', $key)[0]][] = $uid;
+        }
+
+        $desired = [];
+        $copiedColumns = [];
+        foreach ($records as $record) {
+            $key = $record->key();
+            $columns = $record->columns;
+            $copiedColumns[$key] = $record->copiedColumns;
+            if ($record->language > 0 && $record->parent !== '') {
+                foreach ($copiedColumns[$record->parent] as $column) {
+                    $columns[$column] = $desired[$record->parent][$column];
+                }
+            } else {
+                foreach ($columns as $column => $value) {
+                    if ($value instanceof Reference && $value->keepsOthers && isset($rows[$key])) {
+                        $others = array_diff(
+                            array_filter(array_map(intval(...), explode(',', (string)$rows[$key][$column]))),
+                            $managedUids[$value->table] ?? []
+                        );
+                        $others = array_intersect($others, array_column($this->repository->findRecordsByUids($value->table, array_values($others)), 'uid'));
+                        $columns[$column] = new Reference($value->table, [...$value->entries, ...array_values($others)], true);
+                    }
+                }
+            }
+            $desired[$key] = $columns;
+        }
+
+        return $desired;
+    }
+
+    /**
+     * @param array<string, int|string|Reference> $columns
+     * @param array<string, mixed>|null $current
+     * @param array<string, mixed>|null $tracked tracking row that already links the record
+     * @param array<string, int> $uids
+     * @return Change|null null if record and tracking row are up to date
+     */
+    private function change(string $site, ManagedRecord $record, array $columns, ?array $current, ?array $tracked, int $trackingUid, bool $isAdopted, array $uids): ?Change
+    {
+        $tracking = [
+            'site' => $site,
+            'identity' => $record->identity,
+            'language' => $record->language,
+            'source_file' => $record->definition->file->name,
+            'file_hash' => (string)hash_file('sha256', $record->definition->file->path),
+        ];
+        $pageIds = [(int)$record->value('pid')];
+        $isOption = $record->table === FilterRecords::OPTION_TABLE;
+        if ($current === null) {
+            return new Change($tracked === null ? 'created' : 'repaired', $record->table, $record->key(), 0, $columns, $tracking, $trackingUid, $pageIds, $columns, $isOption);
+        }
+
+        $uid = (int)$current['uid'];
+        $resolved = Reference::resolveColumns($columns, $uids);
+        $hash = $resolved === null ? '' : Change::hash($resolved, $resolved);
+        if ($resolved === null || Change::hash($current, $resolved) !== $hash) {
+            $action = 'updated';
+            if ($isAdopted) {
+                $action = 'adopted with changes';
+            } elseif ($tracked !== null && $tracked['source_file'] !== '') {
+                // A record to create is referenced: only the file tells an edit from a repair.
+                $isUnchanged = $resolved === null ? $tracked['file_hash'] === $tracking['file_hash'] : $tracked['record_hash'] === $hash;
+                $action = $isUnchanged ? 'repaired' : 'updated';
+            }
+            $pageIds[] = (int)$current['pid'];
+
+            return new Change($action, $record->table, $record->key(), $uid, $columns, $tracking, $trackingUid, $pageIds, $columns, $isOption && $this->changesIndex($current, $record));
+        }
+
+        if ($tracked !== null) {
+            $expected = [...$tracking, 'record_hash' => $hash];
+            if (array_filter($expected, static fn (int|string $value, string $column): bool => (string)$tracked[$column] !== (string)$value, ARRAY_FILTER_USE_BOTH) === []) {
+                return null;
+            }
+        }
+
+        return new Change($isAdopted ? 'adopted' : '', $record->table, $record->key(), $uid, [], $tracking, $trackingUid, managedColumns: $columns);
+    }
+
+    /**
+     * @param array<string, mixed> $current
+     */
+    private function changesIndex(array $current, ManagedRecord $record): bool
+    {
+        foreach (self::INDEXED_COLUMNS as $column) {
+            if ((string)$current[$column] !== $record->value($column)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * Translations no file defines follow their default record in the columns that
+     * are not translated, as DataHandler does it.
+     *
+     * @param array<string, int|string|Reference> $copied
+     * @param array<int, mixed> $known uids of records the files own or owned
+     * @param array<string, int> $uids
+     * @return list<Change>
+     */
+    private function updateOtherTranslations(string $table, int $parentUid, array $copied, array $known, array $uids): array
+    {
+        $changes = [];
+        $resolved = Reference::resolveColumns($copied, $uids);
+        foreach ($this->repository->findTranslations($table, $parentUid) as $row) {
+            $uid = (int)$row['uid'];
+            if (isset($known[$uid]) || ($resolved !== null && Change::hash($row, $resolved) === Change::hash($resolved, $resolved))) {
+                continue;
+            }
+            $key = $table . '|' . $parentUid . '@' . $row['sys_language_uid'];
+            $changes[] = new Change('updated translation', $table, $key, $uid, $copied, [], 0, [(int)$row['pid']]);
+        }
+
+        return $changes;
+    }
+
+    /**
+     * Records are never deleted: editors decide what happens to a hidden one.
+     *
+     * @param array<string, mixed> $row tracking row of the record
+     * @param string $sourceFile file that disables the record, empty if the definition is gone
+     * @param array<string, string> $tracking further columns of the tracking row
+     */
+    private function hide(string $action, array $row, string $sourceFile, array $tracking = []): ?Change
+    {
+        $table = (string)$row['tablename'];
+        $current = $this->repository->findRecord($table, (int)$row['record_uid']);
+        $isVisible = $current !== null && !$current['hidden'] && !$current['deleted'];
+        if (!$isVisible && $row['source_file'] === $sourceFile && $tracking === []) {
+            return null;
+        }
+
+        return new Change(
+            $isVisible || $sourceFile === '' ? $action : '',
+            $table,
+            $table . '|' . $row['identity'],
+            (int)$row['record_uid'],
+            $isVisible ? ['hidden' => 1] : [],
+            ['source_file' => $sourceFile, ...$tracking],
+            (int)$row['uid'],
+            $isVisible ? [(int)$current['pid']] : [],
+            affectsIndex: $isVisible && $table === FilterRecords::OPTION_TABLE,
+        );
+    }
+}

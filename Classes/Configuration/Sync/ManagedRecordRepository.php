@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Xima\XimaTypo3KesearchExtended\Configuration\Sync;
 
+use Tpwd\KeSearch\Lib\SearchHelper;
 use TYPO3\CMS\Core\Cache\CacheManager;
 use TYPO3\CMS\Core\Database\Connection;
 use TYPO3\CMS\Core\Database\ConnectionPool;
@@ -12,14 +13,14 @@ use TYPO3\CMS\Core\Database\ReferenceIndex;
 use Xima\XimaTypo3KesearchExtended\Synonym\SynonymRepository;
 
 /**
- * Synonym groups and the tracking table that links them to their files. Writes
- * go past DataHandler, so they work during boot without a backend user.
+ * The managed records and the tracking table that links them to their files.
+ * Writes go past DataHandler, so they work during boot without a backend user.
  */
 final readonly class ManagedRecordRepository
 {
     public const TRACKING_TABLE = 'tx_ximatypo3kesearchextended_managed';
 
-    private const TABLE = SynonymRepository::TABLE;
+    private const TABLES = [SynonymRepository::TABLE, FilterRecords::TABLE, FilterRecords::OPTION_TABLE];
 
     public function __construct(
         private ConnectionPool $connectionPool,
@@ -58,7 +59,7 @@ final readonly class ManagedRecordRepository
         return $queryBuilder
             ->select('*')
             ->from(self::TRACKING_TABLE)
-            ->where($queryBuilder->expr()->eq('tablename', $queryBuilder->createNamedParameter(self::TABLE)))
+            ->where($queryBuilder->expr()->in('tablename', $queryBuilder->createNamedParameter(self::TABLES, Connection::PARAM_STR_ARRAY)))
             ->orderBy('uid')
             ->executeQuery()
             ->fetchAllAssociative();
@@ -67,13 +68,13 @@ final readonly class ManagedRecordRepository
     /**
      * @return array<string, mixed>|null the record, also if it is hidden or deleted
      */
-    public function findRecord(int $uid): ?array
+    public function findRecord(string $table, int $uid): ?array
     {
-        $queryBuilder = $this->createQueryBuilder(self::TABLE);
+        $queryBuilder = $this->createQueryBuilder($table);
 
         return $queryBuilder
             ->select('*')
-            ->from(self::TABLE)
+            ->from($table)
             ->where($queryBuilder->expr()->eq('uid', $queryBuilder->createNamedParameter($uid, Connection::PARAM_INT)))
             ->executeQuery()
             ->fetchAssociative() ?: null;
@@ -82,50 +83,79 @@ final readonly class ManagedRecordRepository
     /**
      * @return list<array<string, mixed>> records of a page and language that are not deleted
      */
-    public function findRecords(int $pageId, int $languageId): array
+    public function findRecords(string $table, int $pageId, int $languageId): array
     {
-        $queryBuilder = $this->createQueryBuilder(self::TABLE);
+        return $this->findNotDeleted($table, ['pid' => $pageId, 'sys_language_uid' => $languageId]);
+    }
 
-        return $queryBuilder
-            ->select('*')
-            ->from(self::TABLE)
-            ->where(
-                $queryBuilder->expr()->eq('pid', $queryBuilder->createNamedParameter($pageId, Connection::PARAM_INT)),
-                $queryBuilder->expr()->eq('sys_language_uid', $queryBuilder->createNamedParameter($languageId, Connection::PARAM_INT)),
-                $queryBuilder->expr()->eq('deleted', 0),
-            )
-            ->orderBy('uid')
-            ->executeQuery()
-            ->fetchAllAssociative();
+    /**
+     * @return list<array<string, mixed>> translations that are not deleted
+     */
+    public function findTranslations(string $table, int $parentUid, ?int $languageId = null): array
+    {
+        $language = $languageId === null ? [] : ['sys_language_uid' => $languageId];
+
+        return $this->findNotDeleted($table, ['l10n_parent' => $parentUid, ...$language]);
+    }
+
+    /**
+     * @param list<int> $uids
+     * @return list<array<string, mixed>> those of the records that are not deleted
+     */
+    public function findRecordsByUids(string $table, array $uids): array
+    {
+        return $uids === [] ? [] : $this->findNotDeleted($table, ['uid' => $uids]);
+    }
+
+    public function pageExists(int $pageId): bool
+    {
+        return $this->findNotDeleted('pages', ['uid' => $pageId]) !== [];
     }
 
     /**
      * @param list<Change> $changes
+     * @param array<string, int> $uids uids of the existing records by table and identity
      */
-    public function apply(array $changes): void
+    public function apply(array $changes, array $uids): void
     {
-        $connection = $this->connectionPool->getConnectionForTable(self::TABLE);
+        $connection = $this->connectionPool->getConnectionForTable(self::TRACKING_TABLE);
         $tags = [];
-        $connection->transactional(function () use ($changes, $connection, &$tags): void {
-            foreach ($changes as $change) {
-                $recordUid = $change->recordUid;
+        $connection->transactional(function () use ($changes, $uids, $connection, &$tags): void {
+            // New records first, so that every reference between records can be resolved.
+            $created = [];
+            foreach ($changes as $index => $change) {
+                if ($change->recordUid === 0 && $change->columns !== []) {
+                    $columns = array_filter($change->columns, static fn (mixed $value): bool => !$value instanceof Reference);
+                    $connection->insert($change->table, [...$columns, 'crdate' => time(), 'tstamp' => time()]);
+                    $uids[$change->key] = $created[$index] = (int)$connection->lastInsertId();
+                }
+            }
+            foreach ($changes as $index => $change) {
+                $recordUid = $created[$index] ?? $change->recordUid;
                 if ($change->columns !== []) {
-                    $columns = [...$change->columns, 'tstamp' => time()];
-                    if ($recordUid === 0) {
-                        $connection->insert(self::TABLE, [...$columns, 'crdate' => time()]);
-                        $recordUid = (int)$connection->lastInsertId();
-                    } else {
-                        $connection->update(self::TABLE, $columns, ['uid' => $recordUid]);
+                    $columns = [...(array)Reference::resolveColumns($change->columns, $uids), 'tstamp' => time()];
+                    $connection->update($change->table, $columns, ['uid' => $recordUid]);
+                    // Only new options get a slug: filter URLs of existing ones stay.
+                    if (isset($created[$index]) && $change->table === FilterRecords::OPTION_TABLE) {
+                        $record = (array)$this->findRecord($change->table, $recordUid);
+                        $connection->update($change->table, ['slug' => SearchHelper::createFilterOptionSlug($record)], ['uid' => $recordUid]);
                     }
-                    $this->referenceIndex->updateRefIndexTable(self::TABLE, $recordUid);
-                    array_push($tags, self::TABLE, self::TABLE . '_' . $recordUid);
+                    $this->referenceIndex->updateRefIndexTable($change->table, $recordUid);
+                    array_push($tags, $change->table, $change->table . '_' . $recordUid);
                     foreach ($change->pageIds as $pageId) {
                         $tags[] = 'pageId_' . $pageId;
                     }
                 }
+                if ($change->tracking === []) {
+                    continue;
+                }
                 $tracking = [...$change->tracking, 'record_uid' => $recordUid, 'tstamp' => time()];
+                if ($change->managedColumns !== []) {
+                    $resolved = (array)Reference::resolveColumns($change->managedColumns, $uids);
+                    $tracking['record_hash'] = Change::hash($resolved, $resolved);
+                }
                 if ($change->trackingUid === 0) {
-                    $connection->insert(self::TRACKING_TABLE, [...$tracking, 'tablename' => self::TABLE]);
+                    $connection->insert(self::TRACKING_TABLE, [...$tracking, 'tablename' => $change->table]);
                 } else {
                     $connection->update(self::TRACKING_TABLE, $tracking, ['uid' => $change->trackingUid]);
                 }
@@ -134,6 +164,23 @@ final readonly class ManagedRecordRepository
         if ($tags !== []) {
             $this->cacheManager->flushCachesInGroupByTags('pages', array_values(array_unique($tags)));
         }
+    }
+
+    /**
+     * @param array<string, int|list<int>> $values
+     * @return list<array<string, mixed>>
+     */
+    private function findNotDeleted(string $table, array $values): array
+    {
+        $queryBuilder = $this->createQueryBuilder($table);
+        $queryBuilder->select('*')->from($table)->where($queryBuilder->expr()->eq('deleted', 0))->orderBy('uid');
+        foreach ($values as $column => $value) {
+            $queryBuilder->andWhere(is_array($value)
+                ? $queryBuilder->expr()->in($column, $queryBuilder->createNamedParameter($value, Connection::PARAM_INT_ARRAY))
+                : $queryBuilder->expr()->eq($column, $queryBuilder->createNamedParameter($value, Connection::PARAM_INT)));
+        }
+
+        return $queryBuilder->executeQuery()->fetchAllAssociative();
     }
 
     private function createQueryBuilder(string $table): QueryBuilder

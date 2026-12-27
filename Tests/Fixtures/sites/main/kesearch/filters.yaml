@@ -1,0 +1,16 @@
+filters:
+  topic:
+    title: Topic
+    shownumberofresults: false
+    alphabeticalsorting: false
+    translations:
+      de: { title: Thema }
+    options:
+      products:
+        title: Products
+        translations:
+          de: { title: Produkte }
+      news:
+        title: News
+        translations:
+          de: { title: Neuigkeiten }
