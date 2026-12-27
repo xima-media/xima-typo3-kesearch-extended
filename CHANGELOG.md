@@ -17,6 +17,10 @@ All notable changes to this project are documented in this file. The format foll
 - Backend module "Searches without results" (Web/Content, page tree): per site and language it lists the phrases that found nothing on at least `kesearchExtended.autocomplete.phrases.minDays` days, with number of searches and last search; a phrase is only shown to editors who may open its starting point and the page of the plugin it was searched with, "Create synonym group" and "Add keyword" open the prefilled new synonym group or the keywords of the selected page or its translation where the feature is on and the editor may edit, and dismissed phrases stay hidden for site setting `kesearchExtended.zeroResults.dismissDays` (90 by default) and then come back only with searches after the dismissal; adds the table `tx_ximatypo3kesearchextended_dismissed_phrase` and an index on `tx_kesearch_stat_word`
 - Content element "Most searched pages": editorial links first, then the pages that successful searches lead to within the days of site setting `kesearchExtended.mostSearched.days` (30 by default), ranked by the days their phrases were searched on the starting points of `kesearchExtended.mostSearched.startingPoints`, up to the number of the element; a phrase counts for the best page of the keyword search the visitor may see, so stored phrases never reach the AI provider; only pages of the site the visitor may see in the language of the page are listed, the ranking is cached per site, language and user groups for site setting `kesearchExtended.mostSearched.cacheLifetime` (one day by default), and the page showing it expires with the ranking or the first listed page that ends and carries the tags of the listed pages; rendered by the base set as an accessible `<nav>` list from an overridable Fluid template, adds two columns to `tt_content`
 
+### Changed
+
+- AI answers: a question without a word of the minimum length has sources if a synonym group expands it, like a short abbreviation
+
 ## [0.5.0] - 2026-12-26
 
 ### Added
