@@ -222,6 +222,21 @@ final class ProposeSynonymsTest extends FunctionalTestCase
     }
 
     #[Test]
+    public function aDryRunKeepsToTheBudgetsOfAiM(): void
+    {
+        $this->getConnectionPool()->getConnectionForTable('be_users')->insert('be_users', [
+            'pid' => 0,
+            'username' => '_cli_',
+            'admin' => 1,
+            'TSconfig' => 'aim.budget.maxRequests = 1',
+        ]);
+
+        $this->propose(['--language' => '0', '--dry-run' => true], Command::FAILURE);
+
+        self::assertSame(['notebook bag'], $this->askedPhrases());
+    }
+
+    #[Test]
     public function aFailedPhraseIsAskedAgainAndTheRunStopsAfterThreeFailures(): void
     {
         $this->provider->failing = true;

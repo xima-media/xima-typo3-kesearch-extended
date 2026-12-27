@@ -43,7 +43,7 @@ final readonly class SynonymProposer
     }
 
     /**
-     * Creating records needs an authenticated backend user, unless it is a dry run.
+     * Needs an authenticated backend user: AiM enforces its budgets per user.
      */
     public function propose(Site $site, SiteLanguage $language, ProposalRun $run): void
     {

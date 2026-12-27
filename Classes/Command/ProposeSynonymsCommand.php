@@ -95,9 +95,7 @@ final class ProposeSynonymsCommand extends Command
 
         $run = new ProposalRun((int)$limit, (bool)$input->getOption('dry-run'));
         try {
-            if (!$run->dryRun) {
-                Bootstrap::initializeBackendAuthentication();
-            }
+            Bootstrap::initializeBackendAuthentication();
             foreach ($targets as [$site, $language]) {
                 $this->proposer->propose($site, $language, $run);
             }
