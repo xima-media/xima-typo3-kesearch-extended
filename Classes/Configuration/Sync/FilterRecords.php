@@ -158,16 +158,18 @@ final readonly class FilterRecords implements RecordType
             return null;
         }
         // Tags are the identity of options: a second one would be indistinguishable,
-        // also one of another folder in the same filter.
+        // also one in the same filter that cannot be adopted.
         $storagePid = (int)$record->value('pid');
         $tag = $record->value('tag');
-        $foreign = $parent === null ? [] : array_filter(
-            $this->foreignOptions($parent, $storagePid),
-            static fn (array $row): bool => (int)$row['uid'] !== (int)($current['uid'] ?? 0) && strcasecmp((string)$row['tag'], $tag) === 0
+        $unadoptable = $parent === null ? [] : array_filter(
+            $this->repository->findRecordsByUids(self::OPTION_TABLE, $this->uids((string)$parent['options'])),
+            static fn (array $row): bool => ((int)$row['pid'] !== $storagePid || (int)$row['sys_language_uid'] === -1)
+                && (int)$row['uid'] !== (int)($current['uid'] ?? 0)
+                && strcasecmp((string)$row['tag'], $tag) === 0
         );
         $candidates = [
             ...array_filter($this->findOptionsByTag($record), static fn (array $row): bool => $collides(self::OPTION_TABLE, $row)),
-            ...$foreign,
+            ...$unadoptable,
         ];
 
         return $candidates === [] ? null : $this->tagConflict($record, $candidates);

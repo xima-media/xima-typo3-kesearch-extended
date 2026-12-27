@@ -598,6 +598,50 @@ final class FilterSyncTest extends FunctionalTestCase
     }
 
     #[Test]
+    public function optionOfAnotherSiteWithTheSameTagInTheFolderIsAnError(): void
+    {
+        $this->createSiteWithFile(self::TOPIC);
+        $this->createSite('other', 2, ['kesearchExtended.storagePid' => 30]);
+        $this->writeFile("filters:\n  elsewhere:\n    title: 'Elsewhere'\n    options:\n      news: { title: 'News' }\n", 'other');
+        $this->sync();
+        [$ownNews, , $products, $otherNews] = array_column($this->options(), 'uid');
+        $this->getConnectionPool()->getConnectionForTable(FilterRecords::OPTION_TABLE)->update(FilterRecords::OPTION_TABLE, ['pid' => 20], ['uid' => $otherNews]);
+        $this->getConnectionPool()->getConnectionForTable(FilterRecords::TABLE)->update(FilterRecords::TABLE, ['options' => $otherNews . ',' . $products], ['uid' => 1]);
+
+        $output = $this->sync(expectedExitCode: 1);
+
+        self::assertStringContainsString('filters.topic.options.news: The tag is already used by the option with uid ' . $otherNews, $output);
+    }
+
+    #[Test]
+    public function dryRunOfASiteTakeoverIgnoresOptionsTheReleaseHides(): void
+    {
+        $this->createSite('before', 1, ['kesearchExtended.storagePid' => 20]);
+        $this->writeFile(self::TOPIC, 'before');
+        $this->sync();
+        GeneralUtility::rmdir(Environment::getConfigPath() . '/sites/before', true);
+        $this->get(CacheManager::class)->flushCaches();
+        $this->addOption(20, 'news', 'News');
+        $this->addOption(21, 'products', 'Products');
+        $this->addFilter(7, 'Old', '20,21');
+        $this->createSiteWithFile(str_replace("    title: 'Topic'", "    title: 'Topic'\n    replaces: 7", self::TOPIC));
+
+        self::assertStringContainsString('would be adopted with changes: filter topic@0 (uid 7)', $this->sync(['--dry-run' => true]));
+    }
+
+    #[Test]
+    public function optionForAllLanguagesWithATagOfTheFileIsAnError(): void
+    {
+        $this->addOption(1, 'news', 'News', language: -1);
+        $this->addOption(2, 'products', 'Products');
+        $this->addFilter(7, 'Topic', '1,2');
+        $this->createSiteWithFile(self::TOPIC);
+
+        self::assertStringContainsString('filters.topic.options.news: The tag is already used by the option with uid 1', $this->sync(expectedExitCode: 1));
+        self::assertCount(2, $this->options());
+    }
+
+    #[Test]
     public function tablesOnAnotherConnectionAreNotWritten(): void
     {
         $databaseConfiguration = $GLOBALS['TYPO3_CONF_VARS']['DB'];

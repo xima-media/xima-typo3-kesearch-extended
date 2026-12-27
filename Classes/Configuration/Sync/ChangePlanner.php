@@ -41,6 +41,8 @@ final readonly class ChangePlanner
         $stale = [];
         $removed = [];
         $linked = [];
+        $elsewhere = [];
+        $released = [];
         $trackedUids = [];
         foreach ($this->repository->findTracking() as $row) {
             $isOwn = $row['site'] === $site;
@@ -53,10 +55,14 @@ final readonly class ChangePlanner
                 $linked[$table][$uid] = true;
             } elseif ($isOwn && $row['source_file'] !== '') {
                 $stale[$table][$uid] = $row;
-            } elseif ($row['source_file'] === '' || in_array($row['site'], $releasedSites, true)) {
+            } elseif ($row['source_file'] === '') {
                 $removed[$table][$uid] = $row;
+            } elseif (in_array($row['site'], $releasedSites, true)) {
+                $removed[$table][$uid] = $row;
+                $released[$table][$uid] = true;
             } else {
                 $linked[$table][$uid] = true;
+                $elsewhere[$table][$uid] = true;
             }
         }
 
@@ -69,11 +75,12 @@ final readonly class ChangePlanner
         $relinked = [];
         $replaced = [];
         $unresolved = [];
-        // Records the files retired do not collide as long as they are hidden.
-        $collides = static function (string $table, array $row) use (&$linked, &$stale, $trackedUids): bool {
+        // Records of this plan and those it hides do not collide, nor do retired ones
+        // as long as they are hidden. Records of other sites do.
+        $collides = static function (string $table, array $row) use (&$linked, &$stale, $elsewhere, $released, $trackedUids): bool {
             $uid = (int)$row['uid'];
 
-            return !isset($linked[$table][$uid]) && !isset($stale[$table][$uid])
+            return (!isset($linked[$table][$uid]) || isset($elsewhere[$table][$uid])) && !isset($stale[$table][$uid]) && !isset($released[$table][$uid])
                 && (!$row['hidden'] || !isset($trackedUids[$table][$uid]));
         };
         foreach ($records as $record) {
