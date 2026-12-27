@@ -71,7 +71,8 @@ was searched on several days, finds public content and is not blocked.
     Maximum number of phrases sent to the provider per run, 20 by default.
 
 ``--dry-run``
-    Only print the proposals and store nothing. The provider is still asked.
+    Only print the proposals and store nothing. The provider is still asked, and
+    the requests count against the budgets of AiM.
 
 A normal run prints only counts, so search phrases do not end up in cron or
 Scheduler logs; add ``-v`` to list the proposals. A run stops with an error while
