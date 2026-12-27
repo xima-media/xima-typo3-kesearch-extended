@@ -584,6 +584,20 @@ final class FilterSyncTest extends FunctionalTestCase
     }
 
     #[Test]
+    public function translationsNoFileDefinesMoveToTheFolderOfTheirRecord(): void
+    {
+        $this->createSiteWithFile(self::TOPIC);
+        $this->sync();
+        $this->addFilter(40, 'Sujet', '', language: 2, parent: 1, pid: 30);
+        $this->addOption(41, 'news', 'Actualites', language: 2, parent: 1, pid: 30);
+
+        $this->sync();
+
+        self::assertSame(20, array_column($this->filters(), 'pid', 'uid')[40]);
+        self::assertSame(20, array_column($this->options(), 'pid', 'uid')[41]);
+    }
+
+    #[Test]
     public function tablesOnAnotherConnectionAreNotWritten(): void
     {
         $databaseConfiguration = $GLOBALS['TYPO3_CONF_VARS']['DB'];

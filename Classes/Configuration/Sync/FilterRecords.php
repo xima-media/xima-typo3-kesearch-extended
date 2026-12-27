@@ -25,9 +25,9 @@ final readonly class FilterRecords implements RecordType
 
     private const OPTION_FIELDS = ['title', 'translations', ...self::PAGE_LISTS];
 
-    private const COPIED = ['rendertype', 'target_pid', 'amount', ...self::SWITCHES, 'options'];
+    private const COPIED = ['pid', 'rendertype', 'target_pid', 'amount', ...self::SWITCHES, 'options'];
 
-    private const OPTION_COPIED = ['tag', ...self::PAGE_LISTS];
+    private const OPTION_COPIED = ['pid', 'tag', ...self::PAGE_LISTS];
 
     private const SORTING_STEP = 256;
 

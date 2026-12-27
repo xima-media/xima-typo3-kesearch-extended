@@ -405,7 +405,7 @@ final readonly class ChangePlanner
                 continue;
             }
             $key = $table . '|' . $parentUid . '@' . $row['sys_language_uid'];
-            $changes[] = new Change('updated translation', $table, $key, $uid, $copied, [], 0, [(int)$row['pid']]);
+            $changes[] = new Change('updated translation', $table, $key, $uid, $copied, [], 0, [(int)$row['pid'], (int)($copied['pid'] ?? $row['pid'])]);
         }
 
         return $changes;
