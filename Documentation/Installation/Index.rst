@@ -40,7 +40,7 @@ search results.
 
 ..  code-block:: bash
 
-    composer require b13/aim
+    composer require 'b13/aim:^0.5.1'
 
 Without AiM, a feature that needs embeddings fails with a message that names
 the missing package.
