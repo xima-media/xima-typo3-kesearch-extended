@@ -322,6 +322,7 @@ final class ConfigurationSyncTest extends FunctionalTestCase
         return [
             'name' => [SynchroniseConfigurationCommand::NAME],
             'abbreviation' => ['k:c:s'],
+            'abbreviation in capitals' => ['K:C:S'],
         ];
     }
 

@@ -29,7 +29,7 @@ final readonly class SynchroniseConfigurationOnBoot
     private const RETRY_AFTER_SECONDS = 300;
 
     /** The name of the sync command and every abbreviation the console accepts. */
-    private const SYNC_COMMAND_PATTERN = '/^k[\w-]*:c\w*:s\w*$/';
+    private const SYNC_COMMAND_PATTERN = '/^k[\w-]*:c\w*:s\w*$/i';
 
     public function __construct(
         private ConfigurationFiles $files,
