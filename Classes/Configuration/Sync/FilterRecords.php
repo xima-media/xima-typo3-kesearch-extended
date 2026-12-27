@@ -158,32 +158,32 @@ final readonly class FilterRecords implements RecordType
             return null;
         }
         // Tags are the identity of options: a second one would be indistinguishable,
-        // also one in the same filter that cannot be adopted.
+        // also one of another folder in the same filter.
         $storagePid = (int)$record->value('pid');
         $tag = $record->value('tag');
-        $unadoptable = $parent === null ? [] : array_filter(
-            $this->repository->findRecordsByUids(self::OPTION_TABLE, $this->uids((string)$parent['options'])),
-            static fn (array $row): bool => ((int)$row['pid'] !== $storagePid || (int)$row['sys_language_uid'] === -1)
-                && (int)$row['uid'] !== (int)($current['uid'] ?? 0)
-                && strcasecmp((string)$row['tag'], $tag) === 0
+        $foreign = $parent === null ? [] : array_filter(
+            $this->foreignOptions($parent, $storagePid),
+            static fn (array $row): bool => (int)$row['uid'] !== (int)($current['uid'] ?? 0) && strcasecmp((string)$row['tag'], $tag) === 0
         );
+        // Options for all languages cannot be adopted, wherever they are assigned.
+        $inFolder = [...$this->findOptionsByTag($record), ...$this->findOptionsByTag($record, -1)];
         $candidates = [
-            ...array_filter($this->findOptionsByTag($record), static fn (array $row): bool => $collides(self::OPTION_TABLE, $row)),
-            ...$unadoptable,
+            ...array_filter($inFolder, static fn (array $row): bool => $collides(self::OPTION_TABLE, $row)),
+            ...$foreign,
         ];
 
         return $candidates === [] ? null : $this->tagConflict($record, $candidates);
     }
 
     /**
-     * @return list<array<string, mixed>> default options of the storage folder with the tag of the record
+     * @return list<array<string, mixed>> options of the storage folder with the tag of the record
      */
-    private function findOptionsByTag(ManagedRecord $record): array
+    private function findOptionsByTag(ManagedRecord $record, int $languageId = 0): array
     {
         $tag = $record->value('tag');
 
         return array_values(array_filter(
-            $this->repository->findRecords(self::OPTION_TABLE, (int)$record->value('pid'), 0),
+            $this->repository->findRecords(self::OPTION_TABLE, (int)$record->value('pid'), $languageId),
             static fn (array $row): bool => strcasecmp((string)$row['tag'], $tag) === 0
         ));
     }

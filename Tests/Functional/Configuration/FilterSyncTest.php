@@ -642,6 +642,16 @@ final class FilterSyncTest extends FunctionalTestCase
     }
 
     #[Test]
+    public function optionForAllLanguagesOutsideTheFilterIsAnError(): void
+    {
+        $this->addOption(1, 'news', 'News', language: -1);
+        $this->createSiteWithFile(self::TOPIC);
+
+        self::assertStringContainsString('filters.topic.options.news: The tag is already used by the option with uid 1', $this->sync(expectedExitCode: 1));
+        self::assertCount(1, $this->options());
+    }
+
+    #[Test]
     public function tablesOnAnotherConnectionAreNotWritten(): void
     {
         $databaseConfiguration = $GLOBALS['TYPO3_CONF_VARS']['DB'];
