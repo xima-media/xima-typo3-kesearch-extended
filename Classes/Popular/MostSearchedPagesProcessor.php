@@ -7,7 +7,6 @@ namespace Xima\XimaTypo3KesearchExtended\Popular;
 use TYPO3\CMS\Core\Cache\CacheDataCollector;
 use TYPO3\CMS\Core\Cache\CacheTag;
 use TYPO3\CMS\Core\Context\Context;
-use TYPO3\CMS\Core\Domain\Repository\PageRepository;
 use TYPO3\CMS\Core\Site\Entity\Site;
 use TYPO3\CMS\Core\Site\Entity\SiteLanguage;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
@@ -91,7 +90,6 @@ final readonly class MostSearchedPagesProcessor implements DataProcessorInterfac
      */
     private function addVisiblePages(array $pages, array $pageIds, int $limit, Site $site, int $languageId): array
     {
-        $pageRepository = GeneralUtility::makeInstance(PageRepository::class);
         foreach ($pageIds as $pageId) {
             if (count($pages) >= $limit) {
                 break;
@@ -99,12 +97,11 @@ final readonly class MostSearchedPagesProcessor implements DataProcessorInterfac
             if ($pageId <= 0
                 || isset($pages[$pageId])
                 || $this->siteStartingPoints->inside($site, [$pageId]) === []
-                || !$this->sourceRecordAccess->isPageVisible($pageId, $languageId)
             ) {
                 continue;
             }
-            $page = $pageRepository->getPage($pageId);
-            if ($page !== [] && (int)$page['doktype'] < PageRepository::DOKTYPE_SPACER) {
+            $page = $this->mostSearchedPages->findLinkablePage($pageId, $languageId);
+            if ($page !== null) {
                 $pages[$pageId] = $page;
             }
         }

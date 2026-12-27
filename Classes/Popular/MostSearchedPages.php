@@ -13,7 +13,9 @@ use TYPO3\CMS\Core\Database\Connection;
 use TYPO3\CMS\Core\Database\ConnectionPool;
 use TYPO3\CMS\Core\Database\Query\Restriction\FrontendRestrictionContainer;
 use TYPO3\CMS\Core\Database\Query\Restriction\StartTimeRestriction;
+use TYPO3\CMS\Core\Domain\Repository\PageRepository;
 use TYPO3\CMS\Core\Site\Entity\Site;
+use TYPO3\CMS\Core\Utility\GeneralUtility;
 use Xima\XimaTypo3KesearchExtended\Ai\Answer\SourceRecordAccess;
 use Xima\XimaTypo3KesearchExtended\Configuration\FeatureSettings;
 use Xima\XimaTypo3KesearchExtended\Configuration\SiteStartingPoints;
@@ -88,6 +90,19 @@ final readonly class MostSearchedPages
         }
 
         return array_values(array_map(intval(...), (array)$ranking['pageIds']));
+    }
+
+    /**
+     * @return array<string, mixed>|null the page in the language of the request, if the visitor may see it and it can be linked
+     */
+    public function findLinkablePage(int $pageId, int $languageId): ?array
+    {
+        if (!$this->sourceRecordAccess->isPageVisible($pageId, $languageId)) {
+            return null;
+        }
+        $page = GeneralUtility::makeInstance(PageRepository::class)->getPage($pageId);
+
+        return $page !== [] && (int)$page['doktype'] < PageRepository::DOKTYPE_SPACER ? $page : null;
     }
 
     /**
@@ -185,7 +200,7 @@ final readonly class MostSearchedPages
                     continue;
                 }
                 $candidates[] = $pageId;
-                $visible[$pageId] ??= $this->sourceRecordAccess->isPageVisible($pageId, $languageId);
+                $visible[$pageId] ??= $this->findLinkablePage($pageId, $languageId) !== null;
                 if ($visible[$pageId]) {
                     return [$pageId, $candidates];
                 }

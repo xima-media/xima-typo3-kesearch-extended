@@ -289,6 +289,16 @@ final class MostSearchedPagesTest extends FunctionalTestCase
     }
 
     #[Test]
+    public function countsAPhraseForTheNextPageWhenTheBestOneBecomesAFolder(): void
+    {
+        $this->writeSite('main', 1, self::BASE, self::SETTINGS);
+        $this->getConnectionPool()->getConnectionForTable('pages')->update('pages', ['doktype' => 254], ['uid' => 15]);
+        $this->search('calendar', [1, 2]);
+
+        self::assertSame(['Event calendar'], $this->links(self::BASE . 'search', (new InternalRequestContext())->withFrontendUserId(1)));
+    }
+
+    #[Test]
     public function ranksAgainWhenAParentIsRestrictedLater(): void
     {
         $this->writeSite('main', 1, self::BASE, self::SETTINGS);

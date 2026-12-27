@@ -293,7 +293,8 @@ site configuration module, category :guilabel:`ke_search extended`.
     :default: 30
 
     Label :guilabel:`Most searched pages: days`. Only searches with results
-    from this number of past days count.
+    from this number of past days count. A period shorter than the minimum days
+    of the search phrases, at least 2, lists no pages from the statistics.
 
 ..  confval:: kesearchExtended.mostSearched.cacheLifetime
     :name: setting-most-searched-cache-lifetime
