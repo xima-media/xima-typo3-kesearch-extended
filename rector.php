@@ -60,5 +60,6 @@ return RectorConfig::configure()
         // Provider exceptions can quote the visitor's question and the sources
         ThrowWithPreviousExceptionRector::class => [
             __DIR__ . '/Classes/Ai/Aim/AimAnswerGenerator.php',
+            __DIR__ . '/Classes/Ai/Aim/AimSynonymSuggester.php',
         ],
     ]);

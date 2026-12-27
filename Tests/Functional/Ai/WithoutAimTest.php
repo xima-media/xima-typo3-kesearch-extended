@@ -18,6 +18,7 @@ use Xima\XimaTypo3KesearchExtended\Ai\EmbeddingProviderInterface;
 use Xima\XimaTypo3KesearchExtended\Ai\Index\EmbeddingSchema;
 use Xima\XimaTypo3KesearchExtended\Ai\UnavailableEmbeddingProvider;
 use Xima\XimaTypo3KesearchExtended\Ai\VisitorQueryEmbedder;
+use Xima\XimaTypo3KesearchExtended\Command\ProposeSynonymsCommand;
 use Xima\XimaTypo3KesearchExtended\Command\SynchroniseEmbeddingsCommand;
 use Xima\XimaTypo3KesearchExtended\Configuration\FeatureSettings;
 use Xima\XimaTypo3KesearchExtended\Tests\Functional\Configuration\SiteTrait;
@@ -65,6 +66,16 @@ final class WithoutAimTest extends FunctionalTestCase
         self::assertSame(Command::FAILURE, $tester->getStatusCode());
         self::assertStringContainsString('Embeddings need the extension b13/aim', $tester->getDisplay());
         self::assertNull($this->get(EmbeddingSchema::class)->vectorColumnDimensions());
+    }
+
+    #[Test]
+    public function theSynonymCommandNamesTheMissingPackage(): void
+    {
+        $tester = new CommandTester($this->get(ProposeSynonymsCommand::class));
+        $tester->execute([]);
+
+        self::assertSame(Command::FAILURE, $tester->getStatusCode());
+        self::assertStringContainsString('Synonym proposals need the extension b13/aim', $tester->getDisplay());
     }
 
     #[Test]

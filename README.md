@@ -22,7 +22,7 @@ Extends [ke_search](https://extensions.typo3.org/extension/ke_search), the facet
 ## Features
 
 * **Ranking factor:** weight the relevance of results per indexer configuration or per page. A page passes its factor on to its subpages.
-* **Synonyms:** let a search for one term also find the other terms of a synonym group, abbreviations included.
+* **Synonyms:** let a search for one term also find the other terms of a synonym group, abbreviations included. AI can propose groups for frequent searches, editors review them.
 * **Keywords:** lift pages and news for their keywords, which also find them when the text does not contain the term.
 * **Autocomplete:** suggest titles with their link and frequent search phrases while visitors type, with an accessible script for the ke_search form.
 * **Spelling suggestions:** offer a corrected search phrase when a search finds nothing.
@@ -35,7 +35,7 @@ Extends [ke_search](https://extensions.typo3.org/extension/ke_search), the facet
 |-----------|-------|-----------|-----|
 | 0.1 to 0.5 | 13.4 or 14.3 LTS | ^7.5 | ^8.2, within TYPO3's supported range |
 
-The hybrid search also needs [AiM](https://github.com/b13/aim) (`b13/aim` 0.5) and MariaDB 11.8 or later. AI answers need AiM as well. All other features work without them.
+The hybrid search also needs [AiM](https://github.com/b13/aim) (`b13/aim` 0.5) and MariaDB 11.8 or later. AI answers and synonym proposals need AiM as well. All other features work without them.
 
 ## Installation
 

@@ -60,6 +60,18 @@
             <trans-unit id="tt_content.most_searched.limit.description">
                 <source>Editorial links and most searched pages together, each page once.</source>
             </trans-unit>
+            <trans-unit id="tx_ximatypo3kesearchextended_synonym.tab.proposal">
+                <source>AI proposal</source>
+            </trans-unit>
+            <trans-unit id="tx_ximatypo3kesearchextended_synonym.source_phrase">
+                <source>Proposed for the search phrase</source>
+            </trans-unit>
+            <trans-unit id="tx_ximatypo3kesearchextended_synonym.ai_model">
+                <source>Proposed by the model</source>
+            </trans-unit>
+            <trans-unit id="tx_ximatypo3kesearchextended_synonym.proposal_label">
+                <source>AI proposal for "%1$s", model %2$s</source>
+            </trans-unit>
         </body>
     </file>
 </xliff>

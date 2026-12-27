@@ -79,6 +79,22 @@
                 <source>Editorial links and most searched pages together, each page once.</source>
                 <target>Redaktionelle Links und meistgesuchte Seiten zusammen, jede Seite einmal.</target>
             </trans-unit>
+            <trans-unit id="tx_ximatypo3kesearchextended_synonym.tab.proposal">
+                <source>AI proposal</source>
+                <target>KI-Vorschlag</target>
+            </trans-unit>
+            <trans-unit id="tx_ximatypo3kesearchextended_synonym.source_phrase">
+                <source>Proposed for the search phrase</source>
+                <target>Vorgeschlagen für die Suchphrase</target>
+            </trans-unit>
+            <trans-unit id="tx_ximatypo3kesearchextended_synonym.ai_model">
+                <source>Proposed by the model</source>
+                <target>Vorgeschlagen vom Modell</target>
+            </trans-unit>
+            <trans-unit id="tx_ximatypo3kesearchextended_synonym.proposal_label">
+                <source>AI proposal for "%1$s", model %2$s</source>
+                <target>KI-Vorschlag zu „%1$s“, Modell %2$s</target>
+            </trans-unit>
         </body>
     </file>
 </xliff>

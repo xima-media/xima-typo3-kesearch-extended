@@ -10,6 +10,7 @@ use TYPO3\CMS\Core\Context\Context;
 use TYPO3\CMS\Core\Context\UserAspect;
 use TYPO3\CMS\Core\Database\Connection;
 use TYPO3\CMS\Core\Database\ConnectionPool;
+use TYPO3\CMS\Core\Database\Query\QueryBuilder;
 use TYPO3\CMS\Core\Domain\Repository\PageRepository;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
 use Xima\XimaTypo3KesearchExtended\Statistics\FrequentPhraseQuery;
@@ -42,13 +43,20 @@ final readonly class SearchPhraseFinder
      */
     public function find(string $term, array $startingPoints, int $languageId, int $limit, int $minDays, array $blocklist): array
     {
+        $queryBuilder = $this->createPhraseQuery($startingPoints, $languageId, $minDays);
+        // More phrases than needed, because blocked ones and ones without a public result are skipped.
+        $queryBuilder
+            ->andWhere(
+                $queryBuilder->expr()->like(
+                    FrequentPhraseQuery::ALIAS . '.searchphrase',
+                    $queryBuilder->createNamedParameter($queryBuilder->escapeLikeWildcards($term) . '%')
+                ),
+            )
+            ->setMaxResults($limit * 4);
+
         $phrases = [];
-        $pageRepository = $this->createAnonymousPageRepository();
-        foreach ($this->findFrequentPhrases($term, $startingPoints, $languageId, $limit, $minDays) as $phrase) {
-            if ($this->isBlocked($phrase, $blocklist) || !$this->hasPublicResult($phrase, $startingPoints, $languageId, $pageRepository)) {
-                continue;
-            }
-            $phrases[] = $phrase;
+        foreach ($this->filterSuggestable($queryBuilder, $startingPoints, $languageId, $blocklist) as $row) {
+            $phrases[] = $row['phrase'];
             if (count($phrases) === $limit) {
                 break;
             }
@@ -58,34 +66,50 @@ final readonly class SearchPhraseFinder
     }
 
     /**
-     * Fetches more phrases than needed, because blocked phrases and phrases
-     * without a public result are skipped.
+     * Every phrase find() can suggest, the most often searched days first.
      *
      * @param list<int> $startingPoints
-     * @return list<string>
+     * @param list<string> $blocklist
+     * @return iterable<array{phrase: string, pid: int}> pid is a starting point the phrase was searched on
      */
-    private function findFrequentPhrases(string $term, array $startingPoints, int $languageId, int $limit, int $minDays): array
+    public function findAll(array $startingPoints, int $languageId, int $minDays, array $blocklist): iterable
     {
-        $queryBuilder = $this->frequentPhraseQuery->create($startingPoints, $languageId, $minDays);
-        $phrases = $queryBuilder
-            ->andWhere(
-                $queryBuilder->expr()->like(
-                    FrequentPhraseQuery::ALIAS . '.searchphrase',
-                    $queryBuilder->createNamedParameter($queryBuilder->escapeLikeWildcards($term) . '%')
-                ),
-            )
-            ->addOrderBy(FrequentPhraseQuery::ALIAS . '.searchphrase')
-            ->setMaxResults($limit * 4)
-            ->executeQuery()
-            ->fetchFirstColumn();
+        $queryBuilder = $this->createPhraseQuery($startingPoints, $languageId, $minDays);
+        $queryBuilder->addSelectLiteral('MIN(' . $queryBuilder->quoteIdentifier(FrequentPhraseQuery::ALIAS . '.pid') . ') AS pid');
 
-        return array_map(strval(...), $phrases);
+        return $this->filterSuggestable($queryBuilder, $startingPoints, $languageId, $blocklist);
+    }
+
+    /**
+     * @param list<int> $startingPoints
+     */
+    private function createPhraseQuery(array $startingPoints, int $languageId, int $minDays): QueryBuilder
+    {
+        return $this->frequentPhraseQuery->create($startingPoints, $languageId, $minDays)
+            ->addOrderBy(FrequentPhraseQuery::ALIAS . '.searchphrase');
+    }
+
+    /**
+     * @param list<int> $startingPoints
+     * @param list<string> $blocklist
+     * @return iterable<array{phrase: string, pid: int}>
+     */
+    private function filterSuggestable(QueryBuilder $queryBuilder, array $startingPoints, int $languageId, array $blocklist): iterable
+    {
+        $pageRepository = $this->createAnonymousPageRepository();
+        foreach ($queryBuilder->executeQuery()->fetchAllAssociative() as $row) {
+            $phrase = (string)$row['searchphrase'];
+            if ($this->isBlocked($phrase, $blocklist) || !$this->hasPublicResult($phrase, $startingPoints, $languageId, $pageRepository)) {
+                continue;
+            }
+            yield ['phrase' => $phrase, 'pid' => (int)($row['pid'] ?? 0)];
+        }
     }
 
     /**
      * @param list<string> $blocklist
      */
-    private function isBlocked(string $phrase, array $blocklist): bool
+    public function isBlocked(string $phrase, array $blocklist): bool
     {
         foreach ($blocklist as $entry) {
             if (preg_match('/(?<![\p{L}\p{N}])' . preg_quote($entry, '/') . '(?![\p{L}\p{N}])/iu', $phrase) === 1) {
