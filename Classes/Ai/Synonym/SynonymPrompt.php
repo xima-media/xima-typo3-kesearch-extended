@@ -34,7 +34,7 @@ final class SynonymPrompt
      */
     public static function readReply(string $reply, string $phrase): array
     {
-        preg_match('/\[[^\[\]]*\]/', $reply, $matches);
+        preg_match('/\[.*\]/s', $reply, $matches);
         $entries = json_decode($matches[0] ?? '', true);
         if (!is_array($entries)) {
             throw new SynonymSuggestionFailedException('The AI provider did not reply with a list of terms.', 1798380002);

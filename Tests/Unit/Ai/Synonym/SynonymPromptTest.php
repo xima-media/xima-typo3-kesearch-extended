@@ -21,6 +21,7 @@ final class SynonymPromptTest extends UnitTestCase
             'list' => ['["notebook", "portable computer"]', ['notebook', 'portable computer']],
             'list in a code block' => ["Here you are:\n```json\n[\"notebook\"]\n```", ['notebook']],
             'no synonym' => ['[]', []],
+            'brackets inside the list' => ['["notebook [13 inch]", ["sack"], "bag"]', ['notebook [13 inch]', 'bag']],
             'phrase itself and duplicates' => ['["Laptop", "Notebook", "notebook"]', ['Notebook']],
             'search operators and line breaks' => ['["+notebook", "-old \"computer\"*", "a\nb"]', ['notebook', 'old computer', 'a b']],
             'no strings, empty and too long terms' => ['[1, "", "' . str_repeat('x', 51) . '", "notebook"]', ['notebook']],
