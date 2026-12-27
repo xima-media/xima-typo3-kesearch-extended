@@ -6,11 +6,13 @@ All notable changes to this project are documented in this file. The format foll
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-12-27
+
 ### Added
 
 - Synonym proposals: the command `kesearch-extended:synonyms`, also usable as a Scheduler task, sends the frequent search phrases the autocomplete could suggest through AiM and stores the answers as hidden synonym groups with source phrase and model for editors to review; no phrase is asked twice, so deleted proposals stay away; adds the columns `source_phrase` and `ai_model`, the table `tx_ximatypo3kesearchextended_asked_phrase` and the extension configuration `synonymProvider`, without which nothing is sent
 - JSON search: with site setting `kesearchExtended.searchApi.enabled` (off by default), a `GET` with `tx_ximatypo3kesearchextended_search[sword|page|filter]` to the page of a ke_search plugin returns the results of the plugin through `SearchService`, with its starting points, filters, preselected filters, sorting and results per page; each result has only `title`, `url`, `type`, `teaser` and `date`, the facets count the results per option like the plugin, and only options of the plugin's filters can be selected
-- Word parts: with extension configuration `wordParts` (off by default) and a full indexing run, search words are found inside words, "burg" finds "Hamburg"; results that ke_search finds on its own stay above them in their order, the facets count them, and the plugin highlights them; the index grows about fivefold, keywords count where the site of the storage folder has the keywords boost on (a search on a site with another setting stays without word parts), and nothing is stored while the setting is off
+- Word parts: with extension configuration `wordParts` (off by default) and a full indexing run, search words are found inside words, "burg" finds "Hamburg"; results that ke_search finds on its own stay above them in their order, the facets count them, and the plugin highlights them; the index grows about fivefold, keywords count where the site of the storage folder has the keywords boost on (a search on a site with another setting stays without word parts), and nothing is stored while the setting is off; after switching it on, records indexed before are not found until the full indexing run
 - Index export: with site settings `kesearchExtended.export.enabled` (off by default), `.tokenEnv` and `.startingPoints`, a `GET` with `tx_ximatypo3kesearchextended_export[after]` and a bearer token from the named environment variable returns the index records an anonymous visitor finds, 50 per page continuing after the last record and with a revision that changes while the site is indexed: inside the starting points of the site, without user group, within start and end time, in a language of the site or all languages, with only `id`, `url`, `title`, `content`, `abstract`, `locale`, `sortdate`, `starttime` and `endtime`, never the hidden content
 - External sources: indexer configurations of type `kesearch_extended_external` in ke_search YAML files store the documents of an adapter during full runs, the first adapter `typo3` reads the index export of another installation; a run that is not complete (errors including HTTP 401/403, redirects, no documents or fewer than `min_ratio`, 0.5 by default, times the rows before) keeps the rows and reports an error, and after `max_stale_days` (7 by default) without a complete run the cleanup removes them
 - Sitemap adapter: `adapter: sitemap` indexes the pages of a `sitemap.xml` or sitemap index (one level) with requests that send no cookies or credentials of their own (global `HTTP.headers` still apply), the text of `content_selector` (`body` by default) without `exclude_selector`, title, meta description, `<lastmod>` and `<html lang>`; only the sitemap host and `allowed_hosts` are requested, also after redirects, pages that are gone, forbidden, not HTML, `noindex` or canonical to another URL are skipped, more pages than `max_documents` (1000 by default) or a sitemap that cannot be read keep the rows like any incomplete run
@@ -21,6 +23,7 @@ All notable changes to this project are documented in this file. The format foll
 ### Changed
 
 - AI answers: a question without a word of the minimum length has sources if a synonym group expands it, like a short abbreviation
+- Updating needs `vendor/bin/typo3 extension:setup` before the caches are flushed, which fails while the table of the new cache is missing
 
 ## [0.5.0] - 2026-12-26
 
