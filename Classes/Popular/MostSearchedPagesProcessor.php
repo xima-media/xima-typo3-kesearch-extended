@@ -58,7 +58,8 @@ final readonly class MostSearchedPagesProcessor implements DataProcessorInterfac
         }
 
         $languageId = $language->getLanguageId();
-        $limit = min(max(1, (int)($cObj->data[self::LIMIT_FIELD] ?? self::DEFAULT_LIMIT)), MostSearchedPages::MAX_PAGES);
+        $limit = max(0, (int)($cObj->data[self::LIMIT_FIELD] ?? 0));
+        $limit = $limit === 0 ? self::DEFAULT_LIMIT : min($limit, MostSearchedPages::MAX_PAGES);
         $editorialPageIds = GeneralUtility::intExplode(',', (string)($cObj->data[self::EDITORIAL_PAGES_FIELD] ?? ''), true);
         $editorialPages = $this->addVisiblePages([], $editorialPageIds, $limit, $site, $languageId);
         $pages = $editorialPages;

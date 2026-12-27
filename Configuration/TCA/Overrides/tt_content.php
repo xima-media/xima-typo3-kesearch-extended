@@ -30,7 +30,7 @@ ExtensionManagementUtility::addTCAcolumns('tt_content', [
             'size' => 5,
             'default' => 5,
             'range' => [
-                'lower' => 1,
+                'lower' => 0,
                 'upper' => MostSearchedPages::MAX_PAGES,
             ],
         ],

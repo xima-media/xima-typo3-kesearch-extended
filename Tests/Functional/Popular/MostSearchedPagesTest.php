@@ -10,6 +10,9 @@ use TYPO3\CMS\Core\Cache\Backend\Typo3DatabaseBackend;
 use TYPO3\CMS\Core\Cache\CacheManager;
 use TYPO3\CMS\Core\Context\Context;
 use TYPO3\CMS\Core\Context\DateTimeAspect;
+use TYPO3\CMS\Core\DataHandling\DataHandler;
+use TYPO3\CMS\Core\Localization\LanguageServiceFactory;
+use TYPO3\CMS\Core\Utility\GeneralUtility;
 use TYPO3\TestingFramework\Core\Functional\Framework\Frontend\InternalRequestContext;
 use TYPO3\TestingFramework\Core\Functional\FunctionalTestCase;
 use Xima\XimaTypo3KesearchExtended\Configuration\FeatureSettings;
@@ -411,6 +414,19 @@ final class MostSearchedPagesTest extends FunctionalTestCase
         $this->updateElement(['tx_ximatypo3kesearchextended_pages' => '13,15,5,20,52,3', 'tx_ximatypo3kesearchextended_limit' => 3]);
 
         self::assertSame(['Concerts', 'Harbour tour', 'Castle museum'], $this->links(self::BASE . 'search'));
+    }
+
+    #[Test]
+    public function listsFivePagesWhenAnEditorEmptiesTheNumberOfLinks(): void
+    {
+        $this->writeSite('main', 1, self::BASE, self::SETTINGS);
+        $this->getConnectionPool()->getConnectionForTable('be_users')->insert('be_users', ['uid' => 1, 'username' => 'admin', 'admin' => 1]);
+        $GLOBALS['LANG'] = $this->get(LanguageServiceFactory::class)->createFromUserPreferences($this->setUpBackendUser(1));
+        $dataHandler = GeneralUtility::makeInstance(DataHandler::class);
+        $dataHandler->start(['tt_content' => [1 => ['tx_ximatypo3kesearchextended_pages' => '3,4,5,6,7,8', 'tx_ximatypo3kesearchextended_limit' => '']]], []);
+        $dataHandler->process_datamap();
+
+        self::assertSame(['Harbour tour', 'Castle museum', 'Concerts', 'Lighthouse walk', 'Market hall'], $this->links(self::BASE . 'search'));
     }
 
     #[Test]

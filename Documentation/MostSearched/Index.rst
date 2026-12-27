@@ -27,8 +27,8 @@ Adding the element
         Pages listed first, in this order.
 
     Number of links
-        Editorial links and most searched pages together, 5 by default, at
-        most 20.
+        Editorial links and most searched pages together, at most 20. 5 by
+        default, also when the field is empty or 0.
 
 The header of the element is the heading of the list; without one, the list is
 named :guilabel:`Most searched pages` for screen readers. Without a page to
