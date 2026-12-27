@@ -73,8 +73,8 @@ query. The ranking expires after
 :confval:`cacheLifetime <setting-most-searched-cache-lifetime>`, one day by
 default, and the page with it no later. Both expire earlier when a listed page,
 its translation or a parent page reaches its end time, and both are cleared
-when a listed page or one of its parent pages is changed; the page with the
-element also when an editorial link is changed. Scheduled editorial links bound
+when a listed page, its translation or one of its parent pages is changed; the
+page with the element also when an editorial link is changed. Scheduled editorial links bound
 the page cache to their upcoming start time, including their translation and
 restricting parents, even without automatic links. The ranking also expires at
 the next start or end of a page index row in its scope. Clearing the frontend caches

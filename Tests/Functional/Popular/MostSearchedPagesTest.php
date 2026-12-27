@@ -307,9 +307,13 @@ final class MostSearchedPagesTest extends FunctionalTestCase
                 'type' => 'page',
                 'targetpid' => $pageId,
             ]);
+        }
+        // Keep the scores of "walk" above the MyISAM natural-mode cutoff.
+        for ($number = 1; $number <= 30; $number++) {
             $index->insert('tx_kesearch_index', [
                 'pid' => 20,
-                'title' => 'Filler ' . $number,
+                'title' => 'Other page ' . $number,
+                'content' => 'unrelated text',
                 'type' => 'page',
             ]);
         }
@@ -327,6 +331,35 @@ final class MostSearchedPagesTest extends FunctionalTestCase
         $pages->update('pages', ['fe_group' => ''], ['uid' => 16]);
         $cacheManager->flushCachesInGroupByTag('pages', 'pageId_16');
         self::assertSame(['Night tour'], $this->links(self::BASE . 'search'));
+    }
+
+    #[Test]
+    public function updatesRankedPagesWhenATranslationIsHidden(): void
+    {
+        $this->writeSite('main', 1, self::BASE, self::SETTINGS);
+        $this->search('hafenrundfahrt', [1, 2], language: 1);
+        self::assertSame(['Hafenrundfahrt'], $this->links(self::BASE . 'de/suche'));
+
+        $this->setTranslationHidden(103, true);
+        self::assertSame([], $this->links(self::BASE . 'de/suche'));
+
+        $this->setTranslationHidden(103, false);
+        self::assertSame(['Hafenrundfahrt'], $this->links(self::BASE . 'de/suche'));
+    }
+
+    #[Test]
+    public function updatesEditorialLinksWhenATranslationIsHidden(): void
+    {
+        $this->writeSite('main', 1, self::BASE, []);
+        $this->getConnectionPool()->getConnectionForTable('tt_content')
+            ->update('tt_content', ['tx_ximatypo3kesearchextended_pages' => '3'], ['pid' => 2]);
+        self::assertSame(['Hafenrundfahrt'], $this->links(self::BASE . 'de/suche'));
+
+        $this->setTranslationHidden(103, true);
+        self::assertSame([], $this->links(self::BASE . 'de/suche'));
+
+        $this->setTranslationHidden(103, false);
+        self::assertSame(['Hafenrundfahrt'], $this->links(self::BASE . 'de/suche'));
     }
 
     #[Test]
@@ -474,6 +507,12 @@ final class MostSearchedPagesTest extends FunctionalTestCase
         $this->search('harbour tour', [1, 2]);
 
         self::assertStringContainsString('<p>Overridden: Harbour tour</p>', $this->render(self::BASE . 'search'));
+    }
+
+    private function setTranslationHidden(int $uid, bool $hidden): void
+    {
+        $this->getConnectionPool()->getConnectionForTable('pages')->update('pages', ['hidden' => (int)$hidden], ['uid' => $uid]);
+        $this->get(CacheManager::class)->flushCachesInGroupByTag('pages', 'pageId_' . $uid);
     }
 
     /**

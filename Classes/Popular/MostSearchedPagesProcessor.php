@@ -22,9 +22,9 @@ use Xima\XimaTypo3KesearchExtended\Configuration\SiteStartingPoints;
  * of the element and each page once. Only pages of the site that the visitor
  * may see in the language of the request are listed.
  *
- * The page cache gets the tags of the editorial links and their parents and
- * expires at their next scheduled visibility change; the ranking does the
- * same for its pages.
+ * The page cache gets the tags of the editorial links, their translations and
+ * their parents and expires at their next scheduled visibility change; the
+ * ranking does the same for its pages.
  */
 final readonly class MostSearchedPagesProcessor implements DataProcessorInterface
 {
@@ -69,7 +69,7 @@ final readonly class MostSearchedPagesProcessor implements DataProcessorInterfac
         $cacheCollector = $request->getAttribute('frontend.cache.collector');
         if ($cacheCollector instanceof CacheDataCollector) {
             $now = (int)$this->context->getPropertyFromAspect('date', 'timestamp');
-            $cacheCollector->addCacheTags(...array_map(static fn (string $tag): CacheTag => new CacheTag($tag), $this->sourceRecordAccess->findPageCacheTags($editorialPageIds)));
+            $cacheCollector->addCacheTags(...array_map(static fn (string $tag): CacheTag => new CacheTag($tag), $this->sourceRecordAccess->findPageCacheTags($editorialPageIds, $languageId)));
             foreach ($editorialPageIds as $pageId) {
                 $nextChange = $this->sourceRecordAccess->findNextVisibilityChange($pageId, $languageId);
                 if ($nextChange !== null) {

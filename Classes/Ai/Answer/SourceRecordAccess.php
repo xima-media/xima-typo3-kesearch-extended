@@ -165,19 +165,36 @@ final readonly class SourceRecordAccess
     }
 
     /**
-     * Tags of the pages and all their parents: a change to any of them can
-     * change whether a page is visible.
+     * Tags of the pages, their translations in the requested language and all
+     * their parents: a change to any of them can change whether a page is
+     * visible or how it is shown.
      *
      * @param list<int> $pageIds
      * @return list<string>
      */
-    public function findPageCacheTags(array $pageIds): array
+    public function findPageCacheTags(array $pageIds, int $languageId = 0): array
     {
         $tags = [];
         foreach ($pageIds as $pageId) {
             $tags['pageId_' . $pageId] = true;
             foreach ($this->findRootline($pageId) as $page) {
                 $tags['pageId_' . (int)$page['uid']] = true;
+            }
+        }
+        if ($languageId > 0 && $pageIds !== []) {
+            $queryBuilder = $this->connectionPool->getQueryBuilderForTable('pages');
+            $queryBuilder->getRestrictions()->removeAll()->add(new DeletedRestriction());
+            $translationIds = $queryBuilder
+                ->select('uid')
+                ->from('pages')
+                ->where(
+                    $queryBuilder->expr()->in('l10n_parent', $queryBuilder->createNamedParameter($pageIds, Connection::PARAM_INT_ARRAY)),
+                    $queryBuilder->expr()->eq('sys_language_uid', $queryBuilder->createNamedParameter($languageId, Connection::PARAM_INT)),
+                )
+                ->executeQuery()
+                ->fetchFirstColumn();
+            foreach ($translationIds as $translationId) {
+                $tags['pageId_' . (int)$translationId] = true;
             }
         }
 

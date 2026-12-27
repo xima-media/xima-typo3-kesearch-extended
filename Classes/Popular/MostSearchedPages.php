@@ -76,7 +76,7 @@ final readonly class MostSearchedPages
             if ($nextIndexChange !== null) {
                 $lifetime = min($lifetime, max(1, $nextIndexChange - $now));
             }
-            $tags = $this->sourceRecordAccess->findPageCacheTags($dependencies);
+            $tags = $this->sourceRecordAccess->findPageCacheTags($dependencies, $languageId);
             $ranking = ['pageIds' => array_slice($winners, 0, self::MAX_PAGES), 'tags' => $tags, 'expires' => $now + $lifetime];
             $this->mostSearchedCache->set($identifier, $ranking, $tags, $lifetime);
         }
@@ -102,8 +102,10 @@ final readonly class MostSearchedPages
     {
         $weights = [];
         $dependencies = [];
+        $insideSite = [];
+        $visible = [];
         foreach ($this->findPhrases($startingPoints, $languageId, $since, $minDays) as $phrase) {
-            [$winner, $candidateDependencies] = $this->findBestCandidate($phrase['searchphrase'], $site, $startingPoints, $languageId, $request);
+            [$winner, $candidateDependencies] = $this->findBestCandidate($phrase['searchphrase'], $site, $startingPoints, $languageId, $request, $insideSite, $visible);
             foreach ($candidateDependencies as $pageId) {
                 $dependencies[$pageId] = $pageId;
             }
@@ -156,9 +158,11 @@ final readonly class MostSearchedPages
      * limits.
      *
      * @param list<int> $startingPoints
+     * @param array<int, bool> $insideSite page ids already checked for membership in the site
+     * @param array<int, bool> $visible page ids already checked for visibility
      * @return array{?int, list<int>} the best candidate the visitor may see, and all candidates up to it
      */
-    private function findBestCandidate(string $phrase, Site $site, array $startingPoints, int $languageId, ServerRequestInterface $request): array
+    private function findBestCandidate(string $phrase, Site $site, array $startingPoints, int $languageId, ServerRequestInterface $request, array &$insideSite, array &$visible): array
     {
         $candidates = [];
         for ($page = 1; $page <= self::CANDIDATE_BATCHES; $page++) {
@@ -173,11 +177,16 @@ final readonly class MostSearchedPages
             );
             foreach ($rows as $row) {
                 $pageId = (int)$row['targetpid'];
-                if ($pageId <= 0 || $this->siteStartingPoints->inside($site, [$pageId]) === []) {
+                if ($pageId <= 0) {
+                    continue;
+                }
+                $insideSite[$pageId] ??= $this->siteStartingPoints->inside($site, [$pageId]) !== [];
+                if (!$insideSite[$pageId]) {
                     continue;
                 }
                 $candidates[] = $pageId;
-                if ($this->sourceRecordAccess->isPageVisible($pageId, $languageId)) {
+                $visible[$pageId] ??= $this->sourceRecordAccess->isPageVisible($pageId, $languageId);
+                if ($visible[$pageId]) {
                     return [$pageId, $candidates];
                 }
             }
