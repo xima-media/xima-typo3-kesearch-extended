@@ -337,6 +337,7 @@ final class ConfigurationSyncTest extends FunctionalTestCase
             'name' => [SynchroniseConfigurationCommand::NAME],
             'abbreviation' => ['k:c:s'],
             'abbreviation in capitals' => ['K:C:S'],
+            'empty segment' => ['kesearch-extended::sync'],
         ];
     }
 
