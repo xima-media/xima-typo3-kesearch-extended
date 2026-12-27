@@ -45,37 +45,38 @@ final readonly class ConfigurationSynchronizer
 
         $results = [];
         $trackedSites = $this->repository->findTrackedSites();
-        $removedSites = array_values(array_filter(
+        // Sites without files come first: their records are free to adopt, for
+        // example by a site that was renamed or took over the files.
+        $releasedSites = array_values(array_filter(
             $trackedSites,
-            fn (string $identifier): bool => !isset($sites[$identifier]) && !$this->files->hasSiteConfiguration($identifier)
+            fn (string $identifier): bool => !isset($filesBySite[$identifier])
+                && (isset($sites[$identifier]) || !$this->files->hasSiteConfiguration($identifier))
         ));
-        // Removed sites come first, so that hiding cannot undo an adoption by a renamed site.
-        foreach ($removedSites as $identifier) {
-            $results[] = $this->synchronizeSite($identifier, null, [], [], [], $dryRun);
+        foreach ($releasedSites as $identifier) {
+            $results[] = $this->synchronizeSite($identifier, null, [], [], $releasedSites, $dryRun);
         }
-        foreach ($sites as $identifier => $site) {
-            $files = $filesBySite[$identifier] ?? [];
-            if ($files !== [] || in_array((string)$identifier, $trackedSites, true)) {
-                $sharingSites = $files === [] ? [] : $sitesByStoragePid[$this->featureSettings->getStoragePid($site)];
-                $results[] = $this->synchronizeSite((string)$identifier, $site, $files, $sharingSites, $removedSites, $dryRun);
-            }
+        foreach ($filesBySite as $identifier => $files) {
+            $site = $sites[$identifier];
+            $sharingSites = $sitesByStoragePid[$this->featureSettings->getStoragePid($site)];
+            $results[] = $this->synchronizeSite((string)$identifier, $site, $files, $sharingSites, $releasedSites, $dryRun);
         }
 
         return $results;
     }
 
     /**
+     * @param Site|null $site null for a site without files
      * @param list<ConfigurationFile> $files
      * @param list<string> $sharingSites sites with files that use the storage folder of this site
-     * @param list<string> $removedSites sites whose records are free to adopt
+     * @param list<string> $releasedSites sites whose records are free to adopt
      */
-    private function synchronizeSite(string $identifier, ?Site $site, array $files, array $sharingSites, array $removedSites, bool $dryRun): SiteResult
+    private function synchronizeSite(string $identifier, ?Site $site, array $files, array $sharingSites, array $releasedSites, bool $dryRun): SiteResult
     {
         $warnings = [];
         try {
             $records = [];
             $disabled = [];
-            if ($site instanceof Site && $files !== []) {
+            if ($site instanceof Site) {
                 [$definitions, $errors] = $this->reader->read($files);
                 $storagePid = $this->featureSettings->getStoragePid($site);
                 array_push($errors, ...$this->validateStoragePid($identifier, $storagePid, $sharingSites));
@@ -91,7 +92,7 @@ final readonly class ConfigurationSynchronizer
                 }
             }
 
-            [$changes, $errors] = $this->plan($identifier, $records, $disabled, $removedSites);
+            [$changes, $errors] = $this->plan($identifier, $records, $disabled, $releasedSites);
             if ($errors !== []) {
                 return new SiteResult($identifier, [], $errors, $warnings);
             }
@@ -138,10 +139,10 @@ final readonly class ConfigurationSynchronizer
     /**
      * @param list<ManagedRecord> $records
      * @param array<array-key, Definition> $disabled by key
-     * @param list<string> $removedSites
+     * @param list<string> $releasedSites
      * @return array{list<Change>, list<ConfigurationError>}
      */
-    private function plan(string $site, array $records, array $disabled, array $removedSites): array
+    private function plan(string $site, array $records, array $disabled, array $releasedSites): array
     {
         $defined = [];
         foreach ($records as $record) {
@@ -149,6 +150,7 @@ final readonly class ConfigurationSynchronizer
         }
 
         // Records of removed or renamed definitions can be adopted, all others are taken.
+        // A dry run leaves the rows of released sites as they are, so they count as free here.
         $own = [];
         $stale = [];
         $removed = [];
@@ -160,10 +162,10 @@ final readonly class ConfigurationSynchronizer
             if ($isOwn && (isset($defined[$identity]) || isset($disabled[$this->keyOf($identity)]))) {
                 $own[$identity] = $row;
                 $linked[$uid] = true;
-            } elseif ($row['source_file'] === '' || in_array($row['site'], $removedSites, true)) {
-                $removed[$uid] = $row;
-            } elseif ($isOwn) {
+            } elseif ($isOwn && $row['source_file'] !== '') {
                 $stale[$uid] = $row;
+            } elseif ($row['source_file'] === '' || in_array($row['site'], $releasedSites, true)) {
+                $removed[$uid] = $row;
             } else {
                 $linked[$uid] = true;
             }

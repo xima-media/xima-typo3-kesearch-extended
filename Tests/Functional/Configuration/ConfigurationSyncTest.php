@@ -314,6 +314,20 @@ final class ConfigurationSyncTest extends FunctionalTestCase
         self::assertStringNotContainsString('would be created', $output);
     }
 
+    #[Test]
+    public function filesMovedToAnotherSiteTakeTheirGroupsAlong(): void
+    {
+        $this->createSiteWithFile('second', self::LAPTOP);
+        $this->sync();
+
+        unlink($this->path('second'));
+        $this->createSiteWithFile('first', self::LAPTOP);
+
+        self::assertStringNotContainsString('created', $this->sync());
+        self::assertCount(1, $this->synonymGroups());
+        self::assertSame(0, $this->synonymGroups()[0]['hidden']);
+    }
+
     /**
      * @return array<string, array{string}>
      */
