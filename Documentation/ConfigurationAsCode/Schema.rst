@@ -8,6 +8,8 @@ A file is a mapping of up to four sections: ``synonyms``, ``filters``,
 ``indexer_configurations`` and ``ranking``. Unknown sections and unknown fields
 are errors, so a typo never passes silently. The one exception are the fields of
 :ref:`indexer configurations <configuration-as-code-indexer-options>`.
+The four sections cover every configuration record of this extension and of
+ke_search, see :ref:`what is not configuration <configuration-as-code>`.
 A record with ``disabled: true`` is not validated further: values such as the
 options of a filter or the fields of an indexer configuration are ignored.
 Unknown fields of a synonym group or filter itself are still errors.
