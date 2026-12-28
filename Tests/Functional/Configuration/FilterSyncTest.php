@@ -171,6 +171,39 @@ final class FilterSyncTest extends FunctionalTestCase
     }
 
     #[Test]
+    public function translatedOptionListedByAnotherFilterIsAnError(): void
+    {
+        $this->createSiteWithFile(self::FILTERS);
+        $this->sync();
+        $newsTranslation = (string)$this->options()[1]['uid'];
+        $this->addFilter(40, 'Manual', '');
+        $this->addFilter(41, 'Sujet', $newsTranslation, language: 1, parent: 40);
+        $this->writeFile(self::FILTERS . "\n");
+
+        $output = $this->sync(expectedExitCode: 1);
+
+        self::assertStringContainsString('The option with uid ' . $newsTranslation . ' is also assigned to the filter with uid 41', $output);
+    }
+
+    #[Test]
+    public function onlyTheLanguagesOfAFilterAddOptionTranslations(): void
+    {
+        $this->createSiteWithFile(self::TOPIC);
+        $this->addFilter(40, 'Manual', '');
+        $this->addFilter(41, 'Sujet', '', language: 1, parent: 40);
+        $this->sync();
+        self::assertSame([0, 1, 0], array_column($this->options(), 'sys_language_uid'));
+
+        $this->addFilter(90, 'Thema', '', language: 1, parent: (int)$this->filters()[2]['uid']);
+        $this->writeFile(self::TOPIC . "\n");
+        $this->sync();
+
+        $filters = array_column($this->filters(), 'options', 'uid');
+        self::assertSame($this->translatedOptions($filters[(int)$this->filters()[2]['uid']]), $filters[90]);
+        self::assertSame('', $filters[41]);
+    }
+
+    #[Test]
     public function editorsKeepTheTitleOfOptionTranslationsTheFileLacks(): void
     {
         $this->createSiteWithFile(self::FILTERS);

@@ -53,10 +53,6 @@ final readonly class FilterRecords implements RecordType
         $errors = [];
         $warnings = [];
         $tags = [];
-        $translatedLanguages = array_filter(
-            array_map(intval(...), array_column($this->repository->findRecords(self::TABLE, $storagePid), 'sys_language_uid')),
-            static fn (int $language): bool => $language > 0
-        );
         foreach ($definitions as $definition) {
             $values = $definition->values;
             if (!is_array($values)) {
@@ -108,7 +104,7 @@ final readonly class FilterRecords implements RecordType
             // A translated filter lists translated options, so each option needs one.
             $languages = array_values(array_unique([
                 ...array_map(static fn (ManagedRecord $record): int => $record->language, array_slice($filterRecords, 1)),
-                ...$translatedLanguages,
+                ...$this->translatedLanguages($definition->key, array_map(strval(...), array_keys($options)), (int)$replaces, $storagePid),
             ]));
 
             $optionRecords = [];
@@ -152,6 +148,36 @@ final readonly class FilterRecords implements RecordType
         }
 
         return [$records, $errors, $warnings];
+    }
+
+    /**
+     * The languages of the filters a definition owns or may take over. This is
+     * known only roughly here: adoption is decided later.
+     *
+     * @param list<string> $tags
+     * @return list<int>
+     */
+    private function translatedLanguages(string $key, array $tags, int $replaces, int $storagePid): array
+    {
+        $filterUids = [$replaces];
+        foreach ($this->repository->findTracking(self::TABLE) as $row) {
+            $filter = $row['identity'] === $key . '@0' ? $this->repository->findRecord(self::TABLE, (int)$row['record_uid']) : null;
+            if ((int)($filter['pid'] ?? 0) === $storagePid) {
+                $filterUids[] = (int)$row['record_uid'];
+            }
+        }
+        foreach ($this->repository->findRecords(self::TABLE, $storagePid, 0) as $filter) {
+            $options = $this->repository->findRecordsByUids(self::OPTION_TABLE, $this->uids((string)$filter['options']));
+            if (array_intersect($this->comparableTags(array_map(strval(...), array_column($options, 'tag'))), $this->comparableTags($tags)) !== []) {
+                $filterUids[] = (int)$filter['uid'];
+            }
+        }
+        $languages = [];
+        foreach (array_filter(array_unique($filterUids)) as $uid) {
+            array_push($languages, ...array_map(intval(...), array_column($this->repository->findTranslations(self::TABLE, $uid), 'sys_language_uid')));
+        }
+
+        return array_values(array_filter($languages, static fn (int $language): bool => $language > 0));
     }
 
     public function findAdoptable(ManagedRecord $record, ?array $parent, \Closure $isFree, \Closure $collides): array|ConfigurationError|null

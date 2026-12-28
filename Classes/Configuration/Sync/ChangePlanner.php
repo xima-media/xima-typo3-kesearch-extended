@@ -218,7 +218,7 @@ final readonly class ChangePlanner
      */
     private function findSecondOwner(ManagedRecord $record, int $uid, array $rewrittenFilters): ?ConfigurationError
     {
-        if ($record->table !== FilterRecords::OPTION_TABLE || $record->language !== 0 || $uid === 0) {
+        if ($record->table !== FilterRecords::OPTION_TABLE || $uid === 0) {
             return null;
         }
         foreach ($this->repository->findRecordsListing(FilterRecords::TABLE, 'options', $uid) as $filter) {
