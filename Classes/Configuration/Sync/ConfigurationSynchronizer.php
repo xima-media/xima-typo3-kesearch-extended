@@ -69,17 +69,28 @@ final readonly class ConfigurationSynchronizer
             $results[] = $result;
         }
         $pageOwners = [];
-        foreach ($filesBySite as $identifier => $files) {
-            $site = $sites[$identifier];
-            $sharingSites = $sitesByStoragePid[$this->featureSettings->getStoragePid($site)];
-            $result = $this->synchronizeSite((string)$identifier, $site, $files, $sharingSites, $releasedSites, $dryRun, $releasablePageSites, $pageOwners);
-            foreach ($result->changes as $change) {
-                if ($change->table === 'pages') {
-                    $pageOwners[$change->recordUid] = $change->payload === [] ? '' : $result->site;
+        $siteResults = [];
+        $pending = array_keys($filesBySite);
+        // A site can fail on a page that a later one gives up, so it gets a second try.
+        for ($attempt = 1; $attempt <= 2; $attempt++) {
+            $hasGivenUpPage = false;
+            foreach ($pending as $identifier) {
+                $site = $sites[$identifier];
+                $sharingSites = $sitesByStoragePid[$this->featureSettings->getStoragePid($site)];
+                $result = $this->synchronizeSite((string)$identifier, $site, $filesBySite[$identifier], $sharingSites, $releasedSites, $dryRun, $releasablePageSites, $pageOwners);
+                foreach ($result->changes as $change) {
+                    if ($change->table === 'pages') {
+                        $pageOwners[$change->recordUid] = $change->payload === [] ? '' : $result->site;
+                        $hasGivenUpPage = $hasGivenUpPage || $change->payload === [];
+                    }
                 }
+                $siteResults[$identifier] = $result;
             }
-            $results[] = $result;
+            $pending = $hasGivenUpPage
+                ? array_filter($pending, static fn (int|string $identifier): bool => $siteResults[$identifier]->errors !== [])
+                : [];
         }
+        array_push($results, ...array_values($siteResults));
 
         return $results;
     }

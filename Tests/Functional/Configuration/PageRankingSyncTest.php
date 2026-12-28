@@ -285,6 +285,21 @@ final class PageRankingSyncTest extends FunctionalTestCase
         self::assertStringContainsString('The site 0 already sets the factor of this page.', $output);
     }
 
+    #[Test]
+    public function pageMovesToASiteThatIsSynchronisedFirst(): void
+    {
+        $this->createSiteWithFile(self::INDEXER);
+        $this->createSite('other', 30, ['kesearchExtended.storagePid' => 30]);
+        $this->writeFile("ranking:\n  pages:\n    40: 3.0\n", 'other');
+        $this->sync();
+        $this->writeFile($this->ranking('40: 2.0'));
+        $this->writeFile("ranking:\n  pages: {}\n", 'other');
+
+        self::assertStringContainsString('main: would be created: ranking of page 40', $this->sync(['--dry-run' => true]));
+        self::assertStringContainsString('main: created: ranking of page 40', $this->sync());
+        self::assertSame(2.0, $this->indexedFactors()[40]);
+    }
+
     private function ranking(string ...$entries): string
     {
         return self::INDEXER . "\nranking:\n  pages:\n    " . implode("\n    ", $entries) . "\n";
