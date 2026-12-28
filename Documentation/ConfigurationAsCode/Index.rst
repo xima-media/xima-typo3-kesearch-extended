@@ -214,7 +214,8 @@ a change.
 
 A change that ends ``index_content_with_restrictions`` for a storage folder is
 an error while the indexer is running: the running indexer would still write
-protected content. Synchronise again afterwards. The page words of that folder
+protected content. Synchronise again afterwards. While such a change is written,
+the indexer cannot start. The page words of that folder
 stay out of the :ref:`spelling vocabulary <spelling-vocabulary>` until it is
 indexed again.
 

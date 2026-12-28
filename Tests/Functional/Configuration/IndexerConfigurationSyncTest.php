@@ -472,6 +472,74 @@ final class IndexerConfigurationSyncTest extends FunctionalTestCase
     }
 
     #[Test]
+    public function protectionDoesNotEndForARunTheRegistryHasNotSeen(): void
+    {
+        $this->createSiteWithFile(self::PAGES . "\n    index_content_with_restrictions: true");
+        $this->sync();
+        self::assertNull($this->get(Registry::class)->get('tx_kesearch', 'startTimeOfIndexer'));
+        $this->insert('sys_registry', ['entry_namespace' => 'tx_kesearch', 'entry_key' => 'startTimeOfIndexer', 'entry_value' => serialize(time())]);
+
+        $this->writeFile(self::PAGES);
+
+        self::assertStringContainsString('the indexer is running', $this->sync(expectedExitCode: 1));
+    }
+
+    #[Test]
+    public function indexerCannotStartWhileTheProtectionEnds(): void
+    {
+        $this->createSiteWithFile(self::PAGES . "\n    index_content_with_restrictions: true");
+        $this->sync();
+        // Records whether the lock is held at the moment the configuration changes.
+        $this->getConnectionPool()->getConnectionForTable(ManagedRecordRepository::TRACKING_TABLE)->executeStatement(
+            'CREATE TRIGGER probe_lock AFTER UPDATE ON ' . ManagedRecordRepository::TRACKING_TABLE . ' FOR EACH ROW'
+            . " INSERT INTO sys_registry (entry_namespace, entry_key, entry_value) SELECT 'probe', 'locked', COUNT(*)"
+            . " FROM sys_registry WHERE entry_namespace = 'tx_kesearch' AND entry_key = 'startTimeOfIndexer'"
+        );
+
+        $this->writeFile(self::PAGES);
+        try {
+            $this->sync();
+        } finally {
+            $this->getConnectionPool()->getConnectionForTable(ManagedRecordRepository::TRACKING_TABLE)->executeStatement('DROP TRIGGER probe_lock');
+        }
+
+        $entries = array_column($this->rows('sys_registry'), 'entry_value', 'entry_key');
+        self::assertSame('1', (string)$entries['locked']);
+        self::assertArrayNotHasKey('startTimeOfIndexer', $entries);
+    }
+
+    #[Test]
+    public function retiredLinkDoesNotTakeTheRecordFromItsOwner(): void
+    {
+        $archive = "\n  archive: { title: A, type: page, startingpoints_recursive: 30";
+        $this->addRecord(5);
+        $this->createSiteWithFile(self::PAGES . "\n    replaces: 5" . $archive . ' }');
+        $this->sync();
+        $this->writeFile('indexer_configurations:' . $archive . ', replaces: 5 }');
+        $this->sync();
+        $this->writeFile('indexer_configurations:' . $archive . ' }');
+        $this->sync();
+
+        $this->writeFile(self::PAGES . "\n    replaces: 5" . $archive . ' }');
+
+        self::assertStringContainsString('There is no indexer configuration with uid 5', $this->sync(expectedExitCode: 1));
+    }
+
+    #[Test]
+    public function visibleRecordWhoseLinkIsDroppedConflicts(): void
+    {
+        $this->addRecord(5);
+        $this->addRecord(6, ['startingpoints_recursive' => '30']);
+        $this->createSiteWithFile(self::PAGES . "\n    replaces: 5");
+        $this->sync();
+        $this->update(5, ['hidden' => 0]);
+
+        $this->writeFile(self::PAGES . "\n    replaces: 6");
+
+        self::assertStringContainsString('uid 5 indexes the same', $this->sync(expectedExitCode: 1));
+    }
+
+    #[Test]
     public function returningDefinitionDoesNotHideARecordChangedMeanwhile(): void
     {
         $this->addRecord(5);

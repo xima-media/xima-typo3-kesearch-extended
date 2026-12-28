@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Xima\XimaTypo3KesearchExtended\IndexerConfiguration;
 
 use Tpwd\KeSearch\IndexerConfiguration\IndexerConfigurationNormalizer;
-use Tpwd\KeSearch\Service\IndexerStatusService;
 use Xima\XimaTypo3KesearchExtended\Configuration\Sync\Change;
 use Xima\XimaTypo3KesearchExtended\Configuration\Sync\ConfigurationError;
 use Xima\XimaTypo3KesearchExtended\Configuration\Sync\Definition;
@@ -30,7 +29,6 @@ final readonly class IndexerConfigurationPlanner
     public function __construct(
         private ManagedRecordRepository $repository,
         private IndexerConfigurationNormalizer $normalizer,
-        private IndexerStatusService $indexerStatus,
     ) {
     }
 
@@ -82,7 +80,7 @@ final readonly class IndexerConfigurationPlanner
                 continue;
             }
             $target = $records[$indexer->replaces] ?? null;
-            $isKept = (int)($current[$key]['uid'] ?? 0) === $indexer->replaces;
+            $isKept = (int)($current[$key]['uid'] ?? 0) === $indexer->replaces && (string)$own[$key]['payload'] !== '';
             if (isset($claimed[$indexer->replaces])
                 || (!$isKept && ($target === null || isset($linked[$indexer->replaces]) || (string)$target['storagepid'] !== (string)$storagePid))
             ) {
@@ -123,9 +121,17 @@ final readonly class IndexerConfigurationPlanner
                 $linked[$candidates[0]] = true;
             }
         }
+        // A record whose definition takes another one is on its own again.
+        $dropped = [];
+        foreach (array_intersect_key($own, $indexers) as $row) {
+            $uid = (int)$row['record_uid'];
+            if (!in_array($uid, $targets, true)) {
+                $dropped[$uid] = true;
+            }
+        }
         foreach ($indexers as $key => $indexer) {
             $duplicates = array_keys(array_filter(
-                array_diff_key($visible, $linked),
+                array_diff_key($visible, array_diff_key($linked, $dropped)),
                 fn (array $record): bool => $this->isSameScope($record, $expected[$key])
             ));
             if ($duplicates !== []) {
@@ -148,9 +154,7 @@ final readonly class IndexerConfigurationPlanner
             $reused[(int)($tracked['uid'] ?? 0)] = true;
             $changes[] = $this->change($site, (string)$key, $indexer, $records[$uid] ?? null, $tracked, $uids);
         }
-        $sourceFiles = [];
         foreach ($own as $key => $row) {
-            $sourceFiles[$key] = (string)$row['source_file'];
             // A renamed definition may have taken the tracking row along.
             if (!isset($indexers[$key]) && !isset($reused[(int)$row['uid']])) {
                 $definition = $disabled[$key] ?? null;
@@ -158,37 +162,7 @@ final readonly class IndexerConfigurationPlanner
             }
         }
 
-        $changes = array_values(array_filter($changes));
-        $errors = $this->findProtectionEndingDuringIndexing($changes, $sourceFiles);
-
-        return $errors === [] ? [$changes, []] : [[], $errors];
-    }
-
-    /**
-     * A running indexer still has the protecting configuration and writes its
-     * rows after the cutoff, so they would count as free of protected content.
-     *
-     * @param list<Change> $changes
-     * @param array<string, string> $sourceFiles of the tracked definitions by key
-     * @return list<ConfigurationError>
-     */
-    private function findProtectionEndingDuringIndexing(array $changes, array $sourceFiles): array
-    {
-        $errors = [];
-        foreach ($changes as $change) {
-            if ($change->unprotectedFolder === 0 || !$this->indexerStatus->isRunning()) {
-                continue;
-            }
-            $key = $change->identity();
-            $errors[] = new ConfigurationError(
-                (string)($change->tracking['source_file'] ?: $sourceFiles[$key] ?? ''),
-                IndexerDefinitions::SECTION . '.' . $key,
-                'The protection of page content cannot end while the indexer is running, try again afterwards.',
-                true,
-            );
-        }
-
-        return $errors;
+        return [array_values(array_filter($changes)), []];
     }
 
     /**

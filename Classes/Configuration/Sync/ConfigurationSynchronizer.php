@@ -9,6 +9,7 @@ use TYPO3\CMS\Core\Site\SiteFinder;
 use Xima\XimaTypo3KesearchExtended\Configuration\FeatureSettings;
 use Xima\XimaTypo3KesearchExtended\IndexerConfiguration\IndexerConfigurationPlanner;
 use Xima\XimaTypo3KesearchExtended\IndexerConfiguration\IndexerDefinitions;
+use Xima\XimaTypo3KesearchExtended\IndexerConfiguration\IndexerLock;
 
 /**
  * Brings the records in line with the files, site by site. A site with an error
@@ -24,6 +25,7 @@ final readonly class ConfigurationSynchronizer
         private ChangePlanner $planner,
         private IndexerDefinitions $indexerDefinitions,
         private IndexerConfigurationPlanner $indexerPlanner,
+        private IndexerLock $indexerLock,
         private ManagedRecordRepository $repository,
         private SiteFinder $siteFinder,
         private FeatureSettings $featureSettings,
@@ -133,8 +135,8 @@ final readonly class ConfigurationSynchronizer
             }
             array_push($changes, ...$indexerChanges);
             $this->repository->assertOneConnection($changes);
-            if (!$dryRun) {
-                $this->repository->apply($changes, $uids);
+            if (!$dryRun && !$this->apply($changes, $uids)) {
+                return new SiteResult($identifier, [], [new ConfigurationError('', 'site ' . $identifier, 'The protection of page content cannot end while the indexer is running, try again afterwards.', true)], $warnings);
             }
 
             return new SiteResult($identifier, $changes, [], $warnings);
@@ -142,6 +144,35 @@ final readonly class ConfigurationSynchronizer
             // Typically the database schema is not updated yet during a deployment.
             return new SiteResult($identifier, [], [new ConfigurationError('', 'site ' . $identifier, $exception->getMessage(), true)], $warnings);
         }
+    }
+
+    /**
+     * A running indexer keeps the configurations it started with and writes its
+     * rows after the cutoff of an ending protection, where they would count as
+     * free of protected content.
+     *
+     * @param list<Change> $changes
+     * @param array<string, int> $uids
+     * @return bool false if nothing was written because the indexer is running
+     */
+    private function apply(array $changes, array $uids): bool
+    {
+        $endsProtection = array_filter($changes, static fn (Change $change): bool => $change->unprotectedFolder > 0) !== [];
+        if (!$endsProtection) {
+            $this->repository->apply($changes, $uids);
+
+            return true;
+        }
+        if (!$this->indexerLock->acquire()) {
+            return false;
+        }
+        try {
+            $this->repository->apply($changes, $uids);
+        } finally {
+            $this->indexerLock->release();
+        }
+
+        return true;
     }
 
     /**
