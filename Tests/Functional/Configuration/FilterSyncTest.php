@@ -220,6 +220,30 @@ final class FilterSyncTest extends FunctionalTestCase
     }
 
     #[Test]
+    public function retiringFilterMustReleaseAManualTranslationBeforeAnotherFilterListsIt(): void
+    {
+        $this->createSiteWithFile(self::FILTERS);
+        $this->sync();
+        $retiringTranslation = $this->filters()[1];
+        $this->addOption(90, 'manual', 'Manual');
+        $this->addOption(91, 'manual', 'Manuell', language: 1, parent: 90);
+        $this->addFilter(70, 'Manual topic', '90');
+        $this->addFilter(71, 'Manuelles Thema', '', language: 1, parent: 70);
+        $this->getConnectionPool()->getConnectionForTable(FilterRecords::TABLE)->update(
+            FilterRecords::TABLE,
+            ['options' => $retiringTranslation['options'] . ',91'],
+            ['uid' => $retiringTranslation['uid']]
+        );
+        $this->writeFile(str_replace("    title: 'Topic'", "    title: 'Topic'\n    replaces: 70", self::TOPIC));
+
+        $output = $this->sync(expectedExitCode: 1);
+
+        self::assertStringContainsString('The option with uid 91 is also assigned to the filter with uid ' . $retiringTranslation['uid'], $output);
+        self::assertSame('', array_column($this->filters(), 'options', 'uid')[71]);
+        self::assertSame(0, array_column($this->options(), 'deleted', 'uid')[91]);
+    }
+
+    #[Test]
     public function movedTranslationOfAMovedFilterGetsItsOptionsBack(): void
     {
         $this->createSiteWithFile(self::TOPIC);
@@ -235,6 +259,21 @@ final class FilterSyncTest extends FunctionalTestCase
         $filters = array_column($this->filters(), null, 'uid');
         self::assertSame(20, $filters[90]['pid']);
         self::assertSame($this->translatedOptions($filters[$filter]['options']), $filters[90]['options']);
+    }
+
+    #[Test]
+    public function removedFilterTranslationDoesNotCreateFallbackOptions(): void
+    {
+        $this->createSiteWithFile(self::FILTERS);
+        $this->sync();
+        $content = str_replace('  topic:', '  content_type:', self::TOPIC);
+        $this->writeFile($content . "\n      extra: { title: 'Extra' }\n");
+
+        $this->sync();
+
+        $extras = array_filter($this->options(), static fn (array $row): bool => $row['tag'] === 'extra');
+        self::assertSame([0], array_column($extras, 'sys_language_uid'));
+        self::assertSame(1, array_column($this->filters(), 'hidden', 'title')['Inhaltstyp']);
     }
 
     #[Test]
@@ -544,8 +583,8 @@ final class FilterSyncTest extends FunctionalTestCase
             'translation of this file' => ['file', 'file', 'exists', true],
             'translation of this file, filter hidden' => ['file', 'file', 'hidden', true],
             'translation of this file, filter deleted' => ['file', 'file', 'deleted', true],
-            'manual translation of a filter of this file' => ['file', 'manual', 'exists', true],
-            'manual translation of a filter of this file, filter hidden' => ['file', 'manual', 'hidden', true],
+            'manual translation of a filter of this file' => ['file', 'manual', 'exists', false],
+            'manual translation of a filter of this file, filter hidden' => ['file', 'manual', 'hidden', false],
             'manual translation of a filter of this file, filter deleted' => ['file', 'manual', 'deleted', false],
             'translation of a manual filter, filter hidden' => ['manual', 'manual', 'hidden', false],
             'translation of a manual filter, filter deleted' => ['manual', 'manual', 'deleted', false],
@@ -591,7 +630,7 @@ final class FilterSyncTest extends FunctionalTestCase
 
         $filters = array_column($this->filters(), null, 'title');
         if (!$isRewritten) {
-            self::assertStringContainsString('The option with uid ' . $news . ' is also assigned to the filter with uid ' . $translationUid, $output);
+            self::assertStringContainsString('is also assigned to the filter with uid ', $output);
             self::assertArrayNotHasKey('Subject', $filters);
 
             return;

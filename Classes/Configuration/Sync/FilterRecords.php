@@ -157,6 +157,13 @@ final readonly class FilterRecords implements RecordType
     public function findMissingTranslations(array $records, array $uids): array
     {
         $defined = array_flip(array_map(static fn (ManagedRecord $record): string => $record->key(), $records));
+        $filterUids = array_filter($uids, static fn (string $key): bool => str_starts_with($key, self::TABLE . '|'), ARRAY_FILTER_USE_KEY);
+        $retired = [];
+        foreach ($this->repository->findTracking() as $tracking) {
+            if ($tracking['tablename'] === self::TABLE && !in_array((int)$tracking['record_uid'], $filterUids, true)) {
+                $retired[(int)$tracking['record_uid']] = true;
+            }
+        }
         $languages = [];
         $missing = [];
         foreach ($records as $record) {
@@ -167,7 +174,10 @@ final readonly class FilterRecords implements RecordType
             if ($uid === 0) {
                 continue;
             }
-            $languages[$uid] ??= array_map(intval(...), array_column($this->repository->findTranslations(self::TABLE, $uid), 'sys_language_uid'));
+            $languages[$uid] ??= array_map(intval(...), array_column(array_filter(
+                $this->repository->findTranslations(self::TABLE, $uid),
+                static fn (array $translation): bool => !isset($retired[(int)$translation['uid']])
+            ), 'sys_language_uid'));
             $tag = explode('@', $record->identity)[0];
             foreach (array_unique($languages[$uid]) as $language) {
                 if ($language > 0 && !isset($defined[self::OPTION_TABLE . '|' . $tag . '@' . $language])) {
