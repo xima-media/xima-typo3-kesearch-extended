@@ -8,6 +8,7 @@ All notable changes to this project are documented in this file. The format foll
 
 ### Added
 
+- Manual chapter "Configuration as code": schema reference, an example for a site set and a project override, taking over and removing records, export, deployment and validation errors
 - What editors see: the list module marks records from files as "Managed in file", "Out of sync" or "File removed", their edit form names the file and makes the managed fields read-only, and the page ranking field shows the value of a file
 - Export of an existing setup: `kesearch-extended:config:export --site=<id> [--type=…] [--force]` writes the records no file owns into `config/sites/<site>/kesearch/<type>.yaml`, so the next synchronisation takes them over with their uid; a page ranking that equals the page field is reported as `adopted`
 
