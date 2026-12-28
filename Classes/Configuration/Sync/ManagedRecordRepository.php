@@ -108,7 +108,7 @@ final readonly class ManagedRecordRepository
     }
 
     /**
-     * @return list<array<string, mixed>> records in the default or all languages that are not deleted and list the uid
+     * @return list<array<string, mixed>> records of any language that are not deleted and list the uid
      */
     public function findRecordsListing(string $table, string $column, int $uid): array
     {
@@ -119,7 +119,6 @@ final readonly class ManagedRecordRepository
             ->from($table)
             ->where(
                 $queryBuilder->expr()->inSet($column, $queryBuilder->createNamedParameter($uid, Connection::PARAM_INT)),
-                $queryBuilder->expr()->in('sys_language_uid', $queryBuilder->createNamedParameter([0, -1], Connection::PARAM_INT_ARRAY)),
                 $queryBuilder->expr()->eq('deleted', 0),
             )
             ->orderBy('uid')

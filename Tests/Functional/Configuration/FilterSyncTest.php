@@ -412,6 +412,20 @@ final class FilterSyncTest extends FunctionalTestCase
     }
 
     #[Test]
+    public function optionListedByTheTranslationOfAnotherFilterIsAnError(): void
+    {
+        $this->createSiteWithFile(self::TOPIC);
+        $this->sync();
+        [$filter] = $this->filters();
+        [$news, , $products] = $this->options();
+        $this->getConnectionPool()->getConnectionForTable(FilterRecords::TABLE)->update(FilterRecords::TABLE, ['options' => (string)$products['uid']], ['uid' => $filter['uid']]);
+        $this->addFilter(40, 'Other', '');
+        $this->addFilter(41, 'Andere', (string)$news['uid'], language: 1, parent: 40);
+
+        self::assertStringContainsString('The option with uid ' . $news['uid'] . ' is also assigned to the filter with uid 41', $this->sync(expectedExitCode: 1));
+    }
+
+    #[Test]
     public function filterWithAnOptionOfAnotherFolderIsNotAdopted(): void
     {
         $this->addOption(1, 'news', 'News', pid: 30);

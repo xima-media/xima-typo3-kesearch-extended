@@ -217,7 +217,7 @@ final readonly class ChangePlanner
             return null;
         }
         foreach ($this->repository->findRecordsListing(FilterRecords::TABLE, 'options', $uid) as $filter) {
-            if (!isset($rewrittenFilters[(int)$filter['uid']])) {
+            if (!isset($rewrittenFilters[(int)$filter['l10n_parent'] ?: (int)$filter['uid']])) {
                 $message = 'The option with uid ' . $uid . ' is also assigned to the filter with uid ' . $filter['uid'] . ', remove it there.';
 
                 return $record->definition->error($message, 'options.' . $record->value('tag'), true);
