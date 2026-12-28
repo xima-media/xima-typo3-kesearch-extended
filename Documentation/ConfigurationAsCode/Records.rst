@@ -14,7 +14,8 @@ What happens to the records
     external source get a new type, and the next full indexing run removes those
     of the old one.
 *   A record from a file that was edited, hidden, moved or deleted in the backend
-    is restored with the next synchronisation.
+    is restored with the next synchronisation. An indexer configuration that a
+    file replaced is left alone once it was moved to another storage folder.
 *   Records that no file defines are not touched. Only translations of a filter
     or option from a file get the values that are not translated.
 *   Uids, slugs of existing filter options and index records are never changed by

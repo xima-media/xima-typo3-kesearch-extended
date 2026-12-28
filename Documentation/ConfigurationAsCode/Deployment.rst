@@ -8,8 +8,11 @@ Automatic import
 ================
 
 The first request or command after a file or site setting changed imports the
-files, as does the first one after the caches were flushed. A deployment needs no
-extra step for that. A change in the backend alone does not start an import.
+files, as does the first one after the caches were flushed. A change in the
+backend alone does not start an import.
+
+A changed file is detected by its modification time and size. A deployment that
+can keep both has to run ``:sync``, as below.
 
 A file with an error is never imported in part: nothing of that site is written
 and the database keeps its last state. Other sites are imported. Requests do not
