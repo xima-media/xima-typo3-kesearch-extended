@@ -7,6 +7,7 @@ namespace Xima\XimaTypo3KesearchExtended\EventListener;
 use Tpwd\KeSearch\Event\ModifyFieldValuesBeforeStoringEvent;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
 use TYPO3\CMS\Core\Utility\RootlineUtility;
+use Xima\XimaTypo3KesearchExtended\Ranking\FilePageRankings;
 use Xima\XimaTypo3KesearchExtended\Ranking\RankingField;
 
 /**
@@ -15,12 +16,17 @@ use Xima\XimaTypo3KesearchExtended\Ranking\RankingField;
  *
  * Rows of indexers that work on the page tree take the factor of the nearest
  * page in their rootline that sets one, falling back to the indexer
- * configuration. Files stay neutral unless the configuration applies the
- * factor to them.
+ * configuration. On one page, a configuration file wins over the page field.
+ * Files stay neutral unless the configuration applies the factor to them.
  */
-final class StoreRankingFactor
+final readonly class StoreRankingFactor
 {
     private const PAGE_TREE_INDEXER_TYPES = ['page', 'tt_content'];
+
+    public function __construct(
+        private FilePageRankings $filePageRankings,
+    ) {
+    }
 
     public function __invoke(ModifyFieldValuesBeforeStoringEvent $event): void
     {
@@ -62,10 +68,12 @@ final class StoreRankingFactor
             return null;
         }
 
+        $fileFactors = $this->filePageRankings->findAll();
         // RootlineUtility::get() krsorts the rootline, so it iterates page first.
         foreach ($rootline as $page) {
-            if (($page[RankingField::FACTOR] ?? null) !== null) {
-                return (string)$page[RankingField::FACTOR];
+            $factor = $fileFactors[(int)$page['uid']] ?? $page[RankingField::FACTOR] ?? null;
+            if ($factor !== null) {
+                return (string)$factor;
             }
         }
 

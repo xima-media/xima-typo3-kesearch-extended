@@ -71,6 +71,24 @@ final readonly class ManagedRecordRepository
     }
 
     /**
+     * @return list<array<string, mixed>> tracking rows of the pages that have a ranking factor from a file
+     */
+    public function findPageRankings(): array
+    {
+        $queryBuilder = $this->createQueryBuilder(self::TRACKING_TABLE);
+
+        return $queryBuilder
+            ->select('record_uid', 'payload')
+            ->from(self::TRACKING_TABLE)
+            ->where(
+                $queryBuilder->expr()->eq('tablename', $queryBuilder->createNamedParameter('pages')),
+                $queryBuilder->expr()->neq('payload', $queryBuilder->createNamedParameter('')),
+            )
+            ->executeQuery()
+            ->fetchAllAssociative();
+    }
+
+    /**
      * @return array<string, mixed>|null the record, also if it is hidden or deleted
      */
     public function findRecord(string $table, int $uid): ?array

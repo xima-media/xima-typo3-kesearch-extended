@@ -202,9 +202,9 @@ final readonly class IndexerDefinitions
      */
     private function rankingFactor(Definition $definition, mixed $factor, array &$errors): float
     {
-        $range = $GLOBALS['TCA'][self::TABLE]['columns'][RankingField::FACTOR]['config']['range'];
-        if ((!is_int($factor) && !is_float($factor)) || $factor < $range['lower'] || $factor > $range['upper']) {
-            $errors[] = $definition->error('Expected a number from ' . $range['lower'] . ' to ' . $range['upper'] . '.', 'ranking_factor');
+        $error = RankingField::validate($factor, self::TABLE);
+        if ($error !== '') {
+            $errors[] = $definition->error($error, 'ranking_factor');
 
             return 1.0;
         }

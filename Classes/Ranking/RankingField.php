@@ -22,4 +22,15 @@ final class RankingField
      * Column on tx_kesearch_index with the keywords of the indexed page or news.
      */
     public const KEYWORDS = 'tx_ximatypo3kesearchextended_keywords';
+
+    /**
+     * @return string why a configuration file cannot set the factor, empty if it can
+     */
+    public static function validate(mixed $factor, string $table): string
+    {
+        $range = $GLOBALS['TCA'][$table]['columns'][self::FACTOR]['config']['range'];
+        $isValid = (is_int($factor) || is_float($factor)) && $factor >= $range['lower'] && $factor <= $range['upper'];
+
+        return $isValid ? '' : 'Expected a number from ' . $range['lower'] . ' to ' . $range['upper'] . '.';
+    }
 }

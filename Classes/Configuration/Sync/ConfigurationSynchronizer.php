@@ -10,6 +10,7 @@ use Xima\XimaTypo3KesearchExtended\Configuration\FeatureSettings;
 use Xima\XimaTypo3KesearchExtended\IndexerConfiguration\IndexerConfigurationPlanner;
 use Xima\XimaTypo3KesearchExtended\IndexerConfiguration\IndexerDefinitions;
 use Xima\XimaTypo3KesearchExtended\IndexerConfiguration\IndexerLock;
+use Xima\XimaTypo3KesearchExtended\Ranking\PageRankingPlanner;
 
 /**
  * Brings the records in line with the files, site by site. A site with an error
@@ -26,6 +27,7 @@ final readonly class ConfigurationSynchronizer
         private IndexerDefinitions $indexerDefinitions,
         private IndexerConfigurationPlanner $indexerPlanner,
         private IndexerLock $indexerLock,
+        private PageRankingPlanner $rankingPlanner,
         private ManagedRecordRepository $repository,
         private SiteFinder $siteFinder,
         private FeatureSettings $featureSettings,
@@ -57,14 +59,39 @@ final readonly class ConfigurationSynchronizer
             fn (string $identifier): bool => !isset($filesBySite[$identifier])
                 && (isset($sites[$identifier]) || !$this->files->hasSiteConfiguration($identifier))
         ));
+        // A release that fails leaves its site the owner of what it has.
+        $releasablePageSites = [];
         foreach ($releasedSites as $identifier) {
-            $results[] = $this->synchronizeSite($identifier, null, [], [], $releasedSites, $dryRun);
+            $result = $this->synchronizeSite($identifier, null, [], [], $releasedSites, $dryRun);
+            if ($result->errors === []) {
+                $releasablePageSites[] = $identifier;
+            }
+            $results[] = $result;
         }
-        foreach ($filesBySite as $identifier => $files) {
-            $site = $sites[$identifier];
-            $sharingSites = $sitesByStoragePid[$this->featureSettings->getStoragePid($site)];
-            $results[] = $this->synchronizeSite((string)$identifier, $site, $files, $sharingSites, $releasedSites, $dryRun);
+        $pageOwners = [];
+        $siteResults = [];
+        $pending = array_keys($filesBySite);
+        // A site can fail on a page that a later one gives up, so it is tried again,
+        // for as long as a pass frees a page. Every such pass lets a site succeed.
+        while ($pending !== []) {
+            $hasGivenUpPage = false;
+            foreach ($pending as $identifier) {
+                $site = $sites[$identifier];
+                $sharingSites = $sitesByStoragePid[$this->featureSettings->getStoragePid($site)];
+                $result = $this->synchronizeSite((string)$identifier, $site, $filesBySite[$identifier], $sharingSites, $releasedSites, $dryRun, $releasablePageSites, $pageOwners);
+                foreach ($result->changes as $change) {
+                    if ($change->table === 'pages') {
+                        $pageOwners[$change->recordUid] = $change->payload === [] ? '' : $result->site;
+                        $hasGivenUpPage = $hasGivenUpPage || $change->payload === [];
+                    }
+                }
+                $siteResults[$identifier] = $result;
+            }
+            $pending = $hasGivenUpPage
+                ? array_filter($pending, static fn (int|string $identifier): bool => $siteResults[$identifier]->errors !== [])
+                : [];
         }
+        array_push($results, ...array_values($siteResults));
 
         return $results;
     }
@@ -74,8 +101,10 @@ final readonly class ConfigurationSynchronizer
      * @param list<ConfigurationFile> $files
      * @param list<string> $sharingSites sites with files that use the storage folder of this site
      * @param list<string> $releasedSites sites whose records are free to adopt
+     * @param list<string> $releasablePageSites those of them whose page factors are free
+     * @param array<int, string> $pageOwners page factors the sites before claimed or gave up
      */
-    private function synchronizeSite(string $identifier, ?Site $site, array $files, array $sharingSites, array $releasedSites, bool $dryRun): SiteResult
+    private function synchronizeSite(string $identifier, ?Site $site, array $files, array $sharingSites, array $releasedSites, bool $dryRun, array $releasablePageSites = [], array $pageOwners = []): SiteResult
     {
         $warnings = [];
         try {
@@ -83,6 +112,7 @@ final readonly class ConfigurationSynchronizer
             $disabled = [];
             $indexers = [];
             $disabledIndexers = [];
+            $rankings = [];
             $storagePid = 0;
             $types = [
                 $this->synonymRecords->table() => $this->synonymRecords,
@@ -120,6 +150,9 @@ final readonly class ConfigurationSynchronizer
                 $tags = array_values(array_map(static fn (ManagedRecord $record): string => $record->value('tag'), $options));
                 [$indexers, $indexerErrors] = $this->indexerDefinitions->build($ofSection, $site, $storagePid, $tags);
                 array_push($errors, ...$indexerErrors);
+                $ofRanking = array_values(array_filter($definitions, static fn (Definition $definition): bool => $definition->section === PageRankingPlanner::SECTION . '.pages'));
+                [$rankings, $rankingErrors] = $this->rankingPlanner->build($ofRanking, $site, $storagePid);
+                array_push($errors, ...$rankingErrors);
                 if ($errors !== []) {
                     return new SiteResult($identifier, [], $errors, $warnings);
                 }
@@ -134,6 +167,11 @@ final readonly class ConfigurationSynchronizer
                 return new SiteResult($identifier, [], $errors, $warnings);
             }
             array_push($changes, ...$indexerChanges);
+            [$rankingChanges, $errors] = $this->rankingPlanner->plan($identifier, $rankings, $releasablePageSites, $pageOwners);
+            if ($errors !== []) {
+                return new SiteResult($identifier, [], $errors, $warnings);
+            }
+            array_push($changes, ...$rankingChanges);
             $this->repository->assertOneConnection($changes);
             if (!$this->apply($changes, $uids, $dryRun)) {
                 return new SiteResult($identifier, [], [new ConfigurationError('', 'site ' . $identifier, 'The protection of page content cannot end while the indexer is running, try again afterwards.', true)], $warnings);

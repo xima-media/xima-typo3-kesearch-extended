@@ -6,6 +6,7 @@ namespace Xima\XimaTypo3KesearchExtended\Configuration\Sync;
 
 use Symfony\Component\Yaml\Exception\ParseException;
 use Symfony\Component\Yaml\Yaml;
+use Xima\XimaTypo3KesearchExtended\Ranking\PageRankingPlanner;
 
 /**
  * Merges the files of a site by section and key. A key of a project file
@@ -13,7 +14,7 @@ use Symfony\Component\Yaml\Yaml;
  */
 final readonly class ConfigurationReader
 {
-    private const SECTIONS = ['synonyms', 'filters', 'indexer_configurations'];
+    private const SECTIONS = ['synonyms', 'filters', 'indexer_configurations', PageRankingPlanner::SECTION];
 
     /**
      * @param list<ConfigurationFile> $files
@@ -44,15 +45,30 @@ final readonly class ConfigurationReader
                     $errors[] = new ConfigurationError($file->name, $section, 'Expected a mapping of keys to records.');
                     continue;
                 }
+                // Page references instead of keys: every page is a record of its own.
+                $isRanking = $section === PageRankingPlanner::SECTION;
+                if ($isRanking) {
+                    foreach (array_diff(array_keys($records), ['pages']) as $key) {
+                        $errors[] = new ConfigurationError($file->name, $section . '.' . $key, 'Unknown key.');
+                    }
+                    $section .= '.pages';
+                    $records = $records['pages'] ?? [];
+                    if (!$this->isMapping($records)) {
+                        $errors[] = new ConfigurationError($file->name, $section, 'Expected a mapping of pages to factors.');
+                        continue;
+                    }
+                }
                 foreach ($records as $key => $values) {
                     $definition = new Definition($section, (string)$key, $values, $file);
-                    $existing = $levels[(int)$file->isProjectFile][$section . '.' . $definition->key] ?? null;
+                    // Sets and project can name one page differently, so both stay until the page is known.
+                    $mergeKey = $section . '.' . $definition->key . ($isRanking ? '#' . (int)$file->isProjectFile : '');
+                    $existing = $levels[(int)$file->isProjectFile][$mergeKey] ?? null;
                     if ($existing instanceof Definition) {
                         $errors[] = $definition->error('The key is also defined in ' . $existing->file->name . '.');
-                    } elseif (preg_match('/^[a-z0-9_-]+$/D', $definition->key) !== 1) {
+                    } elseif (!$isRanking && preg_match('/^[a-z0-9_-]+$/D', $definition->key) !== 1) {
                         $errors[] = $definition->error('Keys may only contain lowercase letters, digits, "-" and "_".');
                     }
-                    $levels[(int)$file->isProjectFile][$section . '.' . $definition->key] = $definition;
+                    $levels[(int)$file->isProjectFile][$mergeKey] = $definition;
                 }
             }
         }
