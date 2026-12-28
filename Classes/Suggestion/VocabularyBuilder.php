@@ -75,6 +75,11 @@ final readonly class VocabularyBuilder
             }
         }
 
+        // An indexing run of a newly protected configuration may have written rows meanwhile.
+        foreach (array_diff($this->findFoldersWithProtectedPageContent(), $foldersWithProtectedPageContent) as $folder) {
+            unset($words[$folder]);
+        }
+
         return ['records' => $records, 'words' => $this->replaceVocabulary($words)];
     }
 

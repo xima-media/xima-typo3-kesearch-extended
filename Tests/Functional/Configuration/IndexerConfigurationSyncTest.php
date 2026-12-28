@@ -8,6 +8,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use Symfony\Component\Console\Tester\CommandTester;
 use Tpwd\KeSearch\Indexer\IndexerRunner;
+use Tpwd\KeSearch\IndexerConfiguration\IndexerConfigurationProviderInterface;
 use Tpwd\KeSearch\Service\IndexerConfigurationService;
 use TYPO3\CMS\Core\Cache\CacheManager;
 use TYPO3\CMS\Core\Core\Environment;
@@ -19,6 +20,7 @@ use Xima\XimaTypo3KesearchExtended\Command\SynchroniseConfigurationCommand;
 use Xima\XimaTypo3KesearchExtended\Configuration\Sync\ManagedRecordRepository;
 use Xima\XimaTypo3KesearchExtended\Integration\External\SourceConfiguration;
 use Xima\XimaTypo3KesearchExtended\Ranking\RankingField;
+use Xima\XimaTypo3KesearchExtended\Suggestion\Vocabulary;
 use Xima\XimaTypo3KesearchExtended\Suggestion\VocabularyBuilder;
 
 final class IndexerConfigurationSyncTest extends FunctionalTestCase
@@ -397,6 +399,61 @@ final class IndexerConfigurationSyncTest extends FunctionalTestCase
     {
         $this->addRecord(5);
         $this->createSiteWithFile(self::PAGES . "\n    feed: 'https://example.org/feed'");
+
+        self::assertStringContainsString('uid 5 indexes the same', $this->sync(expectedExitCode: 1));
+    }
+
+    #[Test]
+    public function protectionEnabledWhileTheVocabularyIsBuiltApplies(): void
+    {
+        $this->insert('tx_kesearch_index', ['pid' => 20, 'type' => 'page', 'title' => 'Secretword', 'fe_group' => '']);
+        $provider = new class() implements IndexerConfigurationProviderInterface {
+            private int $calls = 0;
+
+            public function getConfigurations(): array
+            {
+                return $this->calls++ === 0 ? [] : [['type' => 'page', 'storagepid' => '20', 'index_content_with_restrictions' => 'yes']];
+            }
+        };
+        $builder = new VocabularyBuilder(
+            $this->getConnectionPool(),
+            $this->get(Vocabulary::class),
+            new IndexerConfigurationService([$provider]),
+            $this->get(Registry::class),
+        );
+
+        self::assertSame(0, $builder->build()['words']);
+    }
+
+    #[Test]
+    public function recordIsLinkedToOneDefinitionOnly(): void
+    {
+        $archive = "\n  archive: { title: A, type: page, startingpoints_recursive: 30";
+        $this->addRecord(5);
+        $this->createSiteWithFile(self::PAGES . "\n    replaces: 5" . $archive . ' }');
+        $this->sync();
+        $this->writeFile('indexer_configurations:' . $archive . ', replaces: 5 }');
+        $this->sync();
+
+        $this->writeFile(self::PAGES . $archive . ' }');
+        $this->sync();
+
+        $links = array_column($this->rows(ManagedRecordRepository::TRACKING_TABLE), 'record_uid', 'identity');
+        ksort($links);
+        self::assertSame(['archive' => 5, 'pages' => 0], $links);
+    }
+
+    #[Test]
+    public function recordOfADisabledDefinitionThatIsVisibleAgainConflicts(): void
+    {
+        $this->addRecord(5);
+        $this->createSiteWithFile(self::PAGES);
+        $this->sync();
+        $this->writeFile(self::PAGES . "\n    disabled: true");
+        $this->sync();
+        $this->update(5, ['hidden' => 0, 'contenttypes' => 'header']);
+
+        $this->writeFile(self::PAGES . "\n    disabled: true\n  other: { title: O, type: page, startingpoints_recursive: '@root' }");
 
         self::assertStringContainsString('uid 5 indexes the same', $this->sync(expectedExitCode: 1));
     }

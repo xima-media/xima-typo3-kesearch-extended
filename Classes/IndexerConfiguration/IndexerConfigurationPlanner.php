@@ -51,7 +51,7 @@ final readonly class IndexerConfigurationPlanner
                 $own[$key] = $row;
             }
             $isRetired = $row['source_file'] === '' || in_array($row['site'], $releasedSites, true)
-                || ($row['site'] === $site && !isset($indexers[$key]) && !isset($disabled[$key]));
+                || ($row['site'] === $site && !isset($indexers[$key]));
             if (!$isRetired) {
                 $linked[$uid] = true;
             } elseif ($uid > 0) {
@@ -90,11 +90,13 @@ final readonly class IndexerConfigurationPlanner
             $targets[$key] = $indexer->replaces;
             $claimed[$indexer->replaces] = $linked[$indexer->replaces] = true;
         }
+        // Definitions that are in use keep their link before returning ones.
+        uksort($current, static fn (int|string $a, int|string $b): int => ($own[$a]['source_file'] === '') <=> ($own[$b]['source_file'] === ''));
         foreach ($current as $key => $record) {
             $uid = (int)$record['uid'];
             if ($indexers[$key]->replaces === 0 && !isset($claimed[$uid]) && ($own[$key]['source_file'] !== '' || $record['hidden'])) {
                 $targets[$key] = $uid;
-                $linked[$uid] = true;
+                $claimed[$uid] = $linked[$uid] = true;
             }
         }
 
