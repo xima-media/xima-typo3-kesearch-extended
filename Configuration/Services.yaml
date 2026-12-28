@@ -13,6 +13,7 @@ services:
       - '../Classes/Ai/Synonym/{SynonymPrompt,SynonymSuggestion,SynonymSuggestionFailedException}.php'
       - '../Classes/Ai/Index/{EmbeddingSchemaException,EmbeddingStatusProvider,SynchronisationResult,VectorTypeDriverMiddleware}.php'
       - '../Classes/Api/SearchPlugin.php'
+      - '../Classes/Backend/ManagedRecords/{ManagedRecordState,ManagedStatus}.php'
       - '../Classes/Backend/ZeroResults/{KeywordPrefill,ReportRow}.php'
       - '../Classes/IndexerConfiguration/IndexerDefinition.php'
       - '../Classes/Configuration/Export/{ExportContext,ExportResult}.php'
@@ -82,6 +83,14 @@ services:
     class: TYPO3\CMS\Core\Cache\Frontend\FrontendInterface
     factory: ['@TYPO3\CMS\Core\Cache\CacheManager', 'getCache']
     arguments: ['xima_typo3_kesearch_extended_configuration']
+
+  Xima\XimaTypo3KesearchExtended\Backend\ManagedRecords\ManagedRecordFormDataProvider:
+    public: true
+
+  Xima\XimaTypo3KesearchExtended\Backend\ManagedRecords\ManagedRecordListListener:
+    tags:
+      - name: event.listener
+        identifier: 'ximaTypo3KesearchExtendedManagedRecordList'
 
   Xima\XimaTypo3KesearchExtended\EventListener\StoreRankingFactor:
     tags:

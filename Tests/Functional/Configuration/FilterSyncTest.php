@@ -149,6 +149,50 @@ final class FilterSyncTest extends FunctionalTestCase
     }
 
     #[Test]
+    public function unmanagedOptionLinksOnTranslationsArePreserved(): void
+    {
+        $this->createSiteWithFile(self::FILTERS);
+        $this->sync();
+        $this->addOption(90, 'syscat7', 'Category');
+        [$filter, $translation] = $this->filters();
+        $connection = $this->getConnectionPool()->getConnectionForTable(FilterRecords::TABLE);
+        $connection->update(FilterRecords::TABLE, ['options' => $filter['options'] . ',90'], ['uid' => $filter['uid']]);
+        $connection->update(FilterRecords::TABLE, ['options' => $translation['options'] . ',90'], ['uid' => $translation['uid']]);
+        $this->writeFile(self::FILTERS . "\n");
+
+        $this->sync();
+
+        self::assertStringEndsWith(',90', $this->filters()[1]['options']);
+        self::assertStringEndsWith(',90', $this->filters()[0]['options']);
+
+        $this->addOption(91, 'syscat7', 'Kategorie', language: 1, parent: 90);
+        $this->writeFile(self::FILTERS . "\n\n");
+        $this->sync();
+
+        self::assertStringEndsWith(',91', $this->filters()[1]['options']);
+        self::assertStringEndsWith(',90', $this->filters()[0]['options']);
+    }
+
+    #[Test]
+    public function movingATranslationKeepsItsUnmanagedOptionLinks(): void
+    {
+        $this->createSiteWithFile(self::FILTERS);
+        $this->sync();
+        $this->addOption(90, 'syscat7', 'Category');
+        [$filter, $translation] = $this->filters();
+        $this->getConnectionPool()->getConnectionForTable(FilterRecords::TABLE)->update(
+            FilterRecords::TABLE,
+            ['options' => $translation['options'] . ',90', 'pid' => 30],
+            ['uid' => $translation['uid']]
+        );
+        $this->writeFile(self::FILTERS . "\n");
+
+        $this->sync();
+
+        self::assertSame($translation['options'] . ',90', $this->filters()[1]['options']);
+    }
+
+    #[Test]
     public function savingATranslatedFilterInTheBackendKeepsItsOptions(): void
     {
         $this->getConnectionPool()->getConnectionForTable('be_users')->insert('be_users', ['uid' => 1, 'username' => 'admin', 'admin' => 1]);
@@ -161,12 +205,44 @@ final class FilterSyncTest extends FunctionalTestCase
         self::assertSame(['Neuigkeiten', 'Events'], array_column($translated, 'title'));
         self::assertSame([1, 1], array_column($translated, 'sys_language_uid'));
 
+        $this->addOption(90, 'syscat12', 'Category');
+        $connection = $this->getConnectionPool()->getConnectionForTable(FilterRecords::TABLE);
+        $connection->update(FilterRecords::TABLE, ['options' => $filter['options'] . ',90'], ['uid' => $filter['uid']]);
+        $this->writeFile(self::FILTERS . "\n");
+        $this->sync();
+        [$filter, $translation] = $this->filters();
+        self::assertStringNotContainsString('90', $translation['options']);
+        self::assertStringEndsWith(',90', $filter['options']);
+
         $dataHandler = GeneralUtility::makeInstance(DataHandler::class);
         $dataHandler->start([FilterRecords::TABLE => [$filter['uid'] => ['options' => $filter['options']]]], []);
         $dataHandler->process_datamap();
 
         self::assertSame([], $dataHandler->errorLog);
-        self::assertSame([0, 0, 0, 0], array_column($this->options(), 'deleted'));
+        self::assertSame([0], array_values(array_unique(array_map(intval(...), array_column($this->options(), 'deleted')))));
+        self::assertStringContainsString('Nothing to change.', $this->sync());
+    }
+
+    #[Test]
+    public function translationsOfOneFilterMayShareAnUntranslatedOption(): void
+    {
+        $languages = [
+            ['languageId' => 0, 'title' => 'English', 'locale' => 'en_US.UTF-8', 'base' => '/'],
+            ['languageId' => 1, 'title' => 'Deutsch', 'locale' => 'de_DE.UTF-8', 'base' => '/de/', 'fallbackType' => 'free'],
+            ['languageId' => 2, 'title' => 'Français', 'locale' => 'fr_FR.UTF-8', 'base' => '/fr/', 'fallbackType' => 'free'],
+        ];
+        $this->createSiteWithFile(self::FILTERS, $languages);
+        $this->sync();
+        $this->addOption(90, 'syscat12', 'Category');
+        $connection = $this->getConnectionPool()->getConnectionForTable(FilterRecords::TABLE);
+        foreach ($this->filters() as $filter) {
+            $connection->update(FilterRecords::TABLE, ['options' => $filter['options'] . ',90'], ['uid' => $filter['uid']]);
+        }
+        $this->writeFile(self::FILTERS . "\n");
+        $this->sync();
+
+        self::assertSame([true, true, true], array_map(static fn (string $list): bool => str_ends_with($list, ',90'), array_column($this->filters(), 'options')));
+        $this->writeFile(self::FILTERS . "\n\n");
         self::assertStringContainsString('Nothing to change.', $this->sync());
     }
 
@@ -974,9 +1050,12 @@ final class FilterSyncTest extends FunctionalTestCase
         }
     }
 
-    private function createSiteWithFile(string $content): void
+    /**
+     * @param list<array<string, mixed>> $languages
+     */
+    private function createSiteWithFile(string $content, array $languages = []): void
     {
-        $this->createSite('main', 1, ['kesearchExtended.storagePid' => 20]);
+        $this->createSite('main', 1, ['kesearchExtended.storagePid' => 20], [], $languages);
         $this->writeFile($content);
     }
 

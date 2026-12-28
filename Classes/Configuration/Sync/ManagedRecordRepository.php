@@ -102,6 +102,26 @@ final readonly class ManagedRecordRepository
     }
 
     /**
+     * @return array<string, mixed>|null tracking row of a record, one of a current definition if there are several
+     */
+    public function findTrackingOfRecord(string $table, int $recordUid): ?array
+    {
+        $queryBuilder = $this->createQueryBuilder(self::TRACKING_TABLE);
+
+        return $queryBuilder
+            ->select('*')
+            ->from(self::TRACKING_TABLE)
+            ->where(
+                $queryBuilder->expr()->eq('tablename', $queryBuilder->createNamedParameter($table)),
+                $queryBuilder->expr()->eq('record_uid', $queryBuilder->createNamedParameter($recordUid, Connection::PARAM_INT)),
+            )
+            ->orderBy('source_file', 'DESC')
+            ->setMaxResults(1)
+            ->executeQuery()
+            ->fetchAssociative() ?: null;
+    }
+
+    /**
      * @return list<array<string, mixed>> tracking rows of the pages that have a ranking factor from a file
      */
     public function findPageRankings(): array
@@ -280,8 +300,9 @@ final readonly class ManagedRecordRepository
                     $tracking['payload'] = json_encode(Reference::resolveColumns($change->payload, $uids), JSON_THROW_ON_ERROR);
                 }
                 if ($change->managedColumns !== []) {
-                    $resolved = (array)Reference::resolveColumns($change->managedColumns, $uids);
-                    $tracking['record_hash'] = Change::hash($resolved, $resolved);
+                    $tracking['record_hash'] = Change::recordHash($change->managedColumns, $uids);
+                    // The backend locks these fields and compares them with the hash.
+                    $tracking['payload'] = json_encode(array_keys($change->managedColumns), JSON_THROW_ON_ERROR);
                 }
                 if ($change->trackingUid === 0) {
                     $connection->insert(self::TRACKING_TABLE, [...$tracking, 'tablename' => $change->table]);

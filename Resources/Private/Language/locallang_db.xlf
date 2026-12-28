@@ -72,6 +72,30 @@
             <trans-unit id="tx_ximatypo3kesearchextended_synonym.proposal_label">
                 <source>AI proposal for "%1$s", model %2$s</source>
             </trans-unit>
+            <trans-unit id="managed.managed">
+                <source>Managed in file</source>
+            </trans-unit>
+            <trans-unit id="managed.outOfSync">
+                <source>Out of sync</source>
+            </trans-unit>
+            <trans-unit id="managed.fileRemoved">
+                <source>File removed</source>
+            </trans-unit>
+            <trans-unit id="managed.notice">
+                <source>This record is managed in %s.</source>
+            </trans-unit>
+            <trans-unit id="managed.notice.overwritten">
+                <source>The next synchronisation overwrites changes to the read-only fields.</source>
+            </trans-unit>
+            <trans-unit id="managed.notice.replaced">
+                <source>The file takes the place of this record, which stays hidden.</source>
+            </trans-unit>
+            <trans-unit id="managed.notice.outOfSync">
+                <source>It differs from the last import.</source>
+            </trans-unit>
+            <trans-unit id="pages.ranking.file">
+                <source>Set in file: %s</source>
+            </trans-unit>
         </body>
     </file>
 </xliff>
