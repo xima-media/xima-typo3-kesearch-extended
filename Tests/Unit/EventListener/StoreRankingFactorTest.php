@@ -11,6 +11,7 @@ use TYPO3\CMS\Core\Utility\GeneralUtility;
 use TYPO3\CMS\Core\Utility\RootlineUtility;
 use TYPO3\TestingFramework\Core\Unit\UnitTestCase;
 use Xima\XimaTypo3KesearchExtended\EventListener\StoreRankingFactor;
+use Xima\XimaTypo3KesearchExtended\Ranking\FilePageRankings;
 
 final class StoreRankingFactorTest extends UnitTestCase
 {
@@ -33,7 +34,7 @@ final class StoreRankingFactorTest extends UnitTestCase
     ];
 
     /**
-     * @return array<string, array{array<string, mixed>, array<string, mixed>, array<int, array<string, mixed>>|null, string}>
+     * @return array<string, array{0: array<string, mixed>, 1: array<string, mixed>, 2: array<int, array<string, mixed>>|null, 3: string, 4?: array<int, string>}>
      */
     public static function factorDataProvider(): array
     {
@@ -43,6 +44,27 @@ final class StoreRankingFactorTest extends UnitTestCase
                 ['type' => 'page', 'targetpid' => '30'],
                 self::ROOTLINE_WITH_SECTION_FACTOR,
                 '2.00',
+            ],
+            'file factor of a nearer page wins over the page field above' => [
+                ['type' => 'page'],
+                ['type' => 'page', 'targetpid' => '30'],
+                self::ROOTLINE_WITH_SECTION_FACTOR,
+                '4.00',
+                [30 => '4.00'],
+            ],
+            'file factor wins over the field of the same page' => [
+                ['type' => 'page'],
+                ['type' => 'page', 'targetpid' => '30'],
+                self::ROOTLINE_WITH_SECTION_FACTOR,
+                '4.00',
+                [20 => '4.00'],
+            ],
+            'page field wins over a file factor further up' => [
+                ['type' => 'page'],
+                ['type' => 'page', 'targetpid' => '30'],
+                self::ROOTLINE_WITH_SECTION_FACTOR,
+                '2.00',
+                [10 => '4.00'],
             ],
             'page without factor in its rootline takes the configuration factor' => [
                 ['type' => 'page', self::FIELD => '1.50'],
@@ -87,10 +109,11 @@ final class StoreRankingFactorTest extends UnitTestCase
      * @param array<string, mixed> $indexerConfig
      * @param array<string, mixed> $fieldValues
      * @param array<int, array<string, mixed>>|null $rootline null when no rootline must be looked up
+     * @param array<int, string> $fileFactors factors of configuration files by page uid
      */
     #[Test]
     #[DataProvider('factorDataProvider')]
-    public function storesTheRankingFactor(array $indexerConfig, array $fieldValues, ?array $rootline, string $expected): void
+    public function storesTheRankingFactor(array $indexerConfig, array $fieldValues, ?array $rootline, string $expected, array $fileFactors = []): void
     {
         if ($rootline !== null) {
             $rootlineUtility = self::createStub(RootlineUtility::class);
@@ -99,7 +122,9 @@ final class StoreRankingFactorTest extends UnitTestCase
         }
 
         $event = new ModifyFieldValuesBeforeStoringEvent($indexerConfig, $fieldValues);
-        (new StoreRankingFactor())($event);
+        $filePageRankings = self::createStub(FilePageRankings::class);
+        $filePageRankings->method('findByPageIds')->willReturn($fileFactors);
+        (new StoreRankingFactor($filePageRankings))($event);
 
         self::assertSame($expected, $event->getFieldValues()[self::FIELD]);
     }

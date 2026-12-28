@@ -28,6 +28,11 @@ Pages
     (:guilabel:`Set value` unchecked), the page inherits the value of its parent
     pages.
 
+Configuration files
+    The factors of pages can be kept in version control instead, see
+    :ref:`configuration-as-code-ranking`. On the same page, the file wins over
+    the page properties.
+
 Files
     Files stay neutral. With :guilabel:`Apply ranking factor to files` enabled in
     the indexer configuration, they rank like the page they are on.

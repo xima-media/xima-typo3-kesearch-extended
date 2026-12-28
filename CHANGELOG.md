@@ -8,6 +8,7 @@ All notable changes to this project are documented in this file. The format foll
 
 ### Added
 
+- Ranking factors of pages from the same YAML files, in the section `ranking.pages` as `<uid>`, `'@root'` or `'@storage'` and a factor from 0.1 to 10: they apply to the page and its subpages from the next full indexing run, win over the page field of the same page, and are never written to `pages`
 - Indexer configurations from the same YAML files, in the section `indexer_configurations` with the keys of ke_search's YAML format plus `ranking_factor`, `ranking_files` and a filter option tag as `filteroption`: ke_search reads them from the last successful import and shows them as "YAML", configurations with the same values created in the backend are hidden instead of running twice, and `replaces: <uid>` takes over another one; restricted content indexing cannot be switched off by a file while the indexer runs; adds a column to `tx_ximatypo3kesearchextended_managed`, so run `vendor/bin/typo3 extension:setup` after the update
 - External sources: an identifier may contain `.` and capital letters
 

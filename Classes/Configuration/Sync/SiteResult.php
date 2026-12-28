@@ -29,11 +29,12 @@ final readonly class SiteResult
         $descriptions = [];
         foreach ($this->changes as $change) {
             if ($change->action !== '') {
-                $record = $change->recordUid > 0 ? ' (uid ' . $change->recordUid . ')' : '';
+                $record = $change->recordUid > 0 && $change->table !== 'pages' ? ' (uid ' . $change->recordUid . ')' : '';
                 $type = match ($change->table) {
                     FilterRecords::TABLE => 'filter ',
                     FilterRecords::OPTION_TABLE => 'option ',
                     IndexerDefinitions::TABLE => 'indexer configuration ',
+                    'pages' => 'ranking of page ',
                     default => '',
                 };
                 $descriptions[] = $change->action . ': ' . $type . $change->identity() . $record;

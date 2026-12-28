@@ -6,8 +6,8 @@ Configuration as code
 
 Keep the search configuration as YAML files in version control. The files are
 the source of truth and the database follows them, without a manual step per
-deployment. Synonym groups, filters, filter options and indexer configurations
-can be kept this way.
+deployment. Synonym groups, filters, filter options, indexer configurations and
+the ranking factors of pages can be kept this way.
 
 Without files nothing changes: records created in the backend stay as they are.
 
@@ -234,6 +234,44 @@ hides it without changing it, or remove it.
 
 A definition that disappears takes its configuration with it, and the next full
 indexing run removes its index records. A hidden record stays hidden.
+
+.. _configuration-as-code-ranking:
+
+Page ranking factors
+====================
+
+..  code-block:: yaml
+
+    ranking:
+      pages:
+        '@root': 1.0
+        42: 2.0
+
+Each entry sets the :ref:`ranking factor <ranking>` of a page, from 0.1 to 10,
+for the page and its subpages. The page is given as uid, ``@root`` or
+``@storage`` and has to be a page of the default language. Quote ``'@root'``
+and ``'@storage'``.
+
+On a page, the factor of a file wins over :guilabel:`Search ranking factor` in
+the page properties. A subpage with a factor of its own, from a file or from its
+page properties, wins over its parents. Without the entry the page properties
+apply again.
+
+Files never write to the pages: the factor is kept with the last successful
+import and reaches the search results with the next full indexing run.
+
+Entries are merged page by page: a project file replaces what a set says about a
+page, also if one of them says ``@root`` and the other the uid. To drop the
+factor a set ships:
+
+..  code-block:: yaml
+
+    ranking:
+      pages:
+        '@root': { disabled: true }
+
+The same page twice in the files of the project, or in those of sets, is an
+error, as is a page whose factor the files of another site set.
 
 What happens to the records
 ===========================

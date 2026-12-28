@@ -10,6 +10,7 @@ use Xima\XimaTypo3KesearchExtended\Configuration\FeatureSettings;
 use Xima\XimaTypo3KesearchExtended\IndexerConfiguration\IndexerConfigurationPlanner;
 use Xima\XimaTypo3KesearchExtended\IndexerConfiguration\IndexerDefinitions;
 use Xima\XimaTypo3KesearchExtended\IndexerConfiguration\IndexerLock;
+use Xima\XimaTypo3KesearchExtended\Ranking\PageRankingPlanner;
 
 /**
  * Brings the records in line with the files, site by site. A site with an error
@@ -26,6 +27,7 @@ final readonly class ConfigurationSynchronizer
         private IndexerDefinitions $indexerDefinitions,
         private IndexerConfigurationPlanner $indexerPlanner,
         private IndexerLock $indexerLock,
+        private PageRankingPlanner $rankingPlanner,
         private ManagedRecordRepository $repository,
         private SiteFinder $siteFinder,
         private FeatureSettings $featureSettings,
@@ -83,6 +85,7 @@ final readonly class ConfigurationSynchronizer
             $disabled = [];
             $indexers = [];
             $disabledIndexers = [];
+            $rankings = [];
             $storagePid = 0;
             $types = [
                 $this->synonymRecords->table() => $this->synonymRecords,
@@ -120,6 +123,9 @@ final readonly class ConfigurationSynchronizer
                 $tags = array_values(array_map(static fn (ManagedRecord $record): string => $record->value('tag'), $options));
                 [$indexers, $indexerErrors] = $this->indexerDefinitions->build($ofSection, $site, $storagePid, $tags);
                 array_push($errors, ...$indexerErrors);
+                $ofRanking = array_values(array_filter($definitions, static fn (Definition $definition): bool => $definition->section === PageRankingPlanner::SECTION . '.pages'));
+                [$rankings, $rankingErrors] = $this->rankingPlanner->build($ofRanking, $site, $storagePid);
+                array_push($errors, ...$rankingErrors);
                 if ($errors !== []) {
                     return new SiteResult($identifier, [], $errors, $warnings);
                 }
@@ -134,6 +140,11 @@ final readonly class ConfigurationSynchronizer
                 return new SiteResult($identifier, [], $errors, $warnings);
             }
             array_push($changes, ...$indexerChanges);
+            [$rankingChanges, $errors] = $this->rankingPlanner->plan($identifier, $rankings, $releasedSites);
+            if ($errors !== []) {
+                return new SiteResult($identifier, [], $errors, $warnings);
+            }
+            array_push($changes, ...$rankingChanges);
             $this->repository->assertOneConnection($changes);
             if (!$this->apply($changes, $uids, $dryRun)) {
                 return new SiteResult($identifier, [], [new ConfigurationError('', 'site ' . $identifier, 'The protection of page content cannot end while the indexer is running, try again afterwards.', true)], $warnings);
