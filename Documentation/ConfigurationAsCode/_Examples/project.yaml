@@ -1,0 +1,33 @@
+synonyms:
+  # Replaces the group of the set as a whole.
+  laptop:
+    terms: [laptop, notebook]
+    mode: one_way
+    languages: [en]
+  # Hides the group of the set.
+  cycling:
+    disabled: true
+
+indexer_configurations:
+  # Replaces the configuration of the set, so it names every field again.
+  pages:
+    title: 'Pages'
+    type: page
+    startingpoints_recursive: ['@root']
+    index_page_doctypes: [1]
+    index_content_with_restrictions: false
+    filteroption: news
+    ranking_factor: 1.5
+    ranking_files: true
+  docs:
+    title: 'Documentation'
+    type: kesearch_extended_external
+    adapter: sitemap
+    source_url: 'https://docs.example.org/sitemap.xml'
+    content_selector: 'main'
+
+ranking:
+  pages:
+    42: 2.0
+    # Drops the factor of the set.
+    '@storage': { disabled: true }

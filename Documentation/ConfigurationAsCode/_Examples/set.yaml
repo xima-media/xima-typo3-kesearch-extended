@@ -1,0 +1,33 @@
+synonyms:
+  laptop:
+    terms: [laptop, notebook, 'portable computer']
+  cycling:
+    terms: [cycling, bicycle]
+
+filters:
+  content_type:
+    title: 'Content type'
+    rendertype: checkbox
+    translations:
+      de: { title: 'Inhaltstyp' }
+    options:
+      news:
+        title: 'News'
+        automated_tagging: ['@root']
+        translations:
+          de: { title: 'Neuigkeiten' }
+      events:
+        title: 'Events'
+        translations:
+          de: { title: 'Veranstaltungen' }
+
+indexer_configurations:
+  pages:
+    title: 'Pages'
+    type: page
+    startingpoints_recursive: ['@root']
+
+ranking:
+  pages:
+    '@root': 1.2
+    '@storage': 0.5
