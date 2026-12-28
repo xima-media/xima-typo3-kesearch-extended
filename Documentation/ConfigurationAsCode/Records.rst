@@ -62,6 +62,8 @@ storage folder with the same type, starting points, single pages, record folders
 directories and file storage but other values: name it with ``replaces`` or
 remove it.
 
+..  _configuration-as-code-removal:
+
 Removed definitions and files
 =============================
 

@@ -38,9 +38,9 @@ stops the deployment:
 
 ..  code-block:: bash
 
-    vendor/bin/typo3 extension:setup
-    vendor/bin/typo3 cache:flush
-    vendor/bin/typo3 kesearch-extended:config:sync
+    vendor/bin/typo3 extension:setup &&
+    vendor/bin/typo3 cache:flush &&
+    vendor/bin/typo3 kesearch-extended:config:sync &&
     vendor/bin/typo3 ke_search:indexing
 
 An earlier command may already have imported the files, then ``:sync`` reports

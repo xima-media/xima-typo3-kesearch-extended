@@ -8,6 +8,8 @@ A file is a mapping of up to four sections: ``synonyms``, ``filters``,
 ``indexer_configurations`` and ``ranking``. Unknown sections and unknown fields
 are errors, so a typo never passes silently. The one exception are the fields of
 :ref:`indexer configurations <configuration-as-code-indexer-options>`.
+A record with ``disabled: true`` is not validated further: values such as the
+options of a filter or the fields of an indexer configuration are ignored.
 
 Columns such as ``uid``, ``pid``, ``sorting``, ``slug``, ``hidden`` or
 ``deleted`` cannot be set: they follow from the key, the nesting, the order and

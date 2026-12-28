@@ -6,8 +6,9 @@ Configuration as code
 
 Keep the search configuration as YAML files in version control. The files are
 the source of truth and the database follows them, without a manual step per
-deployment. Without files nothing changes: records created in the backend stay
-as they are.
+deployment. Records that no file ever owned stay as they are. Removing a file
+does change the records it owned, those taken over from the backend included,
+see :ref:`configuration-as-code-removal`.
 
 What can be kept in files
 =========================
