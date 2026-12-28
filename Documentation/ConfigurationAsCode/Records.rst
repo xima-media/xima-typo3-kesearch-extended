@@ -81,8 +81,9 @@ A record whose definition or file disappears, also because the site stops using
 a set, is **hidden**, never deleted, and marked "File removed". Delete it, or
 define it again to take it over. An indexer configuration from a file simply
 disappears, and the next full indexing run removes its index records; a record
-it replaced stays hidden. A page follows the page properties again, including a
-factor it inherits from a parent page.
+it replaced stays hidden. A page without its entry has the factor of its page
+properties again or, if those set none, the one it inherits from a parent page,
+which may come from a file.
 
 What editors see
 ================
