@@ -177,14 +177,25 @@ final readonly class ChangePlanner
             );
         }
         $defined = array_flip(array_map(static fn (ManagedRecord $record): string => $record->key(), $records));
+        $translatedLists = [];
         foreach ($records as $record) {
+            if ($record->language > 0) {
+                $translatedLists[] = [$record, $desired[$record->key()]['options'] ?? null];
+            }
             $uid = $uids[$record->key()] ?? null;
             if ($uid === null || $record->copiedColumns === []) {
                 continue;
             }
             $known = ($linked[$record->table] ?? []) + ($stale[$record->table] ?? []) + ($removed[$record->table] ?? []);
             $copied = array_intersect_key($desired[$record->key()], array_flip($record->copiedColumns));
-            array_push($changes, ...$this->updateOtherTranslations($record->table, $uid, $copied, $known, $uids, $defined));
+            foreach ($this->updateOtherTranslations($record->table, $uid, $copied, $known, $uids, $defined) as $change) {
+                $translatedLists[] = [$record, $change->columns['options'] ?? null];
+                $changes[] = $change;
+            }
+        }
+        $errors = $this->findSecondOwnersOfListedTranslations($translatedLists, $rewrittenFilters);
+        if ($errors !== []) {
+            return [[], [], $errors];
         }
 
         $optionUids = array_values(array_filter(
@@ -221,11 +232,41 @@ final readonly class ChangePlanner
         if ($record->table !== FilterRecords::OPTION_TABLE || $uid === 0) {
             return null;
         }
+
+        return $this->findForeignListing($record, $uid, $rewrittenFilters, 'options.' . $record->value('tag'));
+    }
+
+    /**
+     * A translated filter also lists translations of options no file defines.
+     *
+     * @param list<array{ManagedRecord, int|string|Reference|null}> $lists option lists of translated filters
+     * @param array<int, mixed> $rewrittenFilters
+     * @return list<ConfigurationError>
+     */
+    private function findSecondOwnersOfListedTranslations(array $lists, array $rewrittenFilters): array
+    {
+        $errors = [];
+        foreach ($lists as [$record, $options]) {
+            foreach ($options instanceof Reference ? array_filter($options->entries, is_int(...)) : [] as $uid) {
+                $error = $this->findForeignListing($record, $uid, $rewrittenFilters, 'options');
+                if ($error instanceof ConfigurationError) {
+                    $errors[] = $error;
+                }
+            }
+        }
+
+        return $errors;
+    }
+    /**
+     * @param array<int, mixed> $rewrittenFilters
+     */
+    private function findForeignListing(ManagedRecord $record, int $uid, array $rewrittenFilters, string $path): ?ConfigurationError
+    {
         foreach ($this->repository->findRecordsListing(FilterRecords::TABLE, 'options', $uid) as $filter) {
             if (!isset($rewrittenFilters[(int)$filter['uid']]) && !isset($rewrittenFilters[(int)$filter['l10n_parent']])) {
                 $message = 'The option with uid ' . $uid . ' is also assigned to the filter with uid ' . $filter['uid'] . ', remove it there.';
 
-                return $record->definition->error($message, 'options.' . $record->value('tag'), true);
+                return $record->definition->error($message, $path, true);
             }
         }
 

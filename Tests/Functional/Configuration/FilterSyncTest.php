@@ -204,6 +204,40 @@ final class FilterSyncTest extends FunctionalTestCase
     }
 
     #[Test]
+    public function translatedManualOptionListedByAnotherFilterIsAnError(): void
+    {
+        $this->addOption(1, 'manual', 'Manual');
+        $this->addOption(2, 'manual', 'Manuell', language: 1, parent: 1);
+        $this->addFilter(7, 'Topic', '1');
+        $this->addFilter(8, 'Thema', '', language: 1, parent: 7);
+        $this->addFilter(40, 'Other', '');
+        $this->addFilter(41, 'Andere', '2', language: 1, parent: 40);
+        $this->createSiteWithFile(str_replace("    title: 'Topic'", "    title: 'Topic'\n    replaces: 7", self::TOPIC));
+
+        $output = $this->sync(expectedExitCode: 1);
+
+        self::assertStringContainsString('The option with uid 2 is also assigned to the filter with uid 41', $output);
+    }
+
+    #[Test]
+    public function movedTranslationOfAMovedFilterGetsItsOptionsBack(): void
+    {
+        $this->createSiteWithFile(self::TOPIC);
+        $this->sync();
+        $filter = (int)$this->filters()[0]['uid'];
+        $this->addFilter(90, 'Thema', '', language: 1, parent: $filter, pid: 30);
+        $connection = $this->getConnectionPool()->getConnectionForTable(FilterRecords::TABLE);
+        $connection->update(FilterRecords::TABLE, ['pid' => 30], ['uid' => $filter]);
+        $this->writeFile(self::TOPIC . "\n");
+
+        $this->sync();
+
+        $filters = array_column($this->filters(), null, 'uid');
+        self::assertSame(20, $filters[90]['pid']);
+        self::assertSame($this->translatedOptions($filters[$filter]['options']), $filters[90]['options']);
+    }
+
+    #[Test]
     public function editorsKeepTheTitleOfOptionTranslationsTheFileLacks(): void
     {
         $this->createSiteWithFile(self::FILTERS);

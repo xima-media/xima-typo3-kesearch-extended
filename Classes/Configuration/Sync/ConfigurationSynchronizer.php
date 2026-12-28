@@ -159,6 +159,11 @@ final readonly class ConfigurationSynchronizer
             }
 
             [$changes, $uids, $errors] = $this->planner->plan($identifier, $records, $types, $disabled, $releasedSites);
+            // Only the plan tells which filters the definitions adopt, and so their languages.
+            $translations = $this->filterRecords->findMissingTranslations($records, $uids);
+            if ($translations !== []) {
+                [$changes, $uids, $errors] = $this->planner->plan($identifier, [...$records, ...$translations], $types, $disabled, $releasedSites);
+            }
             if ($errors !== []) {
                 return new SiteResult($identifier, [], $errors, $warnings);
             }
