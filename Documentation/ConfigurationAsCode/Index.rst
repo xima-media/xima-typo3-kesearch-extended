@@ -127,6 +127,10 @@ fields have the names of the ke_search records:
     language the site does not have, or its default language, is skipped with a
     warning.
 
+    As after a translation in the backend, a translated filter lists translated
+    options. An option without a title in the file for such a language gets the
+    default title once, which editors can change.
+
 ``replaces``
     The uid of a filter in the storage folder that this definition takes over.
 

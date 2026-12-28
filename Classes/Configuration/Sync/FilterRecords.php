@@ -53,6 +53,10 @@ final readonly class FilterRecords implements RecordType
         $errors = [];
         $warnings = [];
         $tags = [];
+        $translatedLanguages = array_filter(
+            array_map(intval(...), array_column($this->repository->findRecords(self::TABLE, $storagePid), 'sys_language_uid')),
+            static fn (int $language): bool => $language > 0
+        );
         foreach ($definitions as $definition) {
             $values = $definition->values;
             if (!is_array($values)) {
@@ -72,44 +76,6 @@ final readonly class FilterRecords implements RecordType
                 continue;
             }
 
-            $optionRecords = [];
-            $identities = [];
-            $position = 0;
-            foreach ($options as $key => $option) {
-                $tag = (string)$key;
-                $path = 'options.' . $tag;
-                $error = $this->validateTag($tag);
-                if ($error === '' && isset($tags[strtolower($tag)])) {
-                    $error = 'The tag is also used by ' . $tags[strtolower($tag)] . '.';
-                }
-                if ($error === '' && !is_array($option)) {
-                    $error = 'Expected a mapping of fields.';
-                }
-                if ($error !== '') {
-                    $errors[] = $definition->error($error, $path);
-                    continue;
-                }
-                /** @var array<mixed> $option */
-                $tags[strtolower($tag)] = 'filters.' . $definition->key;
-                $identities[] = $tag . '@0';
-
-                array_push($errors, ...$this->validateFields($definition, $option, self::OPTION_FIELDS, $path . '.'));
-                $columns = [
-                    'pid' => $storagePid,
-                    'sys_language_uid' => 0,
-                    'l10n_parent' => 0,
-                    'title' => $this->title($definition, $option, $path . '.', $errors),
-                    'tag' => $tag,
-                ];
-                foreach (self::PAGE_LISTS as $field) {
-                    $columns[$field] = $this->pageList($definition, $option[$field] ?? [], $path . '.' . $field, $site, $storagePid, $errors);
-                }
-                $columns += ['sorting' => ++$position * self::SORTING_STEP, 'hidden' => 0, 'deleted' => 0];
-
-                $record = new ManagedRecord(self::OPTION_TABLE, $tag . '@0', 0, $columns, $definition, self::TABLE . '|' . $definition->key . '@0', self::OPTION_COPIED);
-                array_push($optionRecords, ...$this->withTranslations($record, $tag, $option, $path . '.', $site, $errors, $warnings));
-            }
-
             $columns = [
                 'pid' => $storagePid,
                 'sys_language_uid' => 0,
@@ -120,7 +86,7 @@ final readonly class FilterRecords implements RecordType
                     ? $this->pages->resolve($definition, $values['target_pid'], 'target_pid', $site, $storagePid, $errors)
                     : 0,
                 'amount' => $this->amount($definition, $values, $errors),
-                'options' => new Reference(self::OPTION_TABLE, $identities, true),
+                'options' => new Reference(self::OPTION_TABLE, array_map(static fn (int|string $tag): string => $tag . '@0', array_keys($options)), true),
             ];
             foreach (self::SWITCHES as $field) {
                 $value = $values[$field] ?? (bool)$this->default($field);
@@ -139,6 +105,48 @@ final readonly class FilterRecords implements RecordType
 
             $record = new ManagedRecord(self::TABLE, $definition->key . '@0', 0, $columns, $definition, copiedColumns: self::COPIED, replaces: (int)$replaces);
             $filterRecords = $this->withTranslations($record, $definition->key, $values, '', $site, $errors, $warnings);
+            // A translated filter lists translated options, so each option needs one.
+            $languages = array_values(array_unique([
+                ...array_map(static fn (ManagedRecord $record): int => $record->language, array_slice($filterRecords, 1)),
+                ...$translatedLanguages,
+            ]));
+
+            $optionRecords = [];
+            $position = 0;
+            foreach ($options as $key => $option) {
+                $tag = (string)$key;
+                $path = 'options.' . $tag;
+                $error = $this->validateTag($tag);
+                if ($error === '' && isset($tags[strtolower($tag)])) {
+                    $error = 'The tag is also used by ' . $tags[strtolower($tag)] . '.';
+                }
+                if ($error === '' && !is_array($option)) {
+                    $error = 'Expected a mapping of fields.';
+                }
+                if ($error !== '') {
+                    $errors[] = $definition->error($error, $path);
+                    continue;
+                }
+                /** @var array<mixed> $option */
+                $tags[strtolower($tag)] = 'filters.' . $definition->key;
+
+                array_push($errors, ...$this->validateFields($definition, $option, self::OPTION_FIELDS, $path . '.'));
+                $columns = [
+                    'pid' => $storagePid,
+                    'sys_language_uid' => 0,
+                    'l10n_parent' => 0,
+                    'title' => $this->title($definition, $option, $path . '.', $errors),
+                    'tag' => $tag,
+                ];
+                foreach (self::PAGE_LISTS as $field) {
+                    $columns[$field] = $this->pageList($definition, $option[$field] ?? [], $path . '.' . $field, $site, $storagePid, $errors);
+                }
+                $columns += ['sorting' => ++$position * self::SORTING_STEP, 'hidden' => 0, 'deleted' => 0];
+
+                $record = new ManagedRecord(self::OPTION_TABLE, $tag . '@0', 0, $columns, $definition, self::TABLE . '|' . $definition->key . '@0', self::OPTION_COPIED);
+                array_push($optionRecords, ...$this->withTranslations($record, $tag, $option, $path . '.', $site, $errors, $warnings, $languages));
+            }
+
             // A filter comes before its options: they are only adopted through it.
             array_push($records, array_shift($filterRecords), ...$optionRecords, ...$filterRecords);
         }
@@ -291,9 +299,10 @@ final readonly class FilterRecords implements RecordType
      * @param array<mixed> $values
      * @param list<ConfigurationError> $errors
      * @param list<string> $warnings
+     * @param list<int> $requiredLanguages languages that need a translation, also without one in the file
      * @return non-empty-list<ManagedRecord> the record and its translations
      */
-    private function withTranslations(ManagedRecord $record, string $key, array $values, string $path, Site $site, array &$errors, array &$warnings): array
+    private function withTranslations(ManagedRecord $record, string $key, array $values, string $path, Site $site, array &$errors, array &$warnings, array $requiredLanguages = []): array
     {
         $definition = $record->definition;
         $translations = $values['translations'] ?? [];
@@ -326,6 +335,7 @@ final readonly class FilterRecords implements RecordType
                 }
             }
         }
+        $titles += array_fill_keys($requiredLanguages, null);
         ksort($titles);
 
         $records = [$record];
@@ -334,9 +344,15 @@ final readonly class FilterRecords implements RecordType
                 ...$record->columns,
                 'sys_language_uid' => $language,
                 'l10n_parent' => new Reference($record->table, [$record->identity]),
-                'title' => $title,
             ];
-            $records[] = new ManagedRecord($record->table, $key . '@' . $language, $language, $columns, $definition, $record->key());
+            $initialColumns = [];
+            if ($title === null) {
+                unset($columns['title']);
+                $initialColumns = ['title' => $record->value('title')];
+            } else {
+                $columns['title'] = $title;
+            }
+            $records[] = new ManagedRecord($record->table, $key . '@' . $language, $language, $columns, $definition, $record->key(), initialColumns: $initialColumns);
         }
 
         return $records;

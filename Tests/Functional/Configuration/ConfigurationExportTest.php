@@ -75,6 +75,7 @@ final class ConfigurationExportTest extends FunctionalTestCase
         $this->addOption(2, 'news', 'Neuigkeiten', ['sys_language_uid' => 1, 'l10n_parent' => 1]);
         $this->addOption(3, 'events', 'Events', ['sorting' => 1]);
         $this->addOption(4, 'syscat7', 'Category');
+        $this->addOption(5, 'events', 'Termine', ['sys_language_uid' => 1, 'l10n_parent' => 3]);
         $this->addFilter(7, 'Content type', '3,1,4', ['rendertype' => 'checkbox']);
         $this->addFilter(8, 'Inhaltstyp', '3,1,4', ['sys_language_uid' => 1, 'l10n_parent' => 7, 'rendertype' => 'checkbox']);
         $this->addFilter(9, 'Hidden', '', ['hidden' => 1]);
@@ -90,7 +91,7 @@ final class ConfigurationExportTest extends FunctionalTestCase
             'amount' => 0,
             'translations' => ['de' => ['title' => 'Inhaltstyp']],
             'options' => [
-                'events' => ['title' => 'Events'],
+                'events' => ['title' => 'Events', 'translations' => ['de' => ['title' => 'Termine']]],
                 'news' => [
                     'title' => 'News',
                     'automated_tagging' => ['@root', 30],
@@ -100,7 +101,7 @@ final class ConfigurationExportTest extends FunctionalTestCase
         ]]], $this->exportedFile('filters'));
         $this->assertSyncAdopts(FilterRecords::TABLE, [7, 8]);
         self::assertSame(['old-news'], array_values(array_filter(array_column($this->rows(FilterRecords::OPTION_TABLE), 'slug'))));
-        self::assertCount(4, $this->rows(FilterRecords::OPTION_TABLE));
+        self::assertCount(5, $this->rows(FilterRecords::OPTION_TABLE));
     }
 
     #[Test]

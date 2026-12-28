@@ -14,6 +14,7 @@ final readonly class ManagedRecord
      * @param string $parent key of the record a translation or filter option belongs to
      * @param list<string> $copiedColumns columns the translations take over from this record
      * @param int $replaces uid of the record the file takes over explicitly
+     * @param array<string, string> $initialColumns columns only a new record gets, editors own them afterwards
      */
     public function __construct(
         public string $table,
@@ -24,6 +25,7 @@ final readonly class ManagedRecord
         public string $parent = '',
         public array $copiedColumns = [],
         public int $replaces = 0,
+        public array $initialColumns = [],
     ) {
     }
 

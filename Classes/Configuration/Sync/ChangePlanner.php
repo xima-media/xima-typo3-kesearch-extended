@@ -176,6 +176,7 @@ final readonly class ChangePlanner
                 $uids
             );
         }
+        $defined = array_flip(array_map(static fn (ManagedRecord $record): string => $record->key(), $records));
         foreach ($records as $record) {
             $uid = $uids[$record->key()] ?? null;
             if ($uid === null || $record->copiedColumns === []) {
@@ -183,7 +184,7 @@ final readonly class ChangePlanner
             }
             $known = ($linked[$record->table] ?? []) + ($stale[$record->table] ?? []) + ($removed[$record->table] ?? []);
             $copied = array_intersect_key($desired[$record->key()], array_flip($record->copiedColumns));
-            array_push($changes, ...$this->updateOtherTranslations($record->table, $uid, $copied, $known, $uids));
+            array_push($changes, ...$this->updateOtherTranslations($record->table, $uid, $copied, $known, $uids, $defined));
         }
 
         $optionUids = array_values(array_filter(
@@ -301,6 +302,7 @@ final readonly class ChangePlanner
      */
     private function completeColumns(array $records, array $rows, array $uids): array
     {
+        $defined = array_flip(array_map(static fn (ManagedRecord $record): string => $record->key(), $records));
         $managedUids = [];
         foreach ($uids as $key => $uid) {
             $managedUids[explode('|', $key)[0]][] = $uid;
@@ -314,7 +316,8 @@ final readonly class ChangePlanner
             $copiedColumns[$key] = $record->copiedColumns;
             if ($record->language > 0 && $record->parent !== '') {
                 foreach ($copiedColumns[$record->parent] as $column) {
-                    $columns[$column] = $desired[$record->parent][$column];
+                    $value = $desired[$record->parent][$column];
+                    $columns[$column] = $value instanceof Reference ? $this->translateList($value, $record->language, $defined) : $value;
                 }
             } else {
                 foreach ($columns as $column => $value) {
@@ -332,6 +335,29 @@ final readonly class ChangePlanner
         }
 
         return $desired;
+    }
+
+    /**
+     * A translated filter lists the translated options: DataHandler deletes
+     * originals it finds there.
+     *
+     * @param array<string, int> $defined records the files define, by table and identity
+     */
+    private function translateList(Reference $list, int $language, array $defined): Reference
+    {
+        $entries = [];
+        foreach ($list->entries as $entry) {
+            if (is_int($entry)) {
+                array_push($entries, ...array_map(intval(...), array_column($this->repository->findTranslations($list->table, $entry, $language), 'uid')));
+                continue;
+            }
+            $identity = explode('@', $entry)[0] . '@' . $language;
+            if (isset($defined[$list->table . '|' . $identity])) {
+                $entries[] = $identity;
+            }
+        }
+
+        return new Reference($list->table, $entries, $list->keepsOthers);
     }
 
     /**
@@ -353,7 +379,7 @@ final readonly class ChangePlanner
         $pageIds = [(int)$record->value('pid')];
         $isOption = $record->table === FilterRecords::OPTION_TABLE;
         if ($current === null) {
-            return new Change($tracked === null ? 'created' : 'repaired', $record->table, $record->key(), 0, $columns, $tracking, $trackingUid, $pageIds, $columns, $isOption);
+            return new Change($tracked === null ? 'created' : 'repaired', $record->table, $record->key(), 0, [...$record->initialColumns, ...$columns], $tracking, $trackingUid, $pageIds, $columns, $isOption);
         }
 
         $uid = (int)$current['uid'];
@@ -404,15 +430,22 @@ final readonly class ChangePlanner
      * @param array<string, int|string|Reference> $copied
      * @param array<int, mixed> $known uids of records the files own or owned
      * @param array<string, int> $uids
+     * @param array<string, int> $defined records the files define, by table and identity
      * @return list<Change>
      */
-    private function updateOtherTranslations(string $table, int $parentUid, array $copied, array $known, array $uids): array
+    private function updateOtherTranslations(string $table, int $parentUid, array $copied, array $known, array $uids, array $defined): array
     {
         $changes = [];
-        $resolved = Reference::resolveColumns($copied, $uids);
         foreach ($this->repository->findTranslations($table, $parentUid) as $row) {
             $uid = (int)$row['uid'];
-            if (isset($known[$uid]) || ($resolved !== null && Change::hash($row, $resolved) === Change::hash($resolved, $resolved))) {
+            if (isset($known[$uid])) {
+                continue;
+            }
+            $columns = array_map(fn (int|string|Reference $value): int|string|Reference => $value instanceof Reference
+                ? $this->translateList($value, (int)$row['sys_language_uid'], $defined)
+                : $value, $copied);
+            $resolved = Reference::resolveColumns($columns, $uids);
+            if ($resolved !== null && Change::hash($row, $resolved) === Change::hash($resolved, $resolved)) {
                 continue;
             }
             $key = $table . '|' . $parentUid . '@' . $row['sys_language_uid'];
@@ -421,7 +454,7 @@ final readonly class ChangePlanner
                 static fn (string $column): bool => (string)$row[$column] !== (string)$resolved[$column]
             ) !== [];
             $pageIds = [(int)$row['pid'], (int)($copied['pid'] ?? $row['pid'])];
-            $changes[] = new Change('updated translation', $table, $key, $uid, $copied, [], 0, $pageIds, affectsIndex: $affectsIndex);
+            $changes[] = new Change('updated translation', $table, $key, $uid, $columns, [], 0, $pageIds, affectsIndex: $affectsIndex);
         }
 
         return $changes;
