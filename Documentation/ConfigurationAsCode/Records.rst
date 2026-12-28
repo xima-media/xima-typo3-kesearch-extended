@@ -63,7 +63,8 @@ when the options differ:
             title: 'News'
 
 A replaced filter is overwritten with the values of the file. Options of this
-filter that the file does not define stay assigned and are left as they are. A
+filter that no file ever defined stay assigned and are left as they are; one you
+remove from the file later is hidden. A
 replaced indexer configuration is only hidden. The uid has to name a record of
 the storage folder that no file owns. A tag that belongs to an option outside
 the adopted filter is an error, as is a visible indexer configuration of the
@@ -80,7 +81,8 @@ A record whose definition or file disappears, also because the site stops using
 a set, is **hidden**, never deleted, and marked "File removed". Delete it, or
 define it again to take it over. An indexer configuration from a file simply
 disappears, and the next full indexing run removes its index records; a record
-it replaced stays hidden. A page gets the factor of its page properties again.
+it replaced stays hidden. A page follows the page properties again, including a
+factor it inherits from a parent page.
 
 What editors see
 ================
