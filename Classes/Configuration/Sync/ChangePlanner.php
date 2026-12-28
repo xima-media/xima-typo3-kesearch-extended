@@ -109,6 +109,10 @@ final readonly class ChangePlanner
 
             if ($tracked !== null) {
                 $trackingUids[$key] = (int)$tracked['uid'];
+                // A record of a removed definition that an editor made visible again is taken over anew.
+                if ($tracked['source_file'] === '' && $current !== null && !$current['hidden'] && !$current['deleted']) {
+                    $adopted[$key] = true;
+                }
             } else {
                 $current = $this->findAdoptable($record, $parent, $types, $isFree, $collides);
                 if ($current instanceof ConfigurationError) {

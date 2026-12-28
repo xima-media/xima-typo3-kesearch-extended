@@ -43,11 +43,24 @@ final readonly class ConfigurationFiles
                 }
             }
         }
-        foreach (glob($this->siteDirectory($site->getIdentifier()) . '/kesearch/*.yaml') ?: [] as $path) {
-            $files[] = new ConfigurationFile($path, substr($path, strlen(Environment::getProjectPath()) + 1), true);
+        foreach (glob($this->getProjectFileDirectory($site->getIdentifier()) . '/*.yaml') ?: [] as $path) {
+            $files[] = new ConfigurationFile($path, $this->getFileName($path), true);
         }
 
         return $files;
+    }
+
+    public function getProjectFileDirectory(string $siteIdentifier): string
+    {
+        return $this->siteDirectory($siteIdentifier) . '/kesearch';
+    }
+
+    /**
+     * @return string how messages and the tracking table refer to a project file
+     */
+    public function getFileName(string $path): string
+    {
+        return substr($path, strlen(Environment::getProjectPath()) + 1);
     }
 
     /**

@@ -12,6 +12,7 @@ use TYPO3\CMS\Core\Database\Query\QueryBuilder;
 use TYPO3\CMS\Core\Database\ReferenceIndex;
 use TYPO3\CMS\Core\Registry;
 use Xima\XimaTypo3KesearchExtended\IndexerConfiguration\IndexerDefinitions;
+use Xima\XimaTypo3KesearchExtended\Ranking\RankingField;
 use Xima\XimaTypo3KesearchExtended\Suggestion\VocabularyBuilder;
 use Xima\XimaTypo3KesearchExtended\Synonym\SynonymRepository;
 
@@ -31,6 +32,36 @@ final readonly class ManagedRecordRepository
         private CacheManager $cacheManager,
         private Registry $registry,
     ) {
+    }
+
+    /**
+     * @return list<string> tables of the records of the record types
+     */
+    public function managedTables(): array
+    {
+        return self::TABLES;
+    }
+
+    /**
+     * @return list<array<string, mixed>> visible live pages of the default language with a ranking factor
+     */
+    public function findRankedPages(): array
+    {
+        $queryBuilder = $this->createQueryBuilder('pages');
+
+        return $queryBuilder
+            ->select('uid', RankingField::FACTOR)
+            ->from('pages')
+            ->where(
+                $queryBuilder->expr()->isNotNull(RankingField::FACTOR),
+                $queryBuilder->expr()->eq('deleted', 0),
+                $queryBuilder->expr()->eq('hidden', 0),
+                $queryBuilder->expr()->eq('sys_language_uid', 0),
+                $queryBuilder->expr()->eq('t3ver_wsid', 0),
+            )
+            ->orderBy('uid')
+            ->executeQuery()
+            ->fetchAllAssociative();
     }
 
     /**
@@ -104,11 +135,13 @@ final readonly class ManagedRecordRepository
     }
 
     /**
-     * @return list<array<string, mixed>> records of a page and language that are not deleted
+     * @return list<array<string, mixed>> records of a page and language, or all languages, that are not deleted
      */
-    public function findRecords(string $table, int $pageId, int $languageId): array
+    public function findRecords(string $table, int $pageId, ?int $languageId = null): array
     {
-        return $this->findNotDeleted($table, ['pid' => $pageId, 'sys_language_uid' => $languageId]);
+        $language = $languageId === null ? [] : ['sys_language_uid' => $languageId];
+
+        return $this->findNotDeleted($table, ['pid' => $pageId, ...$language]);
     }
 
     /**
