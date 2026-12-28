@@ -135,7 +135,7 @@ final readonly class ConfigurationSynchronizer
             }
             array_push($changes, ...$indexerChanges);
             $this->repository->assertOneConnection($changes);
-            if (!$dryRun && !$this->apply($changes, $uids)) {
+            if (!$this->apply($changes, $uids, $dryRun)) {
                 return new SiteResult($identifier, [], [new ConfigurationError('', 'site ' . $identifier, 'The protection of page content cannot end while the indexer is running, try again afterwards.', true)], $warnings);
             }
 
@@ -153,24 +153,19 @@ final readonly class ConfigurationSynchronizer
      *
      * @param list<Change> $changes
      * @param array<string, int> $uids
-     * @return bool false if nothing was written because the indexer is running
+     * @return bool false if nothing is written because the indexer is running
      */
-    private function apply(array $changes, array $uids): bool
+    private function apply(array $changes, array $uids, bool $dryRun): bool
     {
         $endsProtection = array_filter($changes, static fn (Change $change): bool => $change->unprotectedFolder > 0) !== [];
-        if (!$endsProtection) {
-            $this->repository->apply($changes, $uids);
-
-            return true;
+        if ($dryRun) {
+            return !$endsProtection || !$this->indexerLock->isHeld();
         }
-        if (!$this->indexerLock->acquire()) {
-            return false;
+        $write = fn () => $this->repository->apply($changes, $uids);
+        if ($endsProtection) {
+            return $this->indexerLock->runWhileIdle($write);
         }
-        try {
-            $this->repository->apply($changes, $uids);
-        } finally {
-            $this->indexerLock->release();
-        }
+        $write();
 
         return true;
     }

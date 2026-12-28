@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Xima\XimaTypo3KesearchExtended\Tests\Functional\Configuration;
 
+use Doctrine\DBAL\DriverManager;
+use Doctrine\DBAL\Exception\LockWaitTimeoutException;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use Symfony\Component\Console\Tester\CommandTester;
@@ -18,6 +20,7 @@ use TYPO3\CMS\Core\Utility\GeneralUtility;
 use TYPO3\TestingFramework\Core\Functional\FunctionalTestCase;
 use Xima\XimaTypo3KesearchExtended\Command\SynchroniseConfigurationCommand;
 use Xima\XimaTypo3KesearchExtended\Configuration\Sync\ManagedRecordRepository;
+use Xima\XimaTypo3KesearchExtended\IndexerConfiguration\IndexerLock;
 use Xima\XimaTypo3KesearchExtended\Integration\External\SourceConfiguration;
 use Xima\XimaTypo3KesearchExtended\Ranking\RankingField;
 use Xima\XimaTypo3KesearchExtended\Suggestion\Vocabulary;
@@ -535,6 +538,58 @@ final class IndexerConfigurationSyncTest extends FunctionalTestCase
         $this->update(5, ['hidden' => 0]);
 
         $this->writeFile(self::PAGES . "\n    replaces: 6");
+
+        self::assertStringContainsString('uid 5 indexes the same', $this->sync(expectedExitCode: 1));
+    }
+
+    #[Test]
+    public function dryRunReportsThatTheIndexerRuns(): void
+    {
+        $this->createSiteWithFile(self::PAGES . "\n    index_content_with_restrictions: true");
+        $this->sync();
+        $this->get(Registry::class)->set('tx_kesearch', 'startTimeOfIndexer', time());
+
+        $this->writeFile(self::PAGES);
+
+        self::assertStringContainsString('the indexer is running', $this->sync(['--dry-run' => true], 1));
+    }
+
+    #[Test]
+    public function indexerLockBlocksOtherRunsAndVanishesWithAKilledSync(): void
+    {
+        $other = DriverManager::getConnection($GLOBALS['TYPO3_CONF_VARS']['DB']['Connections']['Default']);
+        $other->executeStatement('SET SESSION innodb_lock_wait_timeout = 1');
+
+        (new IndexerLock($this->getConnectionPool()))->runWhileIdle(function () use ($other): void {
+            // Nothing is committed that a killed process could leave behind.
+            self::assertSame(0, (int)$other->fetchOne("SELECT COUNT(*) FROM sys_registry WHERE entry_namespace = 'tx_kesearch'"));
+            $this->expectException(LockWaitTimeoutException::class);
+            $other->insert('sys_registry', ['entry_namespace' => 'tx_kesearch', 'entry_key' => 'startTimeOfIndexer', 'entry_value' => serialize(time())]);
+        });
+    }
+
+    #[Test]
+    public function visibleRecordLinkedToAnotherSiteConflicts(): void
+    {
+        $this->addRecord(5);
+        $this->createSiteWithFile(self::PAGES);
+        $this->sync();
+        $this->getConnectionPool()->getConnectionForTable(ManagedRecordRepository::TRACKING_TABLE)
+            ->update(ManagedRecordRepository::TRACKING_TABLE, ['site' => 'other'], ['record_uid' => 5]);
+        $this->createSite('other', 30, ['kesearchExtended.storagePid' => 30]);
+        GeneralUtility::mkdir_deep(Environment::getConfigPath() . '/sites/other/kesearch');
+        file_put_contents(Environment::getConfigPath() . '/sites/other/kesearch/search.yaml', 'indexer_configurations: [');
+        $this->update(5, ['hidden' => 0]);
+        $this->writeFile(str_replace('  pages:', '  renamed:', self::PAGES));
+
+        self::assertStringContainsString('uid 5 indexes the same', $this->sync(expectedExitCode: 1));
+    }
+
+    #[Test]
+    public function omittedTextOptionDoesNotMatchAStoredZero(): void
+    {
+        $this->addRecord(5, ['content_fields' => '0']);
+        $this->createSiteWithFile(str_replace("    content_fields: bodytext\n", '', self::PAGES));
 
         self::assertStringContainsString('uid 5 indexes the same', $this->sync(expectedExitCode: 1));
     }

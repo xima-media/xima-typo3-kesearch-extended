@@ -13,8 +13,9 @@ use TYPO3\CMS\Core\Database\ConnectionPool;
  * The lock ke_search holds while it indexes, so that no run starts with the
  * old configurations while they change.
  *
- * It is written past the Registry: that one does not see a lock another process
- * took after its first read, and cannot take one only if it is free.
+ * It is never committed: a run that starts waits until the change is written,
+ * and a killed process leaves no lock behind. It is used past the Registry,
+ * which does not see a lock another process took after its first read.
  */
 final readonly class IndexerLock
 {
@@ -28,26 +29,33 @@ final readonly class IndexerLock
     ) {
     }
 
-    /**
-     * @return bool false while the indexer holds the lock
-     */
-    public function acquire(): bool
+    public function isHeld(): bool
     {
-        try {
-            $this->connectionPool->getConnectionForTable('sys_registry')->insert(
-                'sys_registry',
-                [...self::ENTRY, 'entry_value' => serialize(time())],
-                ['entry_value' => Connection::PARAM_LOB]
-            );
-        } catch (UniqueConstraintViolationException) {
-            return false;
-        }
-
-        return true;
+        return $this->connectionPool->getConnectionForTable('sys_registry')->count('*', 'sys_registry', self::ENTRY) > 0;
     }
 
-    public function release(): void
+    /**
+     * @param \Closure(): void $write
+     * @return bool false while the indexer runs, without calling $write
+     */
+    public function runWhileIdle(\Closure $write): bool
     {
-        $this->connectionPool->getConnectionForTable('sys_registry')->delete('sys_registry', self::ENTRY);
+        return $this->connectionPool->getConnectionForTable('sys_registry')->transactional(
+            static function (Connection $connection) use ($write): bool {
+                try {
+                    $connection->insert(
+                        'sys_registry',
+                        [...self::ENTRY, 'entry_value' => serialize(time())],
+                        ['entry_value' => Connection::PARAM_LOB]
+                    );
+                } catch (UniqueConstraintViolationException) {
+                    return false;
+                }
+                $write();
+                $connection->delete('sys_registry', self::ENTRY);
+
+                return true;
+            }
+        );
     }
 }

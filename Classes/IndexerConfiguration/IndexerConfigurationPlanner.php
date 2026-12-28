@@ -121,17 +121,10 @@ final readonly class IndexerConfigurationPlanner
                 $linked[$candidates[0]] = true;
             }
         }
-        // A record whose definition takes another one is on its own again.
-        $dropped = [];
-        foreach (array_intersect_key($own, $indexers) as $row) {
-            $uid = (int)$row['record_uid'];
-            if (!in_array($uid, $targets, true)) {
-                $dropped[$uid] = true;
-            }
-        }
         foreach ($indexers as $key => $indexer) {
             $duplicates = array_keys(array_filter(
-                array_diff_key($visible, array_diff_key($linked, $dropped)),
+                // Only these get hidden, whoever else links them.
+                array_diff_key($visible, array_flip($targets)),
                 fn (array $record): bool => $this->isSameScope($record, $expected[$key])
             ));
             if ($duplicates !== []) {
@@ -301,7 +294,9 @@ final readonly class IndexerConfigurationPlanner
                 continue;
             }
             $value = (string)$record[$column];
-            if (!array_key_exists($column, $configuration) && ($value === '' || $value === '0')) {
+            // Unlike a number or a checkbox, a text can mean something with "0".
+            $isText = in_array($columns[$column]['config']['type'] ?? '', ['input', 'text'], true);
+            if (!array_key_exists($column, $configuration) && ($value === '' || ($value === '0' && !$isText))) {
                 continue;
             }
             $default = $expected[$column] ?? $columns[$column]['config']['default'] ?? '';
