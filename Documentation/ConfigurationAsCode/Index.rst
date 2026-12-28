@@ -129,7 +129,9 @@ fields have the names of the ke_search records:
 
     As after a translation in the backend, a translated filter lists translated
     options. An option without a title in the file for such a language gets the
-    default title once, which editors can change.
+    default title once, which editors can change. A filter with options can have
+    one translation per language, hidden ones included: two would list the same
+    options, so the synchronisation reports an error.
 
 ``replaces``
     The uid of a filter in the storage folder that this definition takes over.

@@ -255,7 +255,7 @@ final readonly class ChangePlanner
         }
         $resolvedLists = [];
         foreach ($lists as [$record, $filterUid, $parentUid, $language, $optionList]) {
-            $entries = array_filter($this->resolveList($optionList, $uids));
+            $entries = array_unique(array_filter($this->resolveList($optionList, $uids)));
             $resolvedLists[] = [$record, $filterUid, $parentUid, $language, $entries];
             if ($filterUid > 0) {
                 $finalLists[$filterUid] = $entries;
@@ -263,11 +263,23 @@ final readonly class ChangePlanner
         }
 
         $errors = [];
+        $plannedOwners = [];
         foreach ($resolvedLists as [$record, $filterUid, $parentUid, $language, $entries]) {
             if ($language === 0) {
                 continue;
             }
             foreach ($entries as $uid) {
+                foreach ($plannedOwners[$uid] ?? [] as [$ownerUid, $ownerParentUid, $ownerLanguage]) {
+                    // Translations of one filter may share an option across languages.
+                    if ($parentUid === 0 || $ownerParentUid !== $parentUid || $ownerLanguage === $language) {
+                        $message = 'The option ' . $uid . ' would be assigned to the filters with uid ' . $ownerUid . ' and ' . $filterUid . ', keep one of them.';
+                        $errors[] = $record->definition->error($message, 'options', true);
+                    }
+                }
+                $plannedOwners[$uid][] = [$filterUid, $parentUid, $language];
+                if (!is_int($uid)) {
+                    continue;
+                }
                 foreach ($this->foreignListings($uid, $filterUid, $parentUid, $language, $finalLists) as $otherUid) {
                     $errors[] = $record->definition->error('The option with uid ' . $uid . ' is also assigned to the filter with uid ' . $otherUid . ', remove it there.', 'options', true);
                 }
@@ -284,13 +296,13 @@ final readonly class ChangePlanner
 
     /**
      * @param array<string, int> $uids
-     * @return list<int>
+     * @return list<int|string> a record still to create has no uid yet and stays listed by its identity
      */
     private function resolveList(int|string|Reference $options, array $uids): array
     {
         if ($options instanceof Reference) {
             return array_map(
-                static fn (int|string $entry): int => is_int($entry) ? $entry : ($uids[$options->table . '|' . $entry] ?? 0),
+                static fn (int|string $entry): int|string => is_int($entry) ? $entry : ($uids[$options->table . '|' . $entry] ?? $entry),
                 $options->entries
             );
         }
@@ -299,7 +311,7 @@ final readonly class ChangePlanner
     }
 
     /**
-     * @param array<int, array<int, int>> $finalLists
+     * @param array<int, array<int, int|string>> $finalLists
      * @return list<int>
      */
     private function foreignListings(int $uid, int $filterUid, int $parentUid, int $language, array $finalLists): array

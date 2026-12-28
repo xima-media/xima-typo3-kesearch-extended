@@ -262,6 +262,23 @@ final class FilterSyncTest extends FunctionalTestCase
     }
 
     #[Test]
+    public function twoTranslationsGainingTheSameOptionAreAnError(): void
+    {
+        $this->addOption(1, 'news', 'News');
+        $this->addOption(2, 'products', 'Products');
+        $this->addFilter(7, 'Topic', '1,2');
+        $this->addFilter(8, 'Thema', '1,2', language: 1, parent: 7);
+        $this->addFilter(9, 'Thema', '1,2', language: 1, parent: 7);
+        $this->createSiteWithFile(str_replace("    title: 'Topic'", "    title: 'Topic'\n    replaces: 7", self::TOPIC));
+
+        $output = $this->sync(expectedExitCode: 1);
+
+        self::assertStringContainsString('The option news@1 would be assigned to the filters with uid 8 and 9', $output);
+        self::assertSame(['1,2', '1,2', '1,2'], array_column($this->filters(), 'options'));
+        self::assertCount(2, $this->options());
+    }
+
+    #[Test]
     public function onlyTheLanguagesOfAFilterAddOptionTranslations(): void
     {
         $this->createSiteWithFile(self::TOPIC);

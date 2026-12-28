@@ -362,7 +362,7 @@ final class ConfigurationExportTest extends FunctionalTestCase
     }
 
     #[Test]
-    public function translationWithAHiddenSecondOneIsSkipped(): void
+    public function filterWithAHiddenSecondTranslationIsSkipped(): void
     {
         $this->addOption(1, 'news', 'News');
         $this->addFilter(7, 'Topic', '1');
@@ -371,8 +371,8 @@ final class ConfigurationExportTest extends FunctionalTestCase
 
         $output = $this->export();
 
-        self::assertStringContainsString('translations 8 skipped: keep one per language, hidden ones included.', $output);
-        self::assertFileExists($this->path('filters'));
+        self::assertStringContainsString('filter 7 skipped: keep one translation per language, hidden ones included.', $output);
+        self::assertFileDoesNotExist($this->path('filters'));
     }
 
     #[Test]
