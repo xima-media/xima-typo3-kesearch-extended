@@ -540,7 +540,7 @@ final class ConfigurationExportTest extends FunctionalTestCase
 
         $output = $this->export(['--force' => true]);
 
-        self::assertStringContainsString('filter 7 skipped: its options would change their order', $output);
+        self::assertStringContainsString('filter 7 skipped: files already define its options.', $output);
         self::assertSame('news', $this->exportedFile('indexer_configurations')['indexer_configurations']['pages']['filteroption']);
         $this->assertSyncAdopts(self::INDEXER, [5]);
     }
@@ -579,6 +579,7 @@ final class ConfigurationExportTest extends FunctionalTestCase
         $indexer = "indexer_configurations:\n  old:\n    title: Old\n    type: page\n    startingpoints_recursive: [30]\n";
         $ranking = "ranking:\n  pages:\n    30: 3\n";
         yield 'synonym group' => ['synonyms', $synonyms, $synonyms];
+        yield 'renamed synonym group' => ['synonyms', $synonyms, str_replace('  tv:', '  television:', $synonyms)];
         yield 'filter' => ['filters', $filter, $filter];
         yield 'option of a renamed filter' => ['filters', $filter, str_replace('  old:', '  renamed:', $filter)];
         yield 'indexer configuration' => ['indexer_configurations', $indexer, $indexer];
@@ -622,6 +623,8 @@ final class ConfigurationExportTest extends FunctionalTestCase
             $this->initializeEnvironment(...[...$paths, $configPath]);
             unlink($link);
         }
+        $content = str_replace('  tv:', '  television:', $content);
+        $this->writeFile('synonyms', $content);
         $this->addBackendRecords();
 
         $output = $this->export(['--force' => true, '--type' => 'synonyms'], Command::FAILURE);
@@ -682,6 +685,40 @@ final class ConfigurationExportTest extends FunctionalTestCase
 
         self::assertStringContainsString('synonyms.yaml holds imported records or cannot be read', $output);
         self::assertStringEqualsFile($this->path('synonyms'), 'synonyms: [');
+    }
+
+    #[Test]
+    public function filterIsRetriedOnceAFileThatStaysDisablesTheSetFilter(): void
+    {
+        $this->createSite('main', 1, ['kesearchExtended.storagePid' => 20], ['probe/filter']);
+        $this->addOption(1, 'news', 'News');
+        $this->addOption(2, 'events', 'Events');
+        $this->addFilter(7, 'Topic', '1,2', ['alphabeticalsorting' => 0]);
+        $this->writeFile('synonyms', "filters:\n  content:\n    disabled: true\n");
+
+        $this->export();
+
+        self::assertSame(['news', 'events'], array_keys($this->exportedFile('filters')['filters']['topic']['options']));
+        $this->assertSyncAdopts(FilterRecords::TABLE, [7]);
+    }
+
+    #[Test]
+    public function fileThatStaysIsReadAlsoIfTheTrackingCannotNameIt(): void
+    {
+        $outside = sys_get_temp_dir() . '/k' . bin2hex(random_bytes(2));
+        mkdir($outside . '/sites/main/kesearch', 0777, true);
+        copy(Environment::getConfigPath() . '/sites/main/config.yaml', $outside . '/sites/main/config.yaml');
+        file_put_contents($outside . '/sites/main/kesearch/search.yaml', "synonyms:\n  laptop:\n    terms: [laptop, ultrabook]\n");
+        $this->addSynonym(1, "laptop\nnotebook", 0);
+
+        try {
+            $this->exportWithConfigPath($outside, Command::SUCCESS, 'synonyms');
+            $exported = (array)Yaml::parseFile($outside . '/sites/main/kesearch/synonyms.yaml');
+        } finally {
+            GeneralUtility::rmdir($outside, true);
+        }
+
+        self::assertSame(['laptop-2'], array_keys($exported['synonyms']));
     }
 
     /** One record of each type no file owns. */

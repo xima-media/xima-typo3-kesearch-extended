@@ -73,9 +73,14 @@ final readonly class ConfigurationExporter
         $types = array_values(array_intersect(self::TYPES, $types));
         $tracking = $this->repository->findTracking(...$this->repository->managedTables(), ...self::PAYLOAD_TABLES);
         $managedFiles = array_values(array_unique(array_filter(array_column($tracking, 'source_file'))));
-        $replaceable = array_diff(array_map($getName, $types), $managedFiles);
-        // A type without a section stays without one and keeps its file, so what
-        // that file defines counts for the other types.
+        // Paths by type: the files the export may overwrite.
+        $replaceable = [];
+        foreach ($types as $type) {
+            if (!in_array($getName($type), $managedFiles, true)) {
+                $replaceable[$type] = $directory . $type . '.yaml';
+            }
+        }
+        // A file that gets no section stays, so what it defines counts for the others.
         $warnings = [];
         do {
             $context = $this->createContext($site, $storagePid, $tracking, $replaceable);
@@ -85,15 +90,16 @@ final readonly class ConfigurationExporter
                 $sections[$type] = $this->exporter($type)->export($context);
                 $typeWarnings[$type] = array_slice($context->warnings, $known);
             }
-            $settled = $this->findSettledTypes($sections);
-            foreach (array_intersect_key($typeWarnings, array_flip($settled)) as $skipped) {
-                array_push($warnings, ...$skipped);
+            $kept = $this->findKeptType($sections, $replaceable);
+            foreach ($typeWarnings as $type => $skipped) {
+                if ($type === $kept) {
+                    array_push($warnings, ...$skipped);
+                }
             }
-            $types = array_diff($types, $settled);
-            $replaceable = array_diff($replaceable, array_map($getName, $settled));
-        } while ($settled !== []);
+            $types = array_diff($types, [$kept]);
+            unset($replaceable[$kept]);
+        } while ($kept !== null);
         $context->warnings = [...$warnings, ...$context->warnings];
-
         $errors = [];
         $contents = [];
         foreach (array_filter($sections) as $type => $section) {
@@ -122,20 +128,24 @@ final readonly class ConfigurationExporter
     }
 
     /**
-     * Indexer configurations are decided last: they only get a section once the
-     * files that stay provide their filter options.
+     * Filters and indexer configurations come last: what they can write depends
+     * on which files stay.
      *
      * @param array<string, array<mixed>> $sections by type
-     * @return list<string> types without a section
+     * @param array<string, string> $replaceable paths by type
+     * @return string|null type whose file was taken for replaceable but stays
      */
-    private function findSettledTypes(array $sections): array
+    private function findKeptType(array $sections, array $replaceable): ?string
     {
-        $empty = array_keys(array_filter($sections, static fn (array $section): bool => $section === []));
-        $others = array_values(array_diff($empty, [IndexerDefinitions::SECTION]));
+        $dependent = [$this->filterRecords->section(), IndexerDefinitions::SECTION];
+        foreach ([...array_diff(self::TYPES, $dependent), ...$dependent] as $type) {
+            if (($sections[$type] ?? null) === [] && isset($replaceable[$type]) && is_file($replaceable[$type])) {
+                return $type;
+            }
+        }
 
-        return $others === [] ? $empty : $others;
+        return null;
     }
-
     private function isInProject(string $path): bool
     {
         return str_starts_with((string)realpath($path), realpath(Environment::getProjectPath()) . '/');
@@ -143,21 +153,34 @@ final readonly class ConfigurationExporter
 
     /**
      * An imported file can be reached under a name the tracking does not know,
-     * for example through a linked directory, so its definitions count too.
+     * for example through a linked directory. So the files the site imported
+     * from are compared by where they are, and what the file defines counts too.
      *
      * @param list<array<string, mixed>> $tracking tracking rows of all sites
      */
     private function mayHoldImportedRecords(Site $site, int $storagePid, array $tracking, string $path): bool
     {
+        $tracking = array_filter(
+            $tracking,
+            static fn (array $row): bool => $row['site'] === $site->getIdentifier() && (string)$row['source_file'] !== ''
+        );
+        foreach (array_column($tracking, 'source_file') as $name) {
+            if (str_starts_with((string)$name, 'EXT:')) {
+                continue;
+            }
+            // A file that is gone under its recorded name may be this one.
+            $imported = realpath(Environment::getProjectPath() . '/' . $name);
+            if ($imported === false || $imported === realpath($path)) {
+                return true;
+            }
+        }
         [$definitions, $errors] = $this->reader->read([new ConfigurationFile($path, $this->files->getFileName($path), true)]);
         if ($errors !== []) {
             return true;
         }
         $imported = [];
         foreach ($tracking as $row) {
-            if ($row['site'] === $site->getIdentifier() && (string)$row['source_file'] !== '') {
-                $imported[(string)$row['tablename']][] = explode('@', (string)$row['identity'])[0];
-            }
+            $imported[(string)$row['tablename']][] = explode('@', (string)$row['identity'])[0];
         }
 
         $rankings = [];
@@ -313,13 +336,13 @@ final readonly class ConfigurationExporter
 
     /**
      * @param list<array<string, mixed>> $tracking tracking rows of all sites
-     * @param array<string> $replaceable files the export may overwrite, whose keys are free
+     * @param array<string, string> $replaceable paths of the files the export may overwrite, whose keys are free
      */
     private function createContext(Site $site, int $storagePid, array $tracking, array $replaceable): ExportContext
     {
         $files = array_values(array_filter(
             $this->files->findForSite($site),
-            static fn (ConfigurationFile $file): bool => !in_array($file->name, $replaceable, true)
+            static fn (ConfigurationFile $file): bool => !in_array($file->path, $replaceable, true)
         ));
         // Their errors count only once the new files are in place, when the dry run checks them.
         [$definitions] = $this->reader->read($files);

@@ -1,0 +1,5 @@
+filters:
+  content:
+    title: Content
+    options:
+      news: { title: News }
