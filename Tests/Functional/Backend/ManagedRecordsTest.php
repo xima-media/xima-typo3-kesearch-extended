@@ -148,6 +148,41 @@ final class ManagedRecordsTest extends FunctionalTestCase
     }
 
     #[Test]
+    public function disabledDefinitionsLockOnlyTheirVisibilityField(): void
+    {
+        $synonym = $this->managedUid(SynonymRepository::TABLE);
+        $this->writeFile("synonyms:\n  laptop: { disabled: true }\n");
+        $this->sync();
+
+        self::assertSame(['hidden'], $this->readOnly($this->compile(SynonymRepository::TABLE, $synonym)));
+        self::assertStringContainsString('Managed in file', $this->badge(SynonymRepository::TABLE, $synonym));
+    }
+
+    #[Test]
+    public function disabledIndexerDefinitionLocksOnlyItsVisibilityField(): void
+    {
+        $this->writeFile("indexer_configurations:\n  pages: { disabled: true }\n");
+        $this->sync();
+
+        self::assertSame(['hidden'], $this->readOnly($this->compile(IndexerDefinitions::TABLE, 5)));
+        self::assertStringContainsString('Managed in file', $this->badge(IndexerDefinitions::TABLE, 5));
+    }
+
+    #[Test]
+    public function unchangedImportsBackfillTheirManagedColumns(): void
+    {
+        $table = 'tx_ximatypo3kesearchextended_managed';
+        $connection = $this->getConnectionPool()->getConnectionForTable($table);
+        $connection->update($table, ['payload' => ''], ['tablename' => SynonymRepository::TABLE]);
+
+        $this->sync();
+
+        $uid = $this->managedUid(SynonymRepository::TABLE);
+        self::assertStringContainsString('Managed in file', $this->badge(SynonymRepository::TABLE, $uid));
+        self::assertContains('terms', $this->readOnly($this->compile(SynonymRepository::TABLE, $uid)));
+    }
+
+    #[Test]
     public function formLocksTheFieldsTheFileManages(): void
     {
         $synonym = $this->compile(SynonymRepository::TABLE, $this->managedUid(SynonymRepository::TABLE));

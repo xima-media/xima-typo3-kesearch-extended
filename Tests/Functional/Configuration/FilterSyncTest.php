@@ -149,6 +149,50 @@ final class FilterSyncTest extends FunctionalTestCase
     }
 
     #[Test]
+    public function unmanagedOptionLinksOnTranslationsArePreserved(): void
+    {
+        $this->createSiteWithFile(self::FILTERS);
+        $this->sync();
+        $this->addOption(90, 'syscat7', 'Category');
+        [$filter, $translation] = $this->filters();
+        $connection = $this->getConnectionPool()->getConnectionForTable(FilterRecords::TABLE);
+        $connection->update(FilterRecords::TABLE, ['options' => $filter['options'] . ',90'], ['uid' => $filter['uid']]);
+        $connection->update(FilterRecords::TABLE, ['options' => $translation['options'] . ',90'], ['uid' => $translation['uid']]);
+        $this->writeFile(self::FILTERS . "\n");
+
+        $this->sync();
+
+        self::assertStringEndsWith(',90', $this->filters()[1]['options']);
+        self::assertStringEndsWith(',90', $this->filters()[0]['options']);
+
+        $this->addOption(91, 'syscat7', 'Kategorie', language: 1, parent: 90);
+        $this->writeFile(self::FILTERS . "\n\n");
+        $this->sync();
+
+        self::assertStringEndsWith(',91', $this->filters()[1]['options']);
+        self::assertStringEndsWith(',90', $this->filters()[0]['options']);
+    }
+
+    #[Test]
+    public function movingATranslationKeepsItsUnmanagedOptionLinks(): void
+    {
+        $this->createSiteWithFile(self::FILTERS);
+        $this->sync();
+        $this->addOption(90, 'syscat7', 'Category');
+        [$filter, $translation] = $this->filters();
+        $this->getConnectionPool()->getConnectionForTable(FilterRecords::TABLE)->update(
+            FilterRecords::TABLE,
+            ['options' => $translation['options'] . ',90', 'pid' => 30],
+            ['uid' => $translation['uid']]
+        );
+        $this->writeFile(self::FILTERS . "\n");
+
+        $this->sync();
+
+        self::assertSame($translation['options'] . ',90', $this->filters()[1]['options']);
+    }
+
+    #[Test]
     public function savingATranslatedFilterInTheBackendKeepsItsOptions(): void
     {
         $this->getConnectionPool()->getConnectionForTable('be_users')->insert('be_users', ['uid' => 1, 'username' => 'admin', 'admin' => 1]);

@@ -37,12 +37,20 @@ final readonly class ManagedRecordStates
             return new ManagedRecordState(ManagedStatus::FileRemoved);
         }
 
-        // An indexer configuration has no columns: the file takes the place of the whole record.
-        $columns = $isIndexer ? null : array_values(array_map(strval(...), (array)json_decode((string)$tracking['payload'], true)));
-        // Without a hash, all the file says about the record is that it is hidden.
-        $isOutOfSync = (string)$tracking['record_hash'] === ''
-            ? (string)$tracking['payload'] !== '' && !$record['hidden']
-            : Change::hash($this->withoutUnmanagedOptions($record), array_flip((array)$columns)) !== $tracking['record_hash'];
+        $payload = (string)$tracking['payload'];
+        $hasHash = (string)$tracking['record_hash'] !== '';
+        if ($isIndexer && $payload !== '') {
+            // An indexer configuration has no columns: the file takes the place of the whole record.
+            $columns = null;
+        } elseif (!$hasHash) {
+            // A disabled definition only enforces that the record stays hidden.
+            $columns = ['hidden'];
+        } else {
+            $columns = array_values(array_map(strval(...), (array)json_decode($payload, true)));
+        }
+        $isOutOfSync = $hasHash
+            ? $payload === '' || Change::hash($this->withoutUnmanagedOptions($record), array_flip($columns ?? [])) !== $tracking['record_hash']
+            : !$record['hidden'];
 
         return new ManagedRecordState(
             $isOutOfSync ? ManagedStatus::OutOfSync : ManagedStatus::Managed,
