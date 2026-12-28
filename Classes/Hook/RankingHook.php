@@ -26,7 +26,7 @@ final readonly class RankingHook
      */
     public function registerAdditionalFields(array &$additionalFields): void
     {
-        $this->filePageRankings->forget();
+        $this->filePageRankings->read();
         $additionalFields[] = RankingField::FACTOR;
         $additionalFields[] = RankingField::KEYWORDS;
     }

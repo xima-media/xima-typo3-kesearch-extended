@@ -249,13 +249,19 @@ final class PageRankingSyncTest extends FunctionalTestCase
         $this->sync();
         self::assertSame(2.0, $this->factorOfPage41());
 
+        $this->startRun();
         $this->writeFile($this->ranking('40: 2.5'));
         $this->sync();
         self::assertSame(2.0, $this->factorOfPage41());
 
+        $this->startRun();
+        self::assertSame(2.5, $this->factorOfPage41());
+    }
+
+    private function startRun(): void
+    {
         $additionalFields = [];
         GeneralUtility::makeInstance(RankingHook::class)->registerAdditionalFields($additionalFields);
-        self::assertSame(2.5, $this->factorOfPage41());
     }
 
     private function factorOfPage41(): float
@@ -264,6 +270,19 @@ final class PageRankingSyncTest extends FunctionalTestCase
         $this->get(EventDispatcherInterface::class)->dispatch($event);
 
         return (float)$event->getFieldValues()[RankingField::FACTOR];
+    }
+
+    #[Test]
+    public function siteNamedZeroKeepsItsPage(): void
+    {
+        $this->createSite('0', 1, ['kesearchExtended.storagePid' => 20]);
+        $this->writeFile($this->ranking('40: 2.0'), '0');
+        $this->createSite('other', 30, ['kesearchExtended.storagePid' => 30]);
+        $this->writeFile("ranking:\n  pages:\n    40: 3.0\n", 'other');
+
+        $output = $this->sync(['--dry-run' => true], 1);
+
+        self::assertStringContainsString('The site 0 already sets the factor of this page.', $output);
     }
 
     private function ranking(string ...$entries): string

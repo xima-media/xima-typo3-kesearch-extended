@@ -94,7 +94,7 @@ final readonly class PageRankingPlanner
                 $owners[(int)$row['record_uid']] = (string)$row['site'];
             }
         }
-        $elsewhere = array_filter($plannedOwners + $owners);
+        $elsewhere = array_filter($plannedOwners + $owners, static fn (string $owner): bool => $owner !== '');
 
         $changes = [];
         $errors = [];

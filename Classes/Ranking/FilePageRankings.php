@@ -9,7 +9,7 @@ use Xima\XimaTypo3KesearchExtended\Configuration\Sync\ManagedRecordRepository;
 /**
  * The ranking factors the configuration files set on pages, as of the last
  * successful import. They are never written to the pages. An indexing run reads
- * them once, so an import during the run cannot give siblings different factors.
+ * them when it starts, so an import during the run cannot give siblings different factors.
  */
 class FilePageRankings
 {
@@ -28,18 +28,19 @@ class FilePageRankings
      */
     public function findAll(): array
     {
-        if ($this->factors === null) {
-            $this->factors = [];
-            foreach ($this->repository->findPageRankings() as $row) {
-                $this->factors[(int)$row['record_uid']] = (string)json_decode((string)$row['payload'], true, flags: JSON_THROW_ON_ERROR)['factor'];
-            }
-        }
-
-        return $this->factors;
+        return $this->factors ?? $this->read();
     }
 
-    public function forget(): void
+    /**
+     * @return array<int, string> the factors as of now, which findAll() returns from then on
+     */
+    public function read(): array
     {
-        $this->factors = null;
+        $factors = [];
+        foreach ($this->repository->findPageRankings() as $row) {
+            $factors[(int)$row['record_uid']] = (string)json_decode((string)$row['payload'], true, flags: JSON_THROW_ON_ERROR)['factor'];
+        }
+
+        return $this->factors = $factors;
     }
 }
