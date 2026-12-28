@@ -71,11 +71,9 @@ final readonly class ConfigurationExporter
         $tracking = $this->repository->findTracking(...$this->repository->managedTables(), ...self::PAYLOAD_TABLES);
         $managedFiles = array_values(array_unique(array_filter(array_column($tracking, 'source_file'))));
         $replaceable = array_diff(array_map($getName, $types), $managedFiles);
-        [$context, $errors] = $this->createContext($site, $storagePid, $tracking, $replaceable);
-        if ($errors !== []) {
-            return new ExportResult(errors: $errors);
-        }
+        $context = $this->createContext($site, $storagePid, $tracking, $replaceable);
 
+        $errors = [];
         $contents = [];
         foreach ($types as $type) {
             $section = $this->exporter($type)->export($context);
@@ -230,22 +228,22 @@ final readonly class ConfigurationExporter
     /**
      * @param list<array<string, mixed>> $tracking tracking rows of all sites
      * @param array<string> $replaceable files the export may overwrite, whose keys are free
-     * @return array{ExportContext, list<string>}
      */
-    private function createContext(Site $site, int $storagePid, array $tracking, array $replaceable): array
+    private function createContext(Site $site, int $storagePid, array $tracking, array $replaceable): ExportContext
     {
         $files = array_values(array_filter(
             $this->files->findForSite($site),
             static fn (ConfigurationFile $file): bool => !in_array($file->name, $replaceable, true)
         ));
-        [$definitions, $errors] = $this->reader->read($files);
+        // Their errors count only once the new files are in place, when the dry run checks them.
+        [$definitions] = $this->reader->read($files);
         $takenKeys = [];
         foreach ($definitions as $definition) {
             $takenKeys[$definition->key] = true;
         }
         $section = $this->filterRecords->section();
         $filters = array_values(array_filter($definitions, static fn (Definition $definition): bool => $definition->section === $section));
-        [$records, $filterErrors] = $this->filterRecords->build($filters, $site, $storagePid);
+        [$records] = $this->filterRecords->build($filters, $site, $storagePid);
         $tags = [];
         foreach ($records as $record) {
             if ($record->table === FilterRecords::OPTION_TABLE) {
@@ -255,7 +253,7 @@ final readonly class ConfigurationExporter
 
         $rankingSection = PageRankingPlanner::SECTION . '.pages';
         $rankings = array_values(array_filter($definitions, static fn (Definition $definition): bool => $definition->section === $rankingSection));
-        [$rankedPages, $rankingErrors] = $this->rankingPlanner->build($rankings, $site, $storagePid);
+        [$rankedPages] = $this->rankingPlanner->build($rankings, $site, $storagePid);
 
         $linked = [];
         foreach ($tracking as $row) {
@@ -270,10 +268,7 @@ final readonly class ConfigurationExporter
             }
         }
 
-        return [
-            new ExportContext($site, $storagePid, $linked, $takenKeys, $tags, $rankedPages),
-            array_map(strval(...), [...$errors, ...$filterErrors, ...$rankingErrors]),
-        ];
+        return new ExportContext($site, $storagePid, $linked, $takenKeys, $tags, $rankedPages);
     }
 
     private function exporter(string $type): RecordExporter

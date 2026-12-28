@@ -60,9 +60,7 @@ final readonly class ConfigurationFiles
      */
     public function getFileName(string $path): string
     {
-        $projectPath = Environment::getProjectPath() . '/';
-
-        return str_starts_with($path, $projectPath) ? substr($path, strlen($projectPath)) : $path;
+        return substr($path, strlen(Environment::getProjectPath()) + 1);
     }
 
     /**

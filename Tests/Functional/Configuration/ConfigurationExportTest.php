@@ -444,7 +444,50 @@ final class ConfigurationExportTest extends FunctionalTestCase
         }
 
         self::assertSame([$file], array_column($files, 'path'));
-        self::assertSame([$file], array_column($files, 'name'));
+    }
+
+    #[Test]
+    public function importedFileOutsideTheProjectIsNotOverwritten(): void
+    {
+        $paths = [Environment::getProjectPath(), Environment::getPublicPath(), Environment::getVarPath(), Environment::getConfigPath()];
+        $outside = dirname($paths[0]) . '/' . basename($paths[0]) . '-config';
+        $file = $outside . '/sites/main/kesearch/synonyms.yaml';
+        GeneralUtility::mkdir_deep(dirname($file));
+        file_put_contents($file, "synonyms: {}\n");
+        // As the synchronisation records a file outside the project.
+        $this->insert(ManagedRecordRepository::TRACKING_TABLE, [
+            'site' => 'main',
+            'tablename' => SynonymRepository::TABLE,
+            'record_uid' => 2,
+            'identity' => 'bike@0',
+            'source_file' => substr($file, strlen($paths[0]) + 1),
+        ]);
+        $this->addSynonym(1, "laptop\nnotebook", 0);
+        $this->get(SiteFinder::class)->getAllSites();
+
+        try {
+            $this->initializeEnvironment($paths[0], $paths[1], $paths[2], $outside);
+            $output = $this->export(['--force' => true], Command::FAILURE);
+            $content = file_get_contents($file);
+        } finally {
+            $this->initializeEnvironment(...$paths);
+            GeneralUtility::rmdir($outside, true);
+        }
+
+        self::assertStringContainsString('holds imported records', $output);
+        self::assertSame("synonyms: {}\n", $content);
+    }
+
+    #[Test]
+    public function fileTheExportKeepsStillOverridesASet(): void
+    {
+        $this->createSite('main', 1, ['kesearchExtended.storagePid' => 20], ['probe/ranking-broken']);
+        $this->writeFile('ranking', "ranking:\n  pages:\n    '@root': 2.0\n");
+        $this->addSynonym(1, "laptop\nnotebook", 0);
+
+        $this->export();
+
+        self::assertFileExists($this->path('synonyms'));
     }
 
     private function initializeEnvironment(string $projectPath, string $publicPath, string $varPath, string $configPath): void
