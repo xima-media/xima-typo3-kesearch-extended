@@ -33,6 +33,7 @@ final readonly class FilterRecords implements RecordType
 
     public function __construct(
         private ManagedRecordRepository $repository,
+        private PageReferences $pages,
     ) {
     }
 
@@ -116,7 +117,7 @@ final readonly class FilterRecords implements RecordType
                 'title' => $this->title($definition, $values, '', $errors),
                 'rendertype' => $this->renderType($definition, $values, $errors),
                 'target_pid' => isset($values['target_pid'])
-                    ? $this->page($definition, $values['target_pid'], 'target_pid', $site, $storagePid, $errors)
+                    ? $this->pages->resolve($definition, $values['target_pid'], 'target_pid', $site, $storagePid, $errors)
                     : 0,
                 'amount' => $this->amount($definition, $values, $errors),
                 'options' => new Reference(self::OPTION_TABLE, $identities, true),
@@ -426,33 +427,10 @@ final readonly class FilterRecords implements RecordType
         }
         $pageIds = [];
         foreach ($pages as $page) {
-            $pageIds[] = $this->page($definition, $page, $field, $site, $storagePid, $errors);
+            $pageIds[] = $this->pages->resolve($definition, $page, $field, $site, $storagePid, $errors);
         }
 
         return implode(',', $pageIds);
-    }
-
-    /**
-     * @param list<ConfigurationError> $errors
-     */
-    private function page(Definition $definition, mixed $page, string $field, Site $site, int $storagePid, array &$errors): int
-    {
-        $pageId = match ($page) {
-            '@root' => $site->getRootPageId(),
-            '@storage' => $storagePid,
-            default => $page,
-        };
-        if (!is_int($pageId) || ($pageId <= 0 && $page !== '@storage')) {
-            $errors[] = $definition->error('Expected a page uid, "@root" or "@storage".', $field);
-
-            return 0;
-        }
-        // A missing storage folder is reported once, for the site.
-        if ($page !== '@storage' && !$this->repository->pageExists($pageId)) {
-            $errors[] = $definition->error('Page ' . $pageId . ' does not exist.', $field, true);
-        }
-
-        return $pageId;
     }
 
     private function default(string $field): int

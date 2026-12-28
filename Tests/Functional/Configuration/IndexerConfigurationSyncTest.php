@@ -1,0 +1,387 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Xima\XimaTypo3KesearchExtended\Tests\Functional\Configuration;
+
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\Test;
+use Symfony\Component\Console\Tester\CommandTester;
+use Tpwd\KeSearch\Indexer\IndexerRunner;
+use Tpwd\KeSearch\Service\IndexerConfigurationService;
+use TYPO3\CMS\Core\Cache\CacheManager;
+use TYPO3\CMS\Core\Core\Environment;
+use TYPO3\CMS\Core\Localization\LanguageServiceFactory;
+use TYPO3\CMS\Core\Utility\GeneralUtility;
+use TYPO3\TestingFramework\Core\Functional\FunctionalTestCase;
+use Xima\XimaTypo3KesearchExtended\Command\SynchroniseConfigurationCommand;
+use Xima\XimaTypo3KesearchExtended\Integration\External\SourceConfiguration;
+use Xima\XimaTypo3KesearchExtended\Ranking\RankingField;
+use Xima\XimaTypo3KesearchExtended\Suggestion\VocabularyBuilder;
+
+final class IndexerConfigurationSyncTest extends FunctionalTestCase
+{
+    use SiteTrait;
+
+    private const PAGES = <<<'YAML'
+        indexer_configurations:
+          pages:
+            title: 'Pages'
+            type: page
+            startingpoints_recursive: '@root'
+            index_page_doctypes: 1
+            content_fields: bodytext
+            contenttypes: [text]
+        YAML;
+
+    private const TABLE = 'tx_kesearch_indexerconfig';
+
+    protected array $testExtensionsToLoad = [
+        'tpwd/ke_search',
+        'xima/xima-typo3-kesearch-extended',
+    ];
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->importCSVDataSet(__DIR__ . '/../Fixtures/configuration.csv');
+        $this->insert('be_users', ['uid' => 1, 'username' => 'admin', 'admin' => 1]);
+        $this->insert('tt_content', ['pid' => 1, 'CType' => 'text', 'header' => 'Notebook', 'bodytext' => 'Notebook']);
+    }
+
+    protected function tearDown(): void
+    {
+        GeneralUtility::rmdir(Environment::getConfigPath() . '/sites', true);
+        $this->get(CacheManager::class)->flushCaches();
+        parent::tearDown();
+    }
+
+    #[Test]
+    public function fileConfigurationIsIndexedWithItsTagAndRankingFactor(): void
+    {
+        $this->createSiteWithFile(implode("\n", [
+            self::PAGES,
+            '    filteroption: news',
+            '    ranking_factor: 1.5',
+            "    custom_option: 'kept'",
+            '  docs:',
+            "    title: 'Documentation'",
+            '    type: kesearch_extended_external',
+            '    adapter: sitemap',
+            "    source_url: 'https://docs.example.org/sitemap.xml'",
+            'filters:',
+            '  topic:',
+            "    title: 'Topic'",
+            '    options:',
+            "      news: { title: 'News' }",
+        ]));
+
+        $output = $this->sync();
+
+        self::assertStringContainsString('created: indexer configuration pages', $output);
+        self::assertStringContainsString('next full indexing run', $output);
+        self::assertSame([], $this->rows(self::TABLE));
+
+        [$docs, $pages] = $this->configurations();
+        self::assertSame(
+            ['main.pages', 'yaml', 'typo3conf/sites/main/kesearch/search.yaml', '20', '1', 'kept'],
+            [$pages['identifier'], $pages['source'], $pages['sourceFile'], $pages['storagepid'], $pages['startingpoints_recursive'], $pages['custom_option']]
+        );
+        self::assertSame((int)$this->rows('tx_kesearch_filteroptions')[0]['uid'], $pages['filteroption']);
+        $external = SourceConfiguration::fromIndexerConfiguration($docs);
+        self::assertSame(['external_main.docs', 'https://docs.example.org/sitemap.xml', 20], [$external->getRecordType(), $external->sourceUrl, $external->storagePid]);
+
+        // Indexing the external source would request it.
+        $this->writeFile(str_replace("title: 'Documentation'", "title: 'Documentation'\n    disabled: true", $this->readFile()));
+        $this->sync();
+        $this->index();
+
+        $rows = $this->rows('tx_kesearch_index');
+        self::assertSame([20], array_values(array_unique(array_column($rows, 'pid'))));
+        self::assertSame([['#news#', 1.5]], array_map(static fn (array $row): array => [$row['tags'], (float)$row[RankingField::FACTOR]], $rows));
+        self::assertStringContainsString('Nothing to change.', $this->sync());
+    }
+
+    #[Test]
+    public function brokenFileKeepsTheLastValidConfiguration(): void
+    {
+        $this->createSiteWithFile(self::PAGES);
+        $this->sync();
+
+        foreach (["indexer_configurations:\n  pages: [", self::PAGES . "\n    ranking_factor: 11", ''] as $content) {
+            $this->writeFile($content);
+            $output = $this->sync(expectedExitCode: $content === '' ? 0 : 1);
+            $titles = array_column($this->configurations(), 'title');
+            // An empty file is valid: it removes the definition.
+            self::assertSame($content === '' ? [] : ['Pages'], $titles, $output);
+        }
+        self::assertStringContainsString('removed: indexer configuration pages', $output);
+    }
+
+    #[Test]
+    public function sameRecordIsHiddenAndLinkedInsteadOfIndexedTwice(): void
+    {
+        $this->addRecord(5, ['title' => 'By hand']);
+        $this->createSiteWithFile(self::PAGES);
+
+        self::assertStringContainsString('would be adopted: indexer configuration pages (uid 5)', $this->sync(['--dry-run' => true]));
+        self::assertSame(0, $this->rows(self::TABLE)[0]['hidden']);
+
+        self::assertStringContainsString('adopted: indexer configuration pages (uid 5)', $this->sync());
+
+        $record = $this->rows(self::TABLE)[0];
+        self::assertSame([1, 'By hand'], [$record['hidden'], $record['title']]);
+        self::assertSame(['main.pages'], array_column($this->configurations(), 'identifier'));
+        $this->index();
+        self::assertCount(1, $this->rows('tx_kesearch_index'));
+        self::assertStringContainsString('Nothing to change.', $this->sync());
+
+        $this->update(5, ['hidden' => 0]);
+        $this->writeFile(self::PAGES . "\n");
+        self::assertStringContainsString('repaired: indexer configuration pages (uid 5)', $this->sync());
+        self::assertSame(1, $this->rows(self::TABLE)[0]['hidden']);
+
+        $this->writeFile('indexer_configurations: {}');
+        $this->sync();
+        self::assertSame([], $this->configurations());
+        self::assertSame(1, $this->rows(self::TABLE)[0]['hidden']);
+    }
+
+    /**
+     * @return array<string, array{array<string, int|string>}>
+     */
+    public static function nearMatchProvider(): array
+    {
+        return [
+            'other content types' => [['contenttypes' => 'text,header']],
+            'ranking factor set in the backend' => [[RankingField::FACTOR => '2.00']],
+            'restricted content' => [['index_content_with_restrictions' => 'yes']],
+        ];
+    }
+
+    /**
+     * @param array<string, int|string> $columns
+     */
+    #[Test]
+    #[DataProvider('nearMatchProvider')]
+    public function nearMatchOfTheSameScopeIsAnErrorNamingTheUid(array $columns): void
+    {
+        $this->addRecord(5, $columns);
+        $this->createSiteWithFile(self::PAGES);
+
+        $output = $this->sync(expectedExitCode: 1);
+
+        self::assertStringContainsString('indexer_configurations.pages: The indexer configuration with uid 5 indexes the same', $output);
+        self::assertSame([], $this->configurations('yaml'));
+        self::assertSame(0, $this->rows(self::TABLE)[0]['hidden']);
+    }
+
+    #[Test]
+    public function recordsOfOtherScopesAndFoldersStayUntouched(): void
+    {
+        $this->addRecord(5, ['startingpoints_recursive' => '30']);
+        $this->addRecord(6, ['storagepid' => '30']);
+        $this->createSiteWithFile(self::PAGES);
+
+        self::assertStringContainsString('created: indexer configuration pages', $this->sync());
+        self::assertSame([0, 0], array_column($this->rows(self::TABLE), 'hidden'));
+    }
+
+    #[Test]
+    public function twoSameRecordsNeedReplaces(): void
+    {
+        $this->addRecord(5);
+        $this->addRecord(6);
+        $this->createSiteWithFile(self::PAGES);
+
+        self::assertStringContainsString('choose one of the uids 5, 6 with "replaces"', $this->sync(expectedExitCode: 1));
+    }
+
+    #[Test]
+    public function replacesHidesTheRecordWithoutWritingIt(): void
+    {
+        $this->addRecord(5, ['contenttypes' => 'header', 'title' => 'By hand']);
+        $this->createSiteWithFile(self::PAGES . "\n    replaces: 5");
+
+        self::assertStringContainsString('adopted: indexer configuration pages (uid 5)', $this->sync());
+
+        $record = $this->rows(self::TABLE)[0];
+        self::assertSame([1, 'header', 'By hand'], [$record['hidden'], $record['contenttypes'], $record['title']]);
+        self::assertStringContainsString('Nothing to change.', $this->sync());
+    }
+
+    #[Test]
+    public function renamedDefinitionKeepsTheReplacedRecord(): void
+    {
+        $this->addRecord(5);
+        $this->createSiteWithFile(self::PAGES . "\n    replaces: 5");
+        $this->sync();
+
+        $this->writeFile(str_replace('  pages:', '  renamed:', self::PAGES) . "\n    replaces: 5");
+        $this->sync();
+
+        self::assertSame(['main.renamed'], array_column($this->configurations(), 'identifier'));
+        self::assertStringContainsString('Nothing to change.', $this->sync());
+    }
+
+    #[Test]
+    public function replacesRejectsARecordOfAnotherFolder(): void
+    {
+        $this->addRecord(5, ['storagepid' => '30']);
+        $this->createSiteWithFile(self::PAGES . "\n    replaces: 5");
+
+        self::assertStringContainsString('There is no indexer configuration with uid 5', $this->sync(expectedExitCode: 1));
+    }
+
+    #[Test]
+    public function newsRecordIsAdoptedWithTheSameCategoriesOnly(): void
+    {
+        $this->addRecord(5, ['type' => 'news', 'startingpoints_recursive' => '', 'sysfolder' => '20', 'index_page_doctypes' => '', 'content_fields' => '', 'contenttypes' => '', 'index_news_category_mode' => 2]);
+        $this->insert('sys_category_record_mm', ['uid_local' => 3, 'uid_foreign' => 5, 'tablenames' => self::TABLE, 'fieldname' => 'index_extnews_category_selection']);
+        $news = "indexer_configurations:\n  news:\n    title: News\n    type: news\n    sysfolder: '@storage'\n    index_extnews_category_selection: ";
+
+        $this->createSiteWithFile($news . '[4]');
+        self::assertStringContainsString('uid 5 indexes the same', $this->sync(expectedExitCode: 1));
+
+        $this->writeFile($news . '[3]');
+        self::assertStringContainsString('adopted: indexer configuration news (uid 5)', $this->sync());
+    }
+
+    /**
+     * @return array<string, array{string, string}>
+     */
+    public static function invalidDefinitionProvider(): array
+    {
+        return [
+            'ranking too high' => ['ranking_factor: 10.5', 'ranking_factor: Expected a number from 0.1 to 10.'],
+            'ranking too low' => ['ranking_factor: 0', 'ranking_factor: Expected a number from 0.1 to 10.'],
+            'raw ranking column' => [RankingField::FACTOR . ': 2', 'The name is reserved.'],
+            'reserved name' => ['source: x', 'source: The name is reserved.'],
+            'nested custom option' => ['custom: { a: 1 }', 'custom: Expected a single value.'],
+            'filter option uid' => ['filteroption: 2', 'filteroption: Expected the tag of a filter option'],
+            'unknown tag' => ['filteroption: other', 'filteroption: Expected the tag of a filter option'],
+            'foreign storage folder' => ['storagepid: 30', 'storagepid: The index is always stored in the storage folder'],
+            'restriction typo' => ['index_content_with_restrictions: maybe', 'index_content_with_restrictions: Expected one of yes, no.'],
+            'missing page' => ['single_pages: [999]', 'single_pages: Page 999 does not exist.'],
+        ];
+    }
+
+    #[Test]
+    #[DataProvider('invalidDefinitionProvider')]
+    public function invalidDefinitionWritesNothing(string $line, string $expectedError): void
+    {
+        $this->createSiteWithFile(self::PAGES . "\n    " . $line);
+
+        self::assertStringContainsString($expectedError, $this->sync(expectedExitCode: 1));
+        self::assertSame([], $this->configurations());
+    }
+
+    #[Test]
+    public function protectedPageContentOfAFileConfigurationStaysOutOfTheVocabulary(): void
+    {
+        $this->createSiteWithFile(self::PAGES . "\n    index_content_with_restrictions: true");
+        $this->sync();
+        $this->insert('tx_kesearch_index', ['pid' => 20, 'type' => 'page', 'title' => 'Secretword', 'fe_group' => '']);
+
+        self::assertSame(['records' => 0, 'words' => 0], $this->get(VocabularyBuilder::class)->build());
+    }
+
+    private function createSiteWithFile(string $content): void
+    {
+        $this->createSite('main', 1, ['kesearchExtended.storagePid' => 20]);
+        $this->writeFile($content);
+    }
+
+    private function writeFile(string $content): void
+    {
+        GeneralUtility::mkdir_deep(dirname($this->filePath()));
+        file_put_contents($this->filePath(), $content);
+    }
+
+    private function readFile(): string
+    {
+        return (string)file_get_contents($this->filePath());
+    }
+
+    private function filePath(): string
+    {
+        return Environment::getConfigPath() . '/sites/main/kesearch/search.yaml';
+    }
+
+    /**
+     * @param array<string, bool> $input
+     */
+    private function sync(array $input = [], int $expectedExitCode = 0): string
+    {
+        $command = new CommandTester($this->get(SynchroniseConfigurationCommand::class));
+        $exitCode = $command->execute($input);
+        self::assertSame($expectedExitCode, $exitCode, $command->getDisplay());
+
+        return $command->getDisplay();
+    }
+
+    private function index(): void
+    {
+        $GLOBALS['LANG'] = $this->get(LanguageServiceFactory::class)->createFromUserPreferences($this->setUpBackendUser(1));
+        GeneralUtility::makeInstance(IndexerRunner::class)->startIndexing(false);
+    }
+
+    /**
+     * @return list<array<string, mixed>> the file configurations as ke_search gets them, by identifier
+     */
+    private function configurations(string $source = ''): array
+    {
+        $configurations = array_values(array_filter(
+            $this->get(IndexerConfigurationService::class)->getConfigurations(),
+            static fn (array $configuration): bool => $source === '' || $configuration['source'] === $source
+        ));
+        usort($configurations, static fn (array $a, array $b): int => $a['identifier'] <=> $b['identifier']);
+
+        return $configurations;
+    }
+
+    /**
+     * @param array<string, int|string> $columns
+     */
+    private function addRecord(int $uid, array $columns = []): void
+    {
+        $this->insert(self::TABLE, $columns + [
+            'uid' => $uid,
+            'pid' => 20,
+            'title' => 'Pages',
+            'type' => 'page',
+            'storagepid' => '20',
+            'startingpoints_recursive' => '1',
+            'index_page_doctypes' => '1',
+            'content_fields' => 'bodytext',
+            'contenttypes' => 'text',
+        ]);
+    }
+
+    /**
+     * @param array<string, int|string> $columns
+     */
+    private function update(int $uid, array $columns): void
+    {
+        $this->getConnectionPool()->getConnectionForTable(self::TABLE)->update(self::TABLE, $columns, ['uid' => $uid]);
+    }
+
+    /**
+     * @param array<string, int|string> $columns
+     */
+    private function insert(string $table, array $columns): void
+    {
+        $this->getConnectionPool()->getConnectionForTable($table)->insert($table, $columns);
+    }
+
+    /**
+     * @return list<array<string, mixed>>
+     */
+    private function rows(string $table): array
+    {
+        $queryBuilder = $this->getConnectionPool()->getQueryBuilderForTable($table);
+        $queryBuilder->getRestrictions()->removeAll();
+
+        return $queryBuilder->select('*')->from($table)->orderBy('uid')->executeQuery()->fetchAllAssociative();
+    }
+}

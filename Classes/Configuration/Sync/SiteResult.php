@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Xima\XimaTypo3KesearchExtended\Configuration\Sync;
 
+use Xima\XimaTypo3KesearchExtended\IndexerConfiguration\IndexerDefinitions;
+
 final readonly class SiteResult
 {
     /**
@@ -31,6 +33,7 @@ final readonly class SiteResult
                 $type = match ($change->table) {
                     FilterRecords::TABLE => 'filter ',
                     FilterRecords::OPTION_TABLE => 'option ',
+                    IndexerDefinitions::TABLE => 'indexer configuration ',
                     default => '',
                 };
                 $descriptions[] = $change->action . ': ' . $type . $change->identity() . $record;

@@ -6,7 +6,8 @@ Configuration as code
 
 Keep the search configuration as YAML files in version control. The files are
 the source of truth and the database follows them, without a manual step per
-deployment. Synonym groups, filters and filter options can be kept this way.
+deployment. Synonym groups, filters, filter options and indexer configurations
+can be kept this way.
 
 Without files nothing changes: records created in the backend stay as they are.
 
@@ -154,6 +155,78 @@ the search plugin once.
 Options that ke_search generates from categories are never changed. Changed
 tags and automated tagging reach the search results with the next full indexing
 run.
+
+.. _configuration-as-code-indexers:
+
+Indexer configurations
+======================
+
+..  code-block:: yaml
+
+    indexer_configurations:
+      pages:
+        title: 'Pages'
+        type: page
+        startingpoints_recursive: '@root'
+        filteroption: news
+        ranking_factor: 1.5
+        ranking_files: true
+      docs:
+        title: 'Documentation'
+        type: kesearch_extended_external
+        adapter: sitemap
+        source_url: 'https://docs.example.org/sitemap.xml'
+
+The keys are those of the YAML indexer configurations of ke_search. The
+identifier is ``<site>.<key>``, here ``main.pages`` for a site ``main``, so the
+records of the external source ``docs`` have the type ``external_main.docs``.
+
+``title``, ``type``
+    Required.
+
+``storagepid``
+    Always the storage folder of the site: leave it out.
+
+``startingpoints_recursive``, ``single_pages``, ``sysfolder``, ``targetpid``
+    Pages as uid, ``@root`` or ``@storage``.
+
+``filteroption``
+    The tag of a filter option that the files of the site define, not a uid.
+
+``ranking_factor``, ``ranking_files``
+    The :ref:`ranking factor <ranking>` from 0.1 to 10 and whether it applies to
+    files.
+
+``replaces``, ``disabled``
+    As for filters.
+
+Other fields with a single value are passed to the indexer, as options of
+:ref:`external sources <external-sources>` or of your own indexers. A typo in
+such a name is therefore not reported. ``uid``, ``pid``, ``identifier``,
+``source``, ``sourceFile``, ``extensionKey``, ``hidden``, ``deleted`` and the
+database columns of the ranking factor are reserved.
+
+No record is created: ke_search reads these configurations from the last
+successful import and shows them with its "YAML" badge in the backend module
+"Search (ke_search)". A broken file therefore never removes a configuration from
+an indexing run, which would delete its index records. Run a full indexing after
+a change.
+
+Existing indexer configurations
+-------------------------------
+
+A configuration created in the backend with exactly the same values is hidden
+and linked to the file, so nothing is indexed twice. All columns except the
+title count, and a field the file leaves out has to be empty or have the default
+of ke_search.
+
+A visible configuration of the storage folder with the same type and the same
+starting points, single pages, record folders, directories and file storage, but
+other values, is an error that names its uid. Name it with ``replaces``, which
+hides it without changing it, or remove it.
+
+A definition that disappears takes its configuration with it, and the next full
+indexing run removes its index records. A hidden record stays hidden.
 
 What happens to the records
 ===========================

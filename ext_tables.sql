@@ -56,6 +56,7 @@ create table tx_ximatypo3kesearchextended_managed (
 	source_file text,
 	file_hash char(64) default '' not null,
 	record_hash char(64) default '' not null,
+	payload mediumtext,
 	tstamp int(11) unsigned default '0' not null,
 
 	primary key (uid),

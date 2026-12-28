@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Xima\XimaTypo3KesearchExtended\Suggestion;
 
+use Tpwd\KeSearch\Service\IndexerConfigurationService;
 use TYPO3\CMS\Core\Context\Context;
 use TYPO3\CMS\Core\Context\UserAspect;
 use TYPO3\CMS\Core\Database\Connection;
@@ -35,6 +36,7 @@ final readonly class VocabularyBuilder
     public function __construct(
         private ConnectionPool $connectionPool,
         private Vocabulary $vocabulary,
+        private IndexerConfigurationService $indexerConfigurations,
     ) {
     }
 
@@ -119,6 +121,12 @@ final readonly class VocabularyBuilder
             )
             ->executeQuery()
             ->fetchFirstColumn();
+        // Configurations from files have no record.
+        foreach ($this->indexerConfigurations->getConfigurations() as $configuration) {
+            if ($configuration['type'] === 'page' && ($configuration['index_content_with_restrictions'] ?? '') === 'yes') {
+                $storageFolders[] = $configuration['storagepid'];
+            }
+        }
 
         return GeneralUtility::intExplode(',', implode(',', $storageFolders), true);
     }

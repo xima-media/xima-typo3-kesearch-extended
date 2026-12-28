@@ -19,6 +19,7 @@ final readonly class Change
      * @param list<int> $pageIds pages whose caches the write affects
      * @param array<string, int|string|Reference> $managedColumns all columns the file manages
      * @param bool $affectsIndex whether index rows only follow with the next indexing run
+     * @param array<string, mixed> $payload configuration to store in the tracking row, with references
      */
     public function __construct(
         public string $action,
@@ -31,6 +32,7 @@ final readonly class Change
         public array $pageIds = [],
         public array $managedColumns = [],
         public bool $affectsIndex = false,
+        public array $payload = [],
     ) {
     }
 

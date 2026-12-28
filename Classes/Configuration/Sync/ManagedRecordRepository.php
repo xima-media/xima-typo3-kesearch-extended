@@ -10,6 +10,7 @@ use TYPO3\CMS\Core\Database\Connection;
 use TYPO3\CMS\Core\Database\ConnectionPool;
 use TYPO3\CMS\Core\Database\Query\QueryBuilder;
 use TYPO3\CMS\Core\Database\ReferenceIndex;
+use Xima\XimaTypo3KesearchExtended\IndexerConfiguration\IndexerDefinitions;
 use Xima\XimaTypo3KesearchExtended\Synonym\SynonymRepository;
 
 /**
@@ -50,16 +51,17 @@ final readonly class ManagedRecordRepository
      * Tracking rows of all sites. A row without source file belongs to a
      * definition that was removed.
      *
+     * @param string $tables tables of the records, all tables of record types if none
      * @return list<array<string, mixed>>
      */
-    public function findTracking(): array
+    public function findTracking(string ...$tables): array
     {
         $queryBuilder = $this->createQueryBuilder(self::TRACKING_TABLE);
 
         return $queryBuilder
             ->select('*')
             ->from(self::TRACKING_TABLE)
-            ->where($queryBuilder->expr()->in('tablename', $queryBuilder->createNamedParameter(self::TABLES, Connection::PARAM_STR_ARRAY)))
+            ->where($queryBuilder->expr()->in('tablename', $queryBuilder->createNamedParameter($tables === [] ? self::TABLES : array_values($tables), Connection::PARAM_STR_ARRAY)))
             ->orderBy('uid')
             ->executeQuery()
             ->fetchAllAssociative();
@@ -126,6 +128,32 @@ final readonly class ManagedRecordRepository
             ->fetchAllAssociative();
     }
 
+    /**
+     * @return list<array<string, mixed>> indexer configurations that are not deleted
+     */
+    public function findIndexerConfigurations(): array
+    {
+        return $this->findNotDeleted(IndexerDefinitions::TABLE, []);
+    }
+
+    /**
+     * @return list<int> categories of an indexer configuration created in the backend
+     */
+    public function findSelectedCategories(int $indexerConfigurationUid): array
+    {
+        $queryBuilder = $this->createQueryBuilder('sys_category_record_mm');
+
+        return array_map(intval(...), $queryBuilder
+            ->select('uid_local')
+            ->from('sys_category_record_mm')
+            ->where(
+                $queryBuilder->expr()->eq('uid_foreign', $queryBuilder->createNamedParameter($indexerConfigurationUid, Connection::PARAM_INT)),
+                $queryBuilder->expr()->eq('tablenames', $queryBuilder->createNamedParameter(IndexerDefinitions::TABLE)),
+            )
+            ->executeQuery()
+            ->fetchFirstColumn());
+    }
+
     public function pageExists(int $pageId): bool
     {
         return $this->findNotDeleted('pages', ['uid' => $pageId]) !== [];
@@ -184,6 +212,9 @@ final readonly class ManagedRecordRepository
                     continue;
                 }
                 $tracking = [...$change->tracking, 'record_uid' => $recordUid, 'tstamp' => time()];
+                if ($change->payload !== []) {
+                    $tracking['payload'] = json_encode(Reference::resolveColumns($change->payload, $uids), JSON_THROW_ON_ERROR);
+                }
                 if ($change->managedColumns !== []) {
                     $resolved = (array)Reference::resolveColumns($change->managedColumns, $uids);
                     $tracking['record_hash'] = Change::hash($resolved, $resolved);

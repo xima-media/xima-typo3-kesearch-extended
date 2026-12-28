@@ -7,6 +7,8 @@ namespace Xima\XimaTypo3KesearchExtended\Configuration\Sync;
 use TYPO3\CMS\Core\Site\Entity\Site;
 use TYPO3\CMS\Core\Site\SiteFinder;
 use Xima\XimaTypo3KesearchExtended\Configuration\FeatureSettings;
+use Xima\XimaTypo3KesearchExtended\IndexerConfiguration\IndexerConfigurationPlanner;
+use Xima\XimaTypo3KesearchExtended\IndexerConfiguration\IndexerDefinitions;
 
 /**
  * Brings the records in line with the files, site by site. A site with an error
@@ -20,6 +22,8 @@ final readonly class ConfigurationSynchronizer
         private SynonymRecords $synonymRecords,
         private FilterRecords $filterRecords,
         private ChangePlanner $planner,
+        private IndexerDefinitions $indexerDefinitions,
+        private IndexerConfigurationPlanner $indexerPlanner,
         private ManagedRecordRepository $repository,
         private SiteFinder $siteFinder,
         private FeatureSettings $featureSettings,
@@ -75,6 +79,9 @@ final readonly class ConfigurationSynchronizer
         try {
             $records = [];
             $disabled = [];
+            $indexers = [];
+            $disabledIndexers = [];
+            $storagePid = 0;
             $types = [
                 $this->synonymRecords->table() => $this->synonymRecords,
                 $this->filterRecords->table() => $this->filterRecords,
@@ -96,6 +103,21 @@ final readonly class ConfigurationSynchronizer
                         }
                     }
                 }
+                $ofSection = [];
+                foreach ($definitions as $definition) {
+                    if ($definition->section !== IndexerDefinitions::SECTION) {
+                        continue;
+                    }
+                    if ($definition->isDisabled()) {
+                        $disabledIndexers[$definition->key] = $definition;
+                    } else {
+                        $ofSection[] = $definition;
+                    }
+                }
+                $options = array_filter($records, static fn (ManagedRecord $record): bool => $record->table === FilterRecords::OPTION_TABLE && $record->language === 0);
+                $tags = array_values(array_map(static fn (ManagedRecord $record): string => $record->value('tag'), $options));
+                [$indexers, $indexerErrors] = $this->indexerDefinitions->build($ofSection, $site, $storagePid, $tags);
+                array_push($errors, ...$indexerErrors);
                 if ($errors !== []) {
                     return new SiteResult($identifier, [], $errors, $warnings);
                 }
@@ -105,6 +127,11 @@ final readonly class ConfigurationSynchronizer
             if ($errors !== []) {
                 return new SiteResult($identifier, [], $errors, $warnings);
             }
+            [$indexerChanges, $errors] = $this->indexerPlanner->plan($identifier, $storagePid, $indexers, $disabledIndexers, $releasedSites, $uids);
+            if ($errors !== []) {
+                return new SiteResult($identifier, [], $errors, $warnings);
+            }
+            array_push($changes, ...$indexerChanges);
             $this->repository->assertOneConnection($changes);
             if (!$dryRun) {
                 $this->repository->apply($changes, $uids);
