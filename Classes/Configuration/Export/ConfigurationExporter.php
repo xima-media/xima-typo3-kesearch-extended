@@ -1,0 +1,223 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Xima\XimaTypo3KesearchExtended\Configuration\Export;
+
+use Symfony\Component\Yaml\Yaml;
+use TYPO3\CMS\Core\Core\Environment;
+use TYPO3\CMS\Core\Exception\SiteNotFoundException;
+use TYPO3\CMS\Core\Site\Entity\Site;
+use TYPO3\CMS\Core\Site\SiteFinder;
+use TYPO3\CMS\Core\Utility\GeneralUtility;
+use Xima\XimaTypo3KesearchExtended\Configuration\FeatureSettings;
+use Xima\XimaTypo3KesearchExtended\Configuration\Sync\ConfigurationFile;
+use Xima\XimaTypo3KesearchExtended\Configuration\Sync\ConfigurationFiles;
+use Xima\XimaTypo3KesearchExtended\Configuration\Sync\ConfigurationReader;
+use Xima\XimaTypo3KesearchExtended\Configuration\Sync\ConfigurationSynchronizer;
+use Xima\XimaTypo3KesearchExtended\Configuration\Sync\Definition;
+use Xima\XimaTypo3KesearchExtended\Configuration\Sync\FilterRecords;
+use Xima\XimaTypo3KesearchExtended\Configuration\Sync\ManagedRecordRepository;
+use Xima\XimaTypo3KesearchExtended\IndexerConfiguration\IndexerDefinitions;
+
+/**
+ * Writes the records of a site that no file owns into
+ * config/sites/<site>/kesearch/<type>.yaml, so that the next synchronisation
+ * takes them over.
+ */
+final readonly class ConfigurationExporter
+{
+    /** Filters come before the indexer configurations, which refer to their options. */
+    public const TYPES = ['synonyms', 'filters', 'indexer_configurations', 'ranking'];
+
+    /** Tables whose tracking rows keep their configuration, not a record, while in use. */
+    private const PAYLOAD_TABLES = [IndexerDefinitions::TABLE, 'pages'];
+
+    public function __construct(
+        private SiteFinder $siteFinder,
+        private FeatureSettings $featureSettings,
+        private ManagedRecordRepository $repository,
+        private ConfigurationFiles $files,
+        private ConfigurationReader $reader,
+        private FilterRecords $filterRecords,
+        private ConfigurationSynchronizer $synchronizer,
+        private SynonymExporter $synonymExporter,
+        private FilterExporter $filterExporter,
+        private IndexerConfigurationExporter $indexerConfigurationExporter,
+        private PageRankingExporter $pageRankingExporter,
+    ) {
+    }
+
+    /**
+     * @param list<string> $types
+     */
+    public function export(string $siteIdentifier, array $types, bool $overwrite): ExportResult
+    {
+        try {
+            $site = $this->siteFinder->getSiteByIdentifier($siteIdentifier);
+        } catch (SiteNotFoundException) {
+            return new ExportResult(errors: ['There is no site "' . $siteIdentifier . '".']);
+        }
+        $storagePid = $this->featureSettings->getStoragePid($site);
+        if ($storagePid <= 0 || !$this->repository->pageExists($storagePid)) {
+            return new ExportResult(errors: ['Set the site setting ' . FeatureSettings::STORAGE_PID . ' of site ' . $siteIdentifier . ' to the folder of its search index.']);
+        }
+
+        $directory = $this->files->getProjectFileDirectory($site->getIdentifier()) . '/';
+        $types = array_values(array_intersect(self::TYPES, $types));
+        $tracking = $this->repository->findTracking(...$this->repository->managedTables(), ...self::PAYLOAD_TABLES);
+        $managedFiles = array_values(array_unique(array_filter(array_column($tracking, 'source_file'))));
+        $replaceable = array_diff(
+            array_map(static fn (string $type): string => $directory . $type . '.yaml', $types),
+            $managedFiles
+        );
+        [$context, $errors] = $this->createContext($site, $storagePid, $tracking, $replaceable);
+        if ($errors !== []) {
+            return new ExportResult(errors: $errors);
+        }
+
+        $contents = [];
+        foreach ($types as $type) {
+            $section = $this->exporter($type)->export($context);
+            if ($section === []) {
+                continue;
+            }
+            $name = $directory . $type . '.yaml';
+            if (in_array($name, $managedFiles, true)) {
+                $errors[] = $name . ' holds imported records, which overwriting it would hide. Rename the file and export again.';
+            } elseif (!$overwrite && is_file(Environment::getProjectPath() . '/' . $name)) {
+                $errors[] = $name . ' exists, use --force to overwrite it.';
+            }
+            $contents[$name] = Yaml::dump([$type => $section], 8, 2, Yaml::DUMP_MULTI_LINE_LITERAL_BLOCK);
+        }
+        if ($errors !== [] || $contents === []) {
+            return new ExportResult(warnings: $context->warnings, errors: $errors);
+        }
+
+        $errors = $this->write($context, $contents);
+
+        return new ExportResult($errors === [] ? array_keys($contents) : [], $context->warnings, $errors);
+    }
+
+    /**
+     * Puts the previous files back unless the synchronisation accepts the new
+     * ones and takes over every record in them.
+     *
+     * @param array<string, string> $contents by file name
+     * @return list<string> errors
+     */
+    private function write(ExportContext $context, array $contents): array
+    {
+        $previous = [];
+        $isAccepted = false;
+        try {
+            foreach ($contents as $name => $content) {
+                $path = Environment::getProjectPath() . '/' . $name;
+                GeneralUtility::mkdir_deep(dirname($path));
+                $previous[$path] = is_file($path) ? (string)file_get_contents($path) : null;
+                if (!GeneralUtility::writeFile($path, $content, true)) {
+                    return [$name . ' cannot be written.'];
+                }
+            }
+            $errors = $this->verify($context);
+            $isAccepted = $errors === [];
+
+            return $errors;
+        } finally {
+            if (!$isAccepted) {
+                foreach ($previous as $path => $content) {
+                    if ($content !== null) {
+                        GeneralUtility::writeFile($path, $content, true);
+                    } elseif (is_file($path)) {
+                        unlink($path);
+                    }
+                }
+            }
+        }
+    }
+
+    /**
+     * @return list<string>
+     */
+    private function verify(ExportContext $context): array
+    {
+        $errors = [];
+        $adopted = [];
+        foreach ($this->synchronizer->synchronize(true) as $result) {
+            if ($result->site !== $context->site->getIdentifier()) {
+                continue;
+            }
+            $errors = array_map(strval(...), $result->errors);
+            foreach ($result->changes as $change) {
+                if (str_starts_with($change->action, 'adopted')) {
+                    $adopted[$change->table][$change->recordUid] = true;
+                }
+            }
+        }
+        if ($errors !== []) {
+            return $errors;
+        }
+        foreach ($context->exported as [$table, $uid]) {
+            if (!isset($adopted[$table][$uid])) {
+                $errors[] = 'The synchronisation would not take over the record ' . $uid . ' of ' . $table . '.';
+            }
+        }
+
+        return $errors;
+    }
+
+    /**
+     * @param list<array<string, mixed>> $tracking tracking rows of all sites
+     * @param array<string> $replaceable files the export may overwrite, whose keys are free
+     * @return array{ExportContext, list<string>}
+     */
+    private function createContext(Site $site, int $storagePid, array $tracking, array $replaceable): array
+    {
+        $files = array_values(array_filter(
+            $this->files->findForSite($site),
+            static fn (ConfigurationFile $file): bool => !in_array($file->name, $replaceable, true)
+        ));
+        [$definitions, $errors] = $this->reader->read($files);
+        $takenKeys = [];
+        foreach ($definitions as $definition) {
+            $takenKeys[$definition->key] = true;
+        }
+        $section = $this->filterRecords->section();
+        $filters = array_values(array_filter($definitions, static fn (Definition $definition): bool => $definition->section === $section));
+        [$records, $filterErrors] = $this->filterRecords->build($filters, $site, $storagePid);
+        $tags = [];
+        foreach ($records as $record) {
+            if ($record->table === FilterRecords::OPTION_TABLE) {
+                $tags[strtolower($record->value('tag'))] = true;
+            }
+        }
+
+        $linked = [];
+        foreach ($tracking as $row) {
+            if ($row['site'] === $site->getIdentifier()) {
+                $takenKeys[explode('@', (string)$row['identity'])[0]] = true;
+            }
+            $isInUse = in_array($row['tablename'], self::PAYLOAD_TABLES, true)
+                ? (string)$row['payload'] !== ''
+                : (string)$row['source_file'] !== '';
+            if ($isInUse) {
+                $linked[(string)$row['tablename']][(int)$row['record_uid']] = true;
+            }
+        }
+
+        return [
+            new ExportContext($site, $storagePid, $linked, $takenKeys, $tags),
+            array_map(strval(...), [...$errors, ...$filterErrors]),
+        ];
+    }
+
+    private function exporter(string $type): RecordExporter
+    {
+        return match ($type) {
+            'synonyms' => $this->synonymExporter,
+            'filters' => $this->filterExporter,
+            'indexer_configurations' => $this->indexerConfigurationExporter,
+            default => $this->pageRankingExporter,
+        };
+    }
+}

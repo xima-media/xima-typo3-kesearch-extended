@@ -146,6 +146,8 @@ final readonly class PageRankingPlanner
             return null;
         }
         $action = match (true) {
+            // The page properties already say what the file says.
+            $previous === '' && $this->pageFactor($pageId) === $factor => 'adopted',
             $previous === '' => 'created',
             $isUpdated => 'updated',
             default => '',
@@ -162,5 +164,12 @@ final readonly class PageRankingPlanner
             affectsIndex: $isUpdated,
             payload: $payload,
         );
+    }
+
+    private function pageFactor(int $pageId): string
+    {
+        $factor = $this->repository->findRecord(self::TABLE, $pageId)[RankingField::FACTOR] ?? null;
+
+        return $factor === null ? '' : number_format((float)$factor, 2, '.', '');
     }
 }

@@ -1,0 +1,406 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Xima\XimaTypo3KesearchExtended\Tests\Functional\Configuration;
+
+use PHPUnit\Framework\Attributes\Test;
+use Symfony\Component\Console\Command\Command;
+use Symfony\Component\Console\Tester\CommandTester;
+use Symfony\Component\Yaml\Yaml;
+use TYPO3\CMS\Core\Cache\CacheManager;
+use TYPO3\CMS\Core\Core\Environment;
+use TYPO3\CMS\Core\DataHandling\DataHandler;
+use TYPO3\CMS\Core\Localization\LanguageServiceFactory;
+use TYPO3\CMS\Core\Utility\GeneralUtility;
+use TYPO3\TestingFramework\Core\Functional\FunctionalTestCase;
+use Xima\XimaTypo3KesearchExtended\Command\ExportConfigurationCommand;
+use Xima\XimaTypo3KesearchExtended\Command\SynchroniseConfigurationCommand;
+use Xima\XimaTypo3KesearchExtended\Configuration\Sync\FilterRecords;
+use Xima\XimaTypo3KesearchExtended\Configuration\Sync\ManagedRecordRepository;
+use Xima\XimaTypo3KesearchExtended\Ranking\RankingField;
+use Xima\XimaTypo3KesearchExtended\Synonym\SynonymRepository;
+
+final class ConfigurationExportTest extends FunctionalTestCase
+{
+    use SiteTrait;
+
+    private const INDEXER = 'tx_kesearch_indexerconfig';
+
+    protected array $testExtensionsToLoad = [
+        'tpwd/ke_search',
+        'xima/xima-typo3-kesearch-extended',
+    ];
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->importCSVDataSet(__DIR__ . '/../Fixtures/configuration.csv');
+        $this->createSite('main', 1, ['kesearchExtended.storagePid' => 20]);
+    }
+
+    protected function tearDown(): void
+    {
+        GeneralUtility::rmdir(Environment::getConfigPath() . '/sites', true);
+        $this->get(CacheManager::class)->flushCaches();
+        parent::tearDown();
+    }
+
+    #[Test]
+    public function synonymGroupsAreExportedAndAdopted(): void
+    {
+        $this->addSynonym(1, "laptop\nnotebook", 0);
+        $this->addSynonym(2, "laptop\nnotebook", 1);
+        $this->addSynonym(3, "Fahrräder\nbicycle", -1, ['mode' => 'one_way']);
+        $this->addSynonym(4, "hidden\ngroup", 0, ['hidden' => 1]);
+        $this->addSynonym(5, "other\nfolder", 0, ['pid' => 30]);
+
+        $this->export();
+
+        self::assertSame(['synonyms' => [
+            'laptop' => ['terms' => ['laptop', 'notebook'], 'languages' => ['en', 'de']],
+            'fahrraeder' => ['terms' => ['Fahrräder', 'bicycle'], 'mode' => 'one_way'],
+        ]], $this->exportedFile('synonyms'));
+        $this->assertSyncAdopts(SynonymRepository::TABLE, [1, 2, 3]);
+    }
+
+    #[Test]
+    public function filtersAreExportedAndAdopted(): void
+    {
+        $this->addOption(1, 'news', 'News', ['sorting' => 2, 'automated_tagging' => '1,30', 'slug' => 'old-news']);
+        $this->addOption(2, 'news', 'Neuigkeiten', ['sys_language_uid' => 1, 'l10n_parent' => 1]);
+        $this->addOption(3, 'events', 'Events', ['sorting' => 1]);
+        $this->addOption(4, 'syscat7', 'Category');
+        $this->addFilter(7, 'Content type', '3,4,1', ['rendertype' => 'checkbox']);
+        $this->addFilter(8, 'Inhaltstyp', '3,4,1', ['sys_language_uid' => 1, 'l10n_parent' => 7, 'rendertype' => 'checkbox']);
+        $this->addFilter(9, 'Hidden', '', ['hidden' => 1]);
+
+        $output = $this->export();
+
+        self::assertStringNotContainsString('replaces', $output);
+        self::assertSame(['filters' => ['content-type' => [
+            'title' => 'Content type',
+            'rendertype' => 'checkbox',
+            'shownumberofresults' => false,
+            'alphabeticalsorting' => false,
+            'amount' => 0,
+            'translations' => ['de' => ['title' => 'Inhaltstyp']],
+            'options' => [
+                'events' => ['title' => 'Events'],
+                'news' => [
+                    'title' => 'News',
+                    'automated_tagging' => ['@root', 30],
+                    'translations' => ['de' => ['title' => 'Neuigkeiten']],
+                ],
+            ],
+        ]]], $this->exportedFile('filters'));
+        $this->assertSyncAdopts(FilterRecords::TABLE, [7, 8]);
+        self::assertSame(['old-news'], array_values(array_filter(array_column($this->rows(FilterRecords::OPTION_TABLE), 'slug'))));
+        self::assertCount(4, $this->rows(FilterRecords::OPTION_TABLE));
+    }
+
+    #[Test]
+    public function filterWithAHiddenOptionIsNamedWithReplaces(): void
+    {
+        $this->addOption(1, 'news', 'News');
+        $this->addOption(2, 'events', 'Events', ['hidden' => 1]);
+        $this->addFilter(7, 'Topic', '1,2');
+
+        $output = $this->export();
+
+        self::assertStringContainsString('filter 7 is named with "replaces"', $output);
+        self::assertSame(7, $this->exportedFile('filters')['filters']['topic']['replaces']);
+        $this->assertSyncAdopts(FilterRecords::TABLE, [7]);
+    }
+
+    #[Test]
+    public function recordsAFileCannotExpressAreSkipped(): void
+    {
+        $this->addOption(1, 'not valid', 'Broken');
+        $this->addFilter(7, 'Topic', '1');
+        $this->addSynonym(1, "laptop\nnotebook", 0);
+        $this->addSynonym(2, "Notebook\nLaptop", 0);
+        $this->addRecord(5, ['filteroption' => 1]);
+
+        $output = $this->export();
+
+        self::assertStringContainsString('option 1 (not valid) skipped: its tag is not valid.', $output);
+        self::assertStringContainsString('synonym group 1 skipped: Several groups have these terms', $output);
+        self::assertStringContainsString('indexer configuration 5 skipped: no file defines its filter option 1', $output);
+        self::assertFileDoesNotExist($this->path('synonyms'));
+        self::assertFileDoesNotExist($this->path('indexer_configurations'));
+        $this->assertSyncAdopts(FilterRecords::TABLE, [7]);
+    }
+
+    #[Test]
+    public function indexerConfigurationsAreExportedAndAdopted(): void
+    {
+        $this->addOption(1, 'news', 'News');
+        $this->addFilter(7, 'Topic', '1');
+        $this->addRecord(5, [
+            'filteroption' => 1,
+            'content_fields' => '',
+            RankingField::FACTOR => '1.50',
+            RankingField::APPLY_TO_FILES => 1,
+        ]);
+        $this->addRecord(6, ['title' => 'Files', 'type' => 'file', 'startingpoints_recursive' => '', 'directories' => "a/\r\nb/", 'fal_storage' => 0]);
+        $this->addRecord(9, ['title' => 'Hidden', 'hidden' => 1]);
+
+        $this->export();
+
+        $configurations = $this->exportedFile('indexer_configurations')['indexer_configurations'];
+        self::assertSame(['pages', 'files'], array_keys($configurations));
+        self::assertSame(['@root'], $configurations['pages']['startingpoints_recursive']);
+        self::assertSame('news', $configurations['pages']['filteroption']);
+        self::assertSame('', $configurations['pages']['content_fields']);
+        self::assertSame(1.5, $configurations['pages']['ranking_factor']);
+        self::assertTrue($configurations['pages']['ranking_files']);
+        self::assertSame(['a/', 'b/'], $configurations['files']['directories']);
+        $this->assertSyncAdopts(self::INDEXER, [5, 6]);
+        self::assertSame([1, 1, 1], array_column($this->rows(self::INDEXER), 'hidden'));
+    }
+
+    #[Test]
+    public function identicalIndexerConfigurationsAreNamedWithReplaces(): void
+    {
+        $this->addRecord(5);
+        $this->addRecord(6, ['title' => 'Pages']);
+
+        $this->export();
+
+        $configurations = $this->exportedFile('indexer_configurations')['indexer_configurations'];
+        self::assertSame([5, 6], array_column($configurations, 'replaces'));
+        self::assertSame(['pages', 'pages-2'], array_keys($configurations));
+        $this->assertSyncAdopts(self::INDEXER, [5, 6]);
+    }
+
+    #[Test]
+    public function pageRankingsAreExportedAndAdopted(): void
+    {
+        $this->setRanking(1, '1.00');
+        $this->setRanking(20, '2.00');
+        $this->setRanking(30, '0.50');
+
+        $this->export();
+
+        self::assertSame(
+            ['ranking' => ['pages' => ['@root' => 1.0, '@storage' => 2.0, 30 => 0.5]]],
+            $this->exportedFile('ranking')
+        );
+        $output = $this->sync();
+        self::assertStringContainsString('adopted: ranking of page 30', $output);
+        self::assertStringNotContainsString('created', $output);
+        self::assertSame([1, 20, 30], array_column($this->rows(ManagedRecordRepository::TRACKING_TABLE), 'record_uid'));
+    }
+
+    #[Test]
+    public function recordsCreatedInTheBackendRoundTrip(): void
+    {
+        $this->insert('be_users', ['uid' => 1, 'username' => 'admin', 'admin' => 1]);
+        $GLOBALS['LANG'] = $this->get(LanguageServiceFactory::class)->createFromUserPreferences($this->setUpBackendUser(1));
+        $indexers = [];
+        foreach (['page', 'tt_content', 'file', 'news', 'tt_address'] as $type) {
+            $indexers['NEW_' . $type] = ['pid' => 20, 'title' => $type, 'type' => $type, 'storagepid' => '20'];
+        }
+        $indexers['NEW_file']['directories'] = 'fileadmin/';
+        $indexers['NEW_news']['targetpid'] = '1';
+        $dataHandler = GeneralUtility::makeInstance(DataHandler::class);
+        $dataHandler->start([
+            self::INDEXER => $indexers,
+            FilterRecords::TABLE => ['NEW_filter' => ['pid' => 20, 'title' => 'Topic', 'options' => 'NEW_option']],
+            FilterRecords::OPTION_TABLE => ['NEW_option' => ['pid' => 20, 'title' => 'News', 'tag' => 'news']],
+        ], []);
+        $dataHandler->process_datamap();
+        self::assertSame([], $dataHandler->errorLog);
+
+        $output = $this->export();
+
+        self::assertStringNotContainsString('skipped', $output);
+        self::assertStringNotContainsString('replaces', $output);
+        $this->assertSyncAdopts(self::INDEXER, array_column($this->rows(self::INDEXER), 'uid'));
+    }
+
+    #[Test]
+    public function existingFilesAreOnlyOverwrittenWithForce(): void
+    {
+        $this->addSynonym(1, "laptop\nnotebook", 0);
+        $this->export();
+        $exported = (string)file_get_contents($this->path('synonyms'));
+        $this->addOption(1, 'news', 'News');
+        $this->addFilter(7, 'Topic', '1');
+
+        $output = $this->export(expectedExitCode: Command::FAILURE);
+
+        self::assertStringContainsString('synonyms.yaml exists, use --force to overwrite it.', $output);
+        self::assertFileDoesNotExist($this->path('filters'));
+
+        $this->export(['--force' => true]);
+        self::assertSame($exported, file_get_contents($this->path('synonyms')));
+        $filters = (string)file_get_contents($this->path('filters'));
+        $this->export(['--force' => true]);
+        self::assertSame($exported, file_get_contents($this->path('synonyms')));
+        self::assertSame($filters, file_get_contents($this->path('filters')));
+    }
+
+    #[Test]
+    public function fileWithImportedRecordsIsKeptAlsoWithForce(): void
+    {
+        $this->addSynonym(1, "laptop\nnotebook", 0);
+        $this->export();
+        $exported = (string)file_get_contents($this->path('synonyms'));
+        $this->sync();
+
+        self::assertStringContainsString('Nothing to export.', $this->export(['--force' => true]));
+        $this->addSynonym(2, "bike\nbicycle", 0);
+        $output = $this->export(['--force' => true], Command::FAILURE);
+
+        self::assertStringContainsString('holds imported records', $output);
+        self::assertSame($exported, file_get_contents($this->path('synonyms')));
+    }
+
+    #[Test]
+    public function typeOptionExportsOnlyThatType(): void
+    {
+        $this->addSynonym(1, "laptop\nnotebook", 0);
+        $this->setRanking(30, '2.00');
+
+        $this->export(['--type' => 'ranking']);
+
+        self::assertFileExists($this->path('ranking'));
+        self::assertFileDoesNotExist($this->path('synonyms'));
+    }
+
+    #[Test]
+    public function nothingIsWrittenIfTheSynchronisationWouldFail(): void
+    {
+        $this->addSynonym(1, "laptop\nnotebook", 0);
+        GeneralUtility::mkdir_deep(dirname($this->path('search')));
+        file_put_contents($this->path('search'), "synonyms:\n  broken: { terms: [one] }\n");
+
+        $output = $this->export(expectedExitCode: Command::FAILURE);
+
+        self::assertStringContainsString('at least two different terms', $output);
+        self::assertFileDoesNotExist($this->path('synonyms'));
+    }
+
+    /**
+     * @param list<int> $uids records the synchronisation has to take over
+     */
+    private function assertSyncAdopts(string $table, array $uids): void
+    {
+        $count = count($this->rows($table));
+
+        $output = $this->sync();
+
+        self::assertStringNotContainsString('created', $output);
+        self::assertCount($count, $this->rows($table));
+        $linked = [];
+        foreach ($this->rows(ManagedRecordRepository::TRACKING_TABLE) as $row) {
+            if ($row['tablename'] === $table) {
+                $linked[] = $row['record_uid'];
+            }
+        }
+        sort($linked);
+        self::assertSame($uids, $linked);
+        self::assertStringContainsString('Nothing to change.', $this->sync());
+    }
+
+    /**
+     * @param array<string, string|bool> $input
+     */
+    private function export(array $input = [], int $expectedExitCode = Command::SUCCESS): string
+    {
+        $command = new CommandTester($this->get(ExportConfigurationCommand::class));
+        $exitCode = $command->execute(['--site' => 'main', ...$input]);
+        self::assertSame($expectedExitCode, $exitCode, $command->getDisplay());
+
+        return $command->getDisplay();
+    }
+
+    private function sync(): string
+    {
+        $command = new CommandTester($this->get(SynchroniseConfigurationCommand::class));
+        self::assertSame(Command::SUCCESS, $command->execute([]), $command->getDisplay());
+
+        return $command->getDisplay();
+    }
+
+    private function path(string $type): string
+    {
+        return Environment::getConfigPath() . '/sites/main/kesearch/' . $type . '.yaml';
+    }
+
+    /**
+     * @return array<mixed>
+     */
+    private function exportedFile(string $type): array
+    {
+        return (array)Yaml::parseFile($this->path($type));
+    }
+
+    /**
+     * @param array<string, int|string> $columns
+     */
+    private function addSynonym(int $uid, string $terms, int $language, array $columns = []): void
+    {
+        $this->insert(SynonymRepository::TABLE, $columns + ['uid' => $uid, 'pid' => 20, 'terms' => $terms, 'sys_language_uid' => $language]);
+    }
+
+    /**
+     * @param array<string, int|string> $columns
+     */
+    private function addFilter(int $uid, string $title, string $options, array $columns = []): void
+    {
+        $this->insert(FilterRecords::TABLE, $columns + ['uid' => $uid, 'pid' => 20, 'title' => $title, 'options' => $options, 'rendertype' => 'select']);
+    }
+
+    /**
+     * @param array<string, int|string> $columns
+     */
+    private function addOption(int $uid, string $tag, string $title, array $columns = []): void
+    {
+        $this->insert(FilterRecords::OPTION_TABLE, $columns + ['uid' => $uid, 'pid' => 20, 'title' => $title, 'tag' => $tag]);
+    }
+
+    /**
+     * @param array<string, int|string> $columns
+     */
+    private function addRecord(int $uid, array $columns = []): void
+    {
+        $this->insert(self::INDEXER, $columns + [
+            'uid' => $uid,
+            'pid' => 20,
+            'title' => 'Pages',
+            'type' => 'page',
+            'storagepid' => '20',
+            'startingpoints_recursive' => '1',
+            'index_page_doctypes' => '1',
+            'content_fields' => 'bodytext',
+            'contenttypes' => 'text',
+        ]);
+    }
+
+    private function setRanking(int $pageId, string $factor): void
+    {
+        $this->getConnectionPool()->getConnectionForTable('pages')->update('pages', [RankingField::FACTOR => $factor], ['uid' => $pageId]);
+    }
+
+    /**
+     * @param array<string, int|string> $columns
+     */
+    private function insert(string $table, array $columns): void
+    {
+        $this->getConnectionPool()->getConnectionForTable($table)->insert($table, $columns);
+    }
+
+    /**
+     * @return list<array<string, mixed>>
+     */
+    private function rows(string $table): array
+    {
+        $queryBuilder = $this->getConnectionPool()->getQueryBuilderForTable($table);
+        $queryBuilder->getRestrictions()->removeAll();
+
+        return $queryBuilder->select('*')->from($table)->orderBy('uid')->executeQuery()->fetchAllAssociative();
+    }
+}

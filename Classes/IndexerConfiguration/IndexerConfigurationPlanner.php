@@ -260,7 +260,7 @@ final readonly class IndexerConfigurationPlanner
      * @param array<string, int> $uids
      * @return array<string, mixed> the configuration with all columns, as the indexers get it
      */
-    private function normalize(IndexerDefinition $indexer, array $uids): array
+    public function normalize(IndexerDefinition $indexer, array $uids): array
     {
         $configuration = $indexer->configuration;
         // An option that does not exist yet cannot be referenced by any record.
@@ -278,7 +278,7 @@ final readonly class IndexerConfigurationPlanner
      * @param array<string, mixed> $expected
      * @param array<string, mixed> $configuration as written in the file
      */
-    private function isSameConfiguration(array $record, array $expected, array $configuration): bool
+    public function isSameConfiguration(array $record, array $expected, array $configuration): bool
     {
         $columns = $GLOBALS['TCA'][IndexerDefinitions::TABLE]['columns'];
         if (($record['type'] ?? '') === 'news' && (int)$record['index_news_category_mode'] === 2) {
