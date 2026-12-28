@@ -277,6 +277,42 @@ factor a set ships:
 The same page twice in the files of the project, or in those of sets, is an
 error, as is a page whose factor the files of another site set.
 
+What editors see
+================
+
+..  figure:: /Images/ManagedRecords.png
+    :alt: List module with the badges "Managed in file" and "Out of sync" on records from files
+
+    File-managed records in the list module
+
+The list module marks the records of the files with a badge:
+
+Managed in file
+    The record belongs to a file. The tooltip names it.
+
+Out of sync
+    The record was changed since the last import, for example by SQL, a script or
+    a button of the list module. The next synchronisation restores it, and
+    :bash:`--dry-run` shows what it changes.
+
+File removed
+    The definition is gone and the record is hidden. It is an ordinary record
+    again, see :ref:`configuration-as-code-records`.
+
+The edit form of a record from a file names the file above the fields, and the
+fields the file manages are read-only. The filter options of a filter stay
+editable, as a filter can hold options no file defines; options from files are
+read-only themselves. An indexer configuration that a file replaced is read-only
+as a whole. Records that no file owns are not marked and stay editable.
+
+In the page properties, :guilabel:`Search ranking factor` is read-only and shows
+:guilabel:`Set in file` with the factor where a file sets it.
+
+ke_search shows indexer configurations from files with its "YAML" badge in the
+backend module "Search (ke_search)".
+
+.. _configuration-as-code-records:
+
 What happens to the records
 ===========================
 

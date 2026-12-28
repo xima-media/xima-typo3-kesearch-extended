@@ -44,6 +44,23 @@ final readonly class Change
     }
 
     /**
+     * The hash of a record as the files define it, without the uids a list keeps
+     * although no file defines them.
+     *
+     * @param array<string, int|string|Reference> $columns
+     * @param array<string, int> $uids by table and identity
+     */
+    public static function recordHash(array $columns, array $uids): string
+    {
+        $defined = array_map(static fn (int|string|Reference $value): int|string|Reference => $value instanceof Reference
+            ? new Reference($value->table, array_values(array_filter($value->entries, is_string(...))))
+            : $value, $columns);
+        $resolved = (array)Reference::resolveColumns($defined, $uids);
+
+        return self::hash($resolved, $resolved);
+    }
+
+    /**
      * Hash of the columns the file manages, as they are in the given record.
      *
      * @param array<string, mixed> $row

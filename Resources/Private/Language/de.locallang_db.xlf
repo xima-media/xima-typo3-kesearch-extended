@@ -95,6 +95,38 @@
                 <source>AI proposal for "%1$s", model %2$s</source>
                 <target>KI-Vorschlag zu „%1$s“, Modell %2$s</target>
             </trans-unit>
+            <trans-unit id="managed.managed">
+                <source>Managed in file</source>
+                <target>In Datei verwaltet</target>
+            </trans-unit>
+            <trans-unit id="managed.outOfSync">
+                <source>Out of sync</source>
+                <target>Nicht synchron</target>
+            </trans-unit>
+            <trans-unit id="managed.fileRemoved">
+                <source>File removed</source>
+                <target>Datei entfernt</target>
+            </trans-unit>
+            <trans-unit id="managed.notice">
+                <source>This record is managed in %s.</source>
+                <target>Dieser Datensatz wird in %s verwaltet.</target>
+            </trans-unit>
+            <trans-unit id="managed.notice.overwritten">
+                <source>The next synchronisation overwrites changes to the read-only fields.</source>
+                <target>Die nächste Synchronisation überschreibt Änderungen an den schreibgeschützten Feldern.</target>
+            </trans-unit>
+            <trans-unit id="managed.notice.replaced">
+                <source>The file takes the place of this record, which stays hidden.</source>
+                <target>Die Datei tritt an die Stelle dieses Datensatzes, er bleibt verborgen.</target>
+            </trans-unit>
+            <trans-unit id="managed.notice.outOfSync">
+                <source>It differs from the last import.</source>
+                <target>Er weicht vom letzten Import ab.</target>
+            </trans-unit>
+            <trans-unit id="pages.ranking.file">
+                <source>Set in file: %s</source>
+                <target>In Datei festgelegt: %s</target>
+            </trans-unit>
         </body>
     </file>
 </xliff>

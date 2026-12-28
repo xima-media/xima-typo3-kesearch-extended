@@ -384,14 +384,14 @@ final readonly class ChangePlanner
 
         $uid = (int)$current['uid'];
         $resolved = Reference::resolveColumns($columns, $uids);
-        $hash = $resolved === null ? '' : Change::hash($resolved, $resolved);
-        if ($resolved === null || Change::hash($current, $resolved) !== $hash) {
+        $recordHash = $resolved === null ? '' : Change::recordHash($columns, $uids);
+        if ($resolved === null || Change::hash($current, $resolved) !== Change::hash($resolved, $resolved)) {
             $action = 'updated';
             if ($isAdopted) {
                 $action = 'adopted with changes';
             } elseif ($tracked !== null && $tracked['source_file'] !== '') {
                 // A record to create is referenced: only the file tells an edit from a repair.
-                $isUnchanged = $resolved === null ? $tracked['file_hash'] === $tracking['file_hash'] : $tracked['record_hash'] === $hash;
+                $isUnchanged = $resolved === null ? $tracked['file_hash'] === $tracking['file_hash'] : $tracked['record_hash'] === $recordHash;
                 $action = $isUnchanged ? 'repaired' : 'updated';
             }
             $pageIds[] = (int)$current['pid'];
@@ -400,7 +400,7 @@ final readonly class ChangePlanner
         }
 
         if ($tracked !== null) {
-            $expected = [...$tracking, 'record_hash' => $hash];
+            $expected = [...$tracking, 'record_hash' => $recordHash];
             if (array_filter($expected, static fn (int|string $value, string $column): bool => (string)$tracked[$column] !== (string)$value, ARRAY_FILTER_USE_BOTH) === []) {
                 return null;
             }
@@ -506,7 +506,7 @@ final readonly class ChangePlanner
             $table . '|' . $row['identity'],
             (int)$row['record_uid'],
             $isVisible ? ['hidden' => 1] : [],
-            ['source_file' => $sourceFile, ...$tracking],
+            ['source_file' => $sourceFile, 'record_hash' => '', ...$tracking],
             (int)$row['uid'],
             $isVisible ? [(int)$current['pid']] : [],
             affectsIndex: $isVisible && $table === FilterRecords::OPTION_TABLE,
