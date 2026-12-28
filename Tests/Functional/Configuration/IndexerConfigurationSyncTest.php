@@ -407,22 +407,127 @@ final class IndexerConfigurationSyncTest extends FunctionalTestCase
     public function protectionEnabledWhileTheVocabularyIsBuiltApplies(): void
     {
         $this->insert('tx_kesearch_index', ['pid' => 20, 'type' => 'page', 'title' => 'Secretword', 'fe_group' => '']);
-        $provider = new class() implements IndexerConfigurationProviderInterface {
+        $builder = $this->builderWithProtection(static fn (int $call): array => $call === 0 ? [] : [['type' => 'page', 'storagepid' => '20', 'index_content_with_restrictions' => 'yes']]);
+
+        self::assertSame(0, $builder->build()['words']);
+    }
+
+    #[Test]
+    public function protectionStartingAndEndingWhileTheVocabularyIsBuiltApplies(): void
+    {
+        $this->insert('tx_kesearch_index', ['pid' => 20, 'type' => 'page', 'title' => 'Secretword', 'fe_group' => '', 'tstamp' => time() - 60]);
+        $builder = $this->builderWithProtection(function (int $call): array {
+            // As another process does it, past the Registry of this one.
+            if ($call === 1) {
+                $this->insert('sys_registry', ['entry_namespace' => VocabularyBuilder::REGISTRY_UNPROTECTED_SINCE, 'entry_key' => '20', 'entry_value' => serialize(time())]);
+            }
+
+            return [];
+        });
+
+        self::assertSame(0, $builder->build()['words']);
+    }
+
+    #[Test]
+    public function protectionEnabledWhileTheVocabularyIsBuiltKeepsOtherWordsOfTheFolder(): void
+    {
+        $this->insert('tx_kesearch_index', ['pid' => 20, 'type' => 'page', 'title' => 'Secretword', 'fe_group' => '']);
+        $this->insert('tx_kesearch_index', ['pid' => 20, 'type' => 'news', 'title' => 'Publicword', 'fe_group' => '']);
+        $builder = $this->builderWithProtection(static fn (int $call): array => $call === 0 ? [] : [['type' => 'page', 'storagepid' => '20', 'index_content_with_restrictions' => 'yes']]);
+
+        self::assertSame(['records' => 1, 'words' => 1], $builder->build());
+    }
+
+    #[Test]
+    public function protectionThatKeepsChangingLeavesTheVocabularyAsItIs(): void
+    {
+        $this->insert('tx_kesearch_index', ['pid' => 20, 'type' => 'page', 'title' => 'Oldword', 'fe_group' => '']);
+        $this->get(VocabularyBuilder::class)->build();
+        $builder = $this->builderWithProtection(static fn (int $call): array => [['type' => 'page', 'storagepid' => (string)(30 + $call), 'index_content_with_restrictions' => 'yes']]);
+
+        try {
+            $builder->build();
+            self::fail('The vocabulary was built.');
+        } catch (\RuntimeException $exception) {
+            self::assertSame(1798440001, $exception->getCode());
+        }
+        self::assertSame(['oldword'], array_column($this->rows(Vocabulary::TABLE), 'word'));
+    }
+
+    #[Test]
+    #[DataProvider('endOfProtectionProvider')]
+    public function protectionDoesNotEndWhileTheIndexerRuns(string $content): void
+    {
+        $this->createSiteWithFile(self::PAGES . "\n    index_content_with_restrictions: true");
+        $this->sync();
+        $this->get(Registry::class)->set('tx_kesearch', 'startTimeOfIndexer', time());
+
+        $this->writeFile($content);
+        self::assertStringContainsString('the indexer is running', $this->sync(expectedExitCode: 1));
+        self::assertSame(['yes'], array_column($this->configurations(), 'index_content_with_restrictions'));
+
+        $this->get(Registry::class)->remove('tx_kesearch', 'startTimeOfIndexer');
+        $this->sync();
+        self::assertNotContains('yes', array_column($this->configurations(), 'index_content_with_restrictions'));
+    }
+
+    #[Test]
+    public function returningDefinitionDoesNotHideARecordChangedMeanwhile(): void
+    {
+        $this->addRecord(5);
+        $this->createSiteWithFile(self::PAGES);
+        $this->sync();
+        $this->writeFile(self::PAGES . "\n    disabled: true");
+        $this->sync();
+        $this->update(5, ['hidden' => 0, 'contenttypes' => 'header']);
+
+        $this->writeFile(self::PAGES);
+
+        self::assertStringContainsString('uid 5 indexes the same', $this->sync(expectedExitCode: 1));
+        self::assertSame(0, $this->rows(self::TABLE)[0]['hidden']);
+    }
+
+    #[Test]
+    public function textThatLooksLikeANumberIsComparedAsText(): void
+    {
+        $this->addRecord(5, ['content_fields' => '1']);
+        $this->createSiteWithFile(str_replace('content_fields: bodytext', "content_fields: '1.0'", self::PAGES));
+
+        self::assertStringContainsString('uid 5 indexes the same', $this->sync(expectedExitCode: 1));
+    }
+
+    #[Test]
+    public function numberColumnIsComparedByValue(): void
+    {
+        $this->addRecord(5, [RankingField::FACTOR => '1.50']);
+        $this->createSiteWithFile(self::PAGES . "\n    ranking_factor: 1.5");
+
+        self::assertStringContainsString('adopted: indexer configuration pages (uid 5)', $this->sync());
+    }
+
+    /**
+     * @param \Closure(int): list<array<string, string>> $configurations by the number of the call
+     */
+    private function builderWithProtection(\Closure $configurations): VocabularyBuilder
+    {
+        $provider = new class($configurations) implements IndexerConfigurationProviderInterface {
             private int $calls = 0;
+
+            public function __construct(private readonly \Closure $configurations)
+            {
+            }
 
             public function getConfigurations(): array
             {
-                return $this->calls++ === 0 ? [] : [['type' => 'page', 'storagepid' => '20', 'index_content_with_restrictions' => 'yes']];
+                return ($this->configurations)($this->calls++);
             }
         };
-        $builder = new VocabularyBuilder(
+
+        return new VocabularyBuilder(
             $this->getConnectionPool(),
             $this->get(Vocabulary::class),
             new IndexerConfigurationService([$provider]),
-            $this->get(Registry::class),
         );
-
-        self::assertSame(0, $builder->build()['words']);
     }
 
     #[Test]

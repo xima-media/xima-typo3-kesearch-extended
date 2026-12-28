@@ -212,6 +212,12 @@ successful import and shows them with its "YAML" badge in the backend module
 an indexing run, which would delete its index records. Run a full indexing after
 a change.
 
+A change that ends ``index_content_with_restrictions`` for a storage folder is
+an error while the indexer is running: the running indexer would still write
+protected content. Synchronise again afterwards. The page words of that folder
+stay out of the :ref:`spelling vocabulary <spelling-vocabulary>` until it is
+indexed again.
+
 Existing indexer configurations
 -------------------------------
 

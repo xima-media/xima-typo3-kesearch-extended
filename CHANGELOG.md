@@ -8,7 +8,7 @@ All notable changes to this project are documented in this file. The format foll
 
 ### Added
 
-- Indexer configurations from the same YAML files, in the section `indexer_configurations` with the keys of ke_search's YAML format plus `ranking_factor`, `ranking_files` and a filter option tag as `filteroption`: ke_search reads them from the last successful import and shows them as "YAML", configurations with the same values created in the backend are hidden instead of running twice, and `replaces: <uid>` takes over another one; adds a column to `tx_ximatypo3kesearchextended_managed`, so run `vendor/bin/typo3 extension:setup` after the update
+- Indexer configurations from the same YAML files, in the section `indexer_configurations` with the keys of ke_search's YAML format plus `ranking_factor`, `ranking_files` and a filter option tag as `filteroption`: ke_search reads them from the last successful import and shows them as "YAML", configurations with the same values created in the backend are hidden instead of running twice, and `replaces: <uid>` takes over another one; restricted content indexing cannot be switched off by a file while the indexer runs; adds a column to `tx_ximatypo3kesearchextended_managed`, so run `vendor/bin/typo3 extension:setup` after the update
 - External sources: an identifier may contain `.` and capital letters
 
 - Filters and filter options from the same YAML files, in the section `filters` with translations, automated tagging and `replaces: <uid>`: filters whose option tags match exactly are taken over with their uid, existing option slugs stay, and options generated from categories are never changed

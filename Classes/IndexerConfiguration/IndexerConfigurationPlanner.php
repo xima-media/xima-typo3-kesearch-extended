@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Xima\XimaTypo3KesearchExtended\IndexerConfiguration;
 
 use Tpwd\KeSearch\IndexerConfiguration\IndexerConfigurationNormalizer;
+use Tpwd\KeSearch\Service\IndexerStatusService;
 use Xima\XimaTypo3KesearchExtended\Configuration\Sync\Change;
 use Xima\XimaTypo3KesearchExtended\Configuration\Sync\ConfigurationError;
 use Xima\XimaTypo3KesearchExtended\Configuration\Sync\Definition;
@@ -29,6 +30,7 @@ final readonly class IndexerConfigurationPlanner
     public function __construct(
         private ManagedRecordRepository $repository,
         private IndexerConfigurationNormalizer $normalizer,
+        private IndexerStatusService $indexerStatus,
     ) {
     }
 
@@ -50,7 +52,7 @@ final readonly class IndexerConfigurationPlanner
             if ($row['site'] === $site) {
                 $own[$key] = $row;
             }
-            $isRetired = $row['source_file'] === '' || in_array($row['site'], $releasedSites, true)
+            $isRetired = (string)$row['payload'] === '' || in_array($row['site'], $releasedSites, true)
                 || ($row['site'] === $site && !isset($indexers[$key]));
             if (!$isRetired) {
                 $linked[$uid] = true;
@@ -91,10 +93,10 @@ final readonly class IndexerConfigurationPlanner
             $claimed[$indexer->replaces] = $linked[$indexer->replaces] = true;
         }
         // Definitions that are in use keep their link before returning ones.
-        uksort($current, static fn (int|string $a, int|string $b): int => ($own[$a]['source_file'] === '') <=> ($own[$b]['source_file'] === ''));
+        uksort($current, static fn (int|string $a, int|string $b): int => ((string)$own[$a]['payload'] === '') <=> ((string)$own[$b]['payload'] === ''));
         foreach ($current as $key => $record) {
             $uid = (int)$record['uid'];
-            if ($indexers[$key]->replaces === 0 && !isset($claimed[$uid]) && ($own[$key]['source_file'] !== '' || $record['hidden'])) {
+            if ($indexers[$key]->replaces === 0 && !isset($claimed[$uid]) && ((string)$own[$key]['payload'] !== '' || $record['hidden'])) {
                 $targets[$key] = $uid;
                 $claimed[$uid] = $linked[$uid] = true;
             }
@@ -146,7 +148,9 @@ final readonly class IndexerConfigurationPlanner
             $reused[(int)($tracked['uid'] ?? 0)] = true;
             $changes[] = $this->change($site, (string)$key, $indexer, $records[$uid] ?? null, $tracked, $uids);
         }
+        $sourceFiles = [];
         foreach ($own as $key => $row) {
+            $sourceFiles[$key] = (string)$row['source_file'];
             // A renamed definition may have taken the tracking row along.
             if (!isset($indexers[$key]) && !isset($reused[(int)$row['uid']])) {
                 $definition = $disabled[$key] ?? null;
@@ -154,7 +158,37 @@ final readonly class IndexerConfigurationPlanner
             }
         }
 
-        return [array_values(array_filter($changes)), []];
+        $changes = array_values(array_filter($changes));
+        $errors = $this->findProtectionEndingDuringIndexing($changes, $sourceFiles);
+
+        return $errors === [] ? [$changes, []] : [[], $errors];
+    }
+
+    /**
+     * A running indexer still has the protecting configuration and writes its
+     * rows after the cutoff, so they would count as free of protected content.
+     *
+     * @param list<Change> $changes
+     * @param array<string, string> $sourceFiles of the tracked definitions by key
+     * @return list<ConfigurationError>
+     */
+    private function findProtectionEndingDuringIndexing(array $changes, array $sourceFiles): array
+    {
+        $errors = [];
+        foreach ($changes as $change) {
+            if ($change->unprotectedFolder === 0 || !$this->indexerStatus->isRunning()) {
+                continue;
+            }
+            $key = $change->identity();
+            $errors[] = new ConfigurationError(
+                (string)($change->tracking['source_file'] ?: $sourceFiles[$key] ?? ''),
+                IndexerDefinitions::SECTION . '.' . $key,
+                'The protection of page content cannot end while the indexer is running, try again afterwards.',
+                true,
+            );
+        }
+
+        return $errors;
     }
 
     /**
@@ -336,6 +370,8 @@ final readonly class IndexerConfigurationPlanner
             return (string)(int)$value;
         }
 
-        return is_numeric($value) ? (string)(float)$value : $value;
+        $isNumber = ($GLOBALS['TCA'][IndexerDefinitions::TABLE]['columns'][$column]['config']['type'] ?? '') === 'number';
+
+        return $isNumber && is_numeric($value) ? (string)(float)$value : $value;
     }
 }
