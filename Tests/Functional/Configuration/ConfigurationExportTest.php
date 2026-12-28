@@ -274,13 +274,86 @@ final class ConfigurationExportTest extends FunctionalTestCase
     public function nothingIsWrittenIfTheSynchronisationWouldFail(): void
     {
         $this->addSynonym(1, "laptop\nnotebook", 0);
-        GeneralUtility::mkdir_deep(dirname($this->path('search')));
-        file_put_contents($this->path('search'), "synonyms:\n  broken: { terms: [one] }\n");
+        $this->writeFile('search', "synonyms:\n  broken: { terms: [one] }\n");
 
         $output = $this->export(expectedExitCode: Command::FAILURE);
 
         self::assertStringContainsString('at least two different terms', $output);
         self::assertFileDoesNotExist($this->path('synonyms'));
+    }
+
+    #[Test]
+    public function recordNamedByAnotherFileIsNotExportedASecondTime(): void
+    {
+        $this->addRecord(5);
+        $this->writeFile('search', "indexer_configurations:\n  own: { title: Own, type: page, startingpoints_recursive: 30, replaces: 5 }\n");
+
+        $output = $this->export(expectedExitCode: Command::FAILURE);
+
+        self::assertStringContainsString('would not take over the record 5', $output);
+        self::assertFileDoesNotExist($this->path('indexer_configurations'));
+    }
+
+    #[Test]
+    public function conflictTheExportWouldCauseForAnotherSiteWritesNothing(): void
+    {
+        $this->createSite('other', 30, ['kesearchExtended.storagePid' => 30]);
+        $this->writeFile('search', "ranking:\n  pages:\n    20: 3.0\n", 'other');
+        $this->setRanking(20, '2.00');
+
+        $output = $this->export(expectedExitCode: Command::FAILURE);
+
+        self::assertStringContainsString('already sets the factor of this page', $output);
+        self::assertFileDoesNotExist($this->path('ranking'));
+    }
+
+    #[Test]
+    public function errorAnotherSiteAlreadyHasDoesNotStopTheExport(): void
+    {
+        $this->createSite('other', 30, ['kesearchExtended.storagePid' => 30]);
+        $this->writeFile('search', "synonyms:\n  broken: { terms: [one] }\n", 'other');
+        $this->addSynonym(1, "laptop\nnotebook", 0);
+
+        $this->export();
+
+        self::assertFileExists($this->path('synonyms'));
+    }
+
+    #[Test]
+    public function recordsOfARemovedFileThatAreVisibleAgainAreExportedAgain(): void
+    {
+        $this->addOption(1, 'news', 'News');
+        $this->addFilter(7, 'Topic', '1');
+        $this->addRecord(5);
+        $this->export();
+        $this->sync();
+        unlink($this->path('filters'));
+        unlink($this->path('indexer_configurations'));
+        $this->sync();
+        foreach ([FilterRecords::TABLE => 7, FilterRecords::OPTION_TABLE => 1, self::INDEXER => 5] as $table => $uid) {
+            $this->getConnectionPool()->getConnectionForTable($table)->update($table, ['hidden' => 0], ['uid' => $uid]);
+        }
+
+        $this->export();
+
+        $output = $this->sync();
+        self::assertStringNotContainsString('created', $output);
+        self::assertStringContainsString('adopted', $output);
+        self::assertStringContainsString('Nothing to change.', $this->sync());
+    }
+
+    #[Test]
+    public function translationThatCannotBeWrittenIsReported(): void
+    {
+        $this->addOption(1, 'news', 'News');
+        $this->addOption(2, 'news', 'Nouvelles', ['sys_language_uid' => 5, 'l10n_parent' => 1]);
+        $this->addFilter(7, 'Topic', '1');
+        $this->addFilter(8, '', '1', ['sys_language_uid' => 1, 'l10n_parent' => 7]);
+
+        $output = $this->export();
+
+        self::assertSame(1, substr_count($output, 'translation 2 skipped: the site has no code for its language 5.'));
+        self::assertSame(1, substr_count($output, 'translation 8 skipped: it has no title.'));
     }
 
     /**
@@ -325,9 +398,15 @@ final class ConfigurationExportTest extends FunctionalTestCase
         return $command->getDisplay();
     }
 
-    private function path(string $type): string
+    private function writeFile(string $type, string $content, string $site = 'main'): void
     {
-        return Environment::getConfigPath() . '/sites/main/kesearch/' . $type . '.yaml';
+        GeneralUtility::mkdir_deep(dirname($this->path($type, $site)));
+        file_put_contents($this->path($type, $site), $content);
+    }
+
+    private function path(string $type, string $site = 'main'): string
+    {
+        return Environment::getConfigPath() . '/sites/' . $site . '/kesearch/' . $type . '.yaml';
     }
 
     /**

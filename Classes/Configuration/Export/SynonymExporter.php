@@ -43,27 +43,29 @@ final readonly class SynonymExporter implements RecordExporter
             }
             // Groups with the same terms in several languages are one definition.
             $signature = json_encode([$group->terms, $group->isOneWay, $code === ''], JSON_THROW_ON_ERROR);
-            $groups[$signature] ??= ['group' => $group, 'languages' => []];
-            $groups[$signature]['languages'][$uid] = $code;
+            $groups[$signature] ??= ['group' => $group, 'codes' => [], 'languageIds' => []];
+            $groups[$signature]['codes'][$uid] = $code;
+            $groups[$signature]['languageIds'][$uid] = $language;
         }
 
         $definitions = [];
-        foreach ($groups as ['group' => $group, 'languages' => $languages]) {
+        foreach ($groups as ['group' => $group, 'codes' => $codes, 'languageIds' => $languageIds]) {
             $values = ['terms' => $group->terms];
             if ($group->isOneWay) {
                 $values['mode'] = SynonymGroup::MODE_ONE_WAY;
             }
-            if (array_filter($languages) !== []) {
-                $values['languages'] = array_values(array_unique($languages));
+            if (array_filter($codes) !== []) {
+                $values['languages'] = array_values(array_unique($codes));
             }
             $conflict = $this->findConflict($context, $values);
             if ($conflict instanceof ConfigurationError) {
-                $context->skip('synonym group ' . implode(', ', array_keys($languages)), $conflict->message);
+                $context->skip('synonym group ' . implode(', ', array_keys($codes)), $conflict->message);
                 continue;
             }
-            $definitions[$context->uniqueKey($group->terms[0], 'synonym')] = $values;
-            foreach (array_keys($languages) as $uid) {
-                $context->exported(SynonymRepository::TABLE, $uid);
+            $key = $context->uniqueKey($group->terms[0], 'synonym');
+            $definitions[$key] = $values;
+            foreach ($languageIds as $uid => $languageId) {
+                $context->exported(SynonymRepository::TABLE, $uid, $key . '@' . $languageId);
             }
         }
 

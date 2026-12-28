@@ -34,7 +34,7 @@ final readonly class PageRankingExporter implements RecordExporter
                 continue;
             }
             $pages[$context->page($uid)] = $factor;
-            $context->exported(self::TABLE, $uid);
+            $context->exported(self::TABLE, $uid, (string)$uid);
         }
 
         return $pages === [] ? [] : ['pages' => $pages];

@@ -18,6 +18,7 @@ use Xima\XimaTypo3KesearchExtended\Configuration\Sync\ConfigurationSynchronizer;
 use Xima\XimaTypo3KesearchExtended\Configuration\Sync\Definition;
 use Xima\XimaTypo3KesearchExtended\Configuration\Sync\FilterRecords;
 use Xima\XimaTypo3KesearchExtended\Configuration\Sync\ManagedRecordRepository;
+use Xima\XimaTypo3KesearchExtended\Configuration\Sync\SiteResult;
 use Xima\XimaTypo3KesearchExtended\IndexerConfiguration\IndexerDefinitions;
 
 /**
@@ -108,18 +109,24 @@ final readonly class ConfigurationExporter
      */
     private function write(ExportContext $context, array $contents): array
     {
+        // Errors other sites already have must not keep this one from exporting.
+        $knownErrors = $this->findErrorsOfOtherSites($context, $this->synchronizer->synchronize(true));
         $previous = [];
         $isAccepted = false;
         try {
             foreach ($contents as $name => $content) {
                 $path = Environment::getProjectPath() . '/' . $name;
                 GeneralUtility::mkdir_deep(dirname($path));
-                $previous[$path] = is_file($path) ? (string)file_get_contents($path) : null;
+                $backup = is_file($path) ? @file_get_contents($path) : null;
+                if ($backup === false) {
+                    return [$name . ' cannot be read, so it is not overwritten.'];
+                }
+                $previous[$path] = $backup;
                 if (!GeneralUtility::writeFile($path, $content, true)) {
                     return [$name . ' cannot be written.'];
                 }
             }
-            $errors = $this->verify($context);
+            $errors = $this->verify($context, $knownErrors);
             $isAccepted = $errors === [];
 
             return $errors;
@@ -137,29 +144,49 @@ final readonly class ConfigurationExporter
     }
 
     /**
+     * @param list<string> $knownErrors errors other sites had before the files were written
      * @return list<string>
      */
-    private function verify(ExportContext $context): array
+    private function verify(ExportContext $context, array $knownErrors): array
     {
-        $errors = [];
+        $results = $this->synchronizer->synchronize(true);
+        $errors = array_values(array_diff($this->findErrorsOfOtherSites($context, $results), $knownErrors));
         $adopted = [];
-        foreach ($this->synchronizer->synchronize(true) as $result) {
+        foreach ($results as $result) {
             if ($result->site !== $context->site->getIdentifier()) {
                 continue;
             }
-            $errors = array_map(strval(...), $result->errors);
+            array_push($errors, ...array_map(strval(...), $result->errors));
             foreach ($result->changes as $change) {
                 if (str_starts_with($change->action, 'adopted')) {
-                    $adopted[$change->table][$change->recordUid] = true;
+                    $adopted[$change->table][$change->identity()] = $change->recordUid;
                 }
             }
         }
         if ($errors !== []) {
             return $errors;
         }
-        foreach ($context->exported as [$table, $uid]) {
-            if (!isset($adopted[$table][$uid])) {
+        foreach ($context->exported as [$table, $uid, $identity]) {
+            if (($adopted[$table][$identity] ?? 0) !== $uid) {
                 $errors[] = 'The synchronisation would not take over the record ' . $uid . ' of ' . $table . '.';
+            }
+        }
+
+        return $errors;
+    }
+
+    /**
+     * @param list<SiteResult> $results
+     * @return list<string>
+     */
+    private function findErrorsOfOtherSites(ExportContext $context, array $results): array
+    {
+        $errors = [];
+        foreach ($results as $result) {
+            if ($result->site !== $context->site->getIdentifier()) {
+                foreach ($result->errors as $error) {
+                    $errors[] = $result->site . ': ' . $error;
+                }
             }
         }
 

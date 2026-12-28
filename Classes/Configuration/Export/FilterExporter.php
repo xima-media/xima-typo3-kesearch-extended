@@ -61,7 +61,8 @@ final readonly class FilterExporter implements RecordExporter
             if ($targetPage > 0 && $this->repository->pageExists($targetPage)) {
                 $values['target_pid'] = $context->page($targetPage);
             }
-            $values += $this->translations($context, self::TABLE, $uid);
+            [$translations, $translationUids] = $this->translations($context, self::TABLE, $uid);
+            $values += $translations;
             $options = $this->options($context, $filter);
             if ($options !== []) {
                 $values['options'] = array_map(static fn (array $option): array => $option['values'], $options);
@@ -71,13 +72,12 @@ final readonly class FilterExporter implements RecordExporter
                 $context->warn('filter ' . $uid . ' is named with "replaces", which only fits this database: its options do not identify it.');
             }
 
-            $definitions[$context->uniqueKey((string)$filter['title'], 'filter')] = $values;
-            $context->exported(self::TABLE, $uid);
-            $this->exportedTranslations($context, self::TABLE, $uid);
+            $key = $context->uniqueKey((string)$filter['title'], 'filter');
+            $definitions[$key] = $values;
+            $this->exported($context, self::TABLE, $key, $uid, $translationUids);
             foreach ($options as $tag => $option) {
                 $context->tags[strtolower((string)$tag)] = true;
-                $context->exported(self::OPTION_TABLE, $option['uid']);
-                $this->exportedTranslations($context, self::OPTION_TABLE, $option['uid']);
+                $this->exported($context, self::OPTION_TABLE, (string)$tag, $option['uid'], $option['translationUids']);
             }
         }
 
@@ -86,7 +86,7 @@ final readonly class FilterExporter implements RecordExporter
 
     /**
      * @param array<string, mixed> $filter
-     * @return array<array{uid: int, values: array<string, mixed>}> options by tag, in their order
+     * @return array<array{uid: int, values: array<string, mixed>, translationUids: array<int, int>}> options by tag, in their order
      */
     private function options(ExportContext $context, array $filter): array
     {
@@ -111,7 +111,8 @@ final readonly class FilterExporter implements RecordExporter
                     $values[$field] = $pages;
                 }
             }
-            $options[$tag] = ['uid' => $uid, 'values' => $values + $this->translations($context, self::OPTION_TABLE, $uid)];
+            [$translations, $translationUids] = $this->translations($context, self::OPTION_TABLE, $uid);
+            $options[$tag] = ['uid' => $uid, 'values' => $values + $translations, 'translationUids' => $translationUids];
         }
 
         return $options;
@@ -173,9 +174,10 @@ final readonly class FilterExporter implements RecordExporter
     }
 
     /**
-     * @return array<string, non-empty-list<array<string, mixed>>> translations a file can define, by language code
+     * @return array{array{translations?: array<string, array{title: string}>}, array<int, int>}
+     *         what to write, and the language of each written translation by uid
      */
-    private function findTranslations(ExportContext $context, string $table, int $uid): array
+    private function translations(ExportContext $context, string $table, int $uid): array
     {
         $byCode = [];
         foreach ($this->repository->findTranslations($table, $uid) as $row) {
@@ -183,38 +185,38 @@ final readonly class FilterExporter implements RecordExporter
                 continue;
             }
             $code = $context->languageCode((int)$row['sys_language_uid']);
-            if ($code !== null && $this->isTitle((string)$row['title'])) {
+            if ($code === null) {
+                $context->skip('translation ' . $row['uid'], 'the site has no code for its language ' . $row['sys_language_uid'] . '.');
+            } elseif (!$this->isTitle((string)$row['title'])) {
+                $context->skip('translation ' . $row['uid'], 'it has no title.');
+            } else {
                 $byCode[$code][] = $row;
             }
         }
         ksort($byCode);
 
-        return $byCode;
-    }
-
-    /**
-     * @return array{translations?: array<string, array{title: string}>}
-     */
-    private function translations(ExportContext $context, string $table, int $uid): array
-    {
         $translations = [];
-        foreach ($this->findTranslations($context, $table, $uid) as $code => $rows) {
+        $languageIds = [];
+        foreach ($byCode as $code => $rows) {
             if (count($rows) > 1) {
                 $context->skip('translations ' . implode(', ', array_column($rows, 'uid')), 'keep one per language.');
                 continue;
             }
             $translations[$code] = ['title' => (string)$rows[0]['title']];
+            $languageIds[(int)$rows[0]['uid']] = (int)$rows[0]['sys_language_uid'];
         }
 
-        return $translations === [] ? [] : ['translations' => $translations];
+        return [$translations === [] ? [] : ['translations' => $translations], $languageIds];
     }
 
-    private function exportedTranslations(ExportContext $context, string $table, int $uid): void
+    /**
+     * @param array<int, int> $translationUids language by uid
+     */
+    private function exported(ExportContext $context, string $table, string $key, int $uid, array $translationUids): void
     {
-        foreach ($this->findTranslations($context, $table, $uid) as $rows) {
-            if (count($rows) === 1) {
-                $context->exported($table, (int)$rows[0]['uid']);
-            }
+        $context->exported($table, $uid, $key . '@0');
+        foreach ($translationUids as $translationUid => $languageId) {
+            $context->exported($table, $translationUid, $key . '@' . $languageId);
         }
     }
 

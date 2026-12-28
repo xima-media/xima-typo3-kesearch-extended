@@ -67,8 +67,9 @@ final readonly class IndexerConfigurationExporter implements RecordExporter
                 $values['replaces'] = $uid;
                 $context->warn('indexer configuration ' . $uid . ' is named with "replaces", which only fits this database: another one has the same values.');
             }
-            $definitions[$context->uniqueKey((string)$record['title'], 'indexer')] = $values;
-            $context->exported(IndexerDefinitions::TABLE, $uid);
+            $key = $context->uniqueKey((string)$record['title'], 'indexer');
+            $definitions[$key] = $values;
+            $context->exported(IndexerDefinitions::TABLE, $uid, $key);
         }
 
         return $definitions;

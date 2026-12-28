@@ -180,7 +180,7 @@ final readonly class IndexerConfigurationPlanner
         $hide = $record !== null && !$record['hidden'] ? ['hidden' => 1] : [];
 
         $action = match (true) {
-            $isNewLink => 'adopted',
+            $isNewLink, !$isActive && $hide !== [] => 'adopted',
             !$isActive => 'created',
             $isUpdated => 'updated',
             $hide !== [] => 'repaired',

@@ -23,7 +23,7 @@ final class ExportContext
     public array $warnings = [];
 
     /**
-     * @var list<array{string, int}> table and uid of every written record
+     * @var list<array{string, int, string}> table, uid and identity of every written record
      */
     public array $exported = [];
 
@@ -93,9 +93,9 @@ final class ExportContext
         return null;
     }
 
-    public function exported(string $table, int $uid): void
+    public function exported(string $table, int $uid, string $identity): void
     {
-        $this->exported[] = [$table, $uid];
+        $this->exported[] = [$table, $uid, $identity];
     }
 
     public function skip(string $record, string $reason): void
