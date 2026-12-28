@@ -11,20 +11,44 @@ final readonly class Change
 {
     /**
      * @param string $action what is reported, empty if only the tracking row changes
+     * @param string $key table and identity of the record
      * @param int $recordUid 0 for a record to create
-     * @param array<string, int|string> $columns columns to write to the record
-     * @param array<string, int|string> $tracking columns to write to the tracking row
+     * @param array<string, int|string|Reference> $columns columns to write to the record
+     * @param array<string, int|string> $tracking columns to write to the tracking row, none if empty
      * @param int $trackingUid 0 for a tracking row to create
      * @param list<int> $pageIds pages whose caches the write affects
+     * @param array<string, int|string|Reference> $managedColumns all columns the file manages
+     * @param bool $affectsIndex whether index rows only follow with the next indexing run
      */
     public function __construct(
         public string $action,
-        public string $identity,
+        public string $table,
+        public string $key,
         public int $recordUid,
         public array $columns,
         public array $tracking,
         public int $trackingUid,
         public array $pageIds = [],
+        public array $managedColumns = [],
+        public bool $affectsIndex = false,
     ) {
+    }
+
+    public function identity(): string
+    {
+        return substr($this->key, strlen($this->table) + 1);
+    }
+
+    /**
+     * Hash of the columns the file manages, as they are in the given record.
+     *
+     * @param array<string, mixed> $row
+     * @param array<string, mixed> $columns
+     */
+    public static function hash(array $row, array $columns): string
+    {
+        $values = array_map(static fn (string $column): string => (string)$row[$column], array_keys($columns));
+
+        return hash('sha256', (string)json_encode($values));
     }
 }

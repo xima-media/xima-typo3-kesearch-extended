@@ -10,6 +10,7 @@ namespace Xima\XimaTypo3KesearchExtended\Configuration\Sync;
 final readonly class Definition
 {
     public function __construct(
+        public string $section,
         public string $key,
         public mixed $values,
         public ConfigurationFile $file,
@@ -23,6 +24,6 @@ final readonly class Definition
 
     public function error(string $message, string $field = '', bool $retryable = false): ConfigurationError
     {
-        return new ConfigurationError($this->file->name, rtrim('synonyms.' . $this->key . '.' . $field, '.'), $message, $retryable);
+        return new ConfigurationError($this->file->name, rtrim($this->section . '.' . $this->key . '.' . $field, '.'), $message, $retryable);
     }
 }

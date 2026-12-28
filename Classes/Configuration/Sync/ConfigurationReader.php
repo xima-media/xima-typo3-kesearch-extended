@@ -13,7 +13,7 @@ use Symfony\Component\Yaml\Yaml;
  */
 final readonly class ConfigurationReader
 {
-    private const SECTIONS = ['synonyms'];
+    private const SECTIONS = ['synonyms', 'filters'];
 
     /**
      * @param list<ConfigurationFile> $files
@@ -45,14 +45,14 @@ final readonly class ConfigurationReader
                     continue;
                 }
                 foreach ($records as $key => $values) {
-                    $definition = new Definition((string)$key, $values, $file);
-                    $existing = $levels[(int)$file->isProjectFile][$definition->key] ?? null;
+                    $definition = new Definition($section, (string)$key, $values, $file);
+                    $existing = $levels[(int)$file->isProjectFile][$section . '.' . $definition->key] ?? null;
                     if ($existing instanceof Definition) {
                         $errors[] = $definition->error('The key is also defined in ' . $existing->file->name . '.');
                     } elseif (preg_match('/^[a-z0-9_-]+$/D', $definition->key) !== 1) {
                         $errors[] = $definition->error('Keys may only contain lowercase letters, digits, "-" and "_".');
                     }
-                    $levels[(int)$file->isProjectFile][$definition->key] = $definition;
+                    $levels[(int)$file->isProjectFile][$section . '.' . $definition->key] = $definition;
                 }
             }
         }

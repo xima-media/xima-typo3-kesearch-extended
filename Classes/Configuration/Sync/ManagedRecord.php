@@ -10,17 +10,35 @@ namespace Xima\XimaTypo3KesearchExtended\Configuration\Sync;
 final readonly class ManagedRecord
 {
     /**
-     * @param array<string, int|string> $columns
+     * @param array<string, int|string|Reference> $columns
+     * @param string $parent key of the record a translation or filter option belongs to
+     * @param list<string> $copiedColumns columns the translations take over from this record
+     * @param int $replaces uid of the record the file takes over explicitly
      */
     public function __construct(
+        public string $table,
+        public string $identity,
         public int $language,
         public array $columns,
         public Definition $definition,
+        public string $parent = '',
+        public array $copiedColumns = [],
+        public int $replaces = 0,
     ) {
     }
 
-    public function identity(): string
+    public function key(): string
     {
-        return $this->definition->key . '@' . $this->language;
+        return $this->table . '|' . $this->identity;
+    }
+
+    /**
+     * @return string the value of a column the files define, empty for a reference
+     */
+    public function value(string $column): string
+    {
+        $value = $this->columns[$column];
+
+        return $value instanceof Reference ? '' : (string)$value;
     }
 }

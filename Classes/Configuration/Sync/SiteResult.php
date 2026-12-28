@@ -28,10 +28,20 @@ final readonly class SiteResult
         foreach ($this->changes as $change) {
             if ($change->action !== '') {
                 $record = $change->recordUid > 0 ? ' (uid ' . $change->recordUid . ')' : '';
-                $descriptions[] = $change->action . ': ' . $change->identity . $record;
+                $type = match ($change->table) {
+                    FilterRecords::TABLE => 'filter ',
+                    FilterRecords::OPTION_TABLE => 'option ',
+                    default => '',
+                };
+                $descriptions[] = $change->action . ': ' . $type . $change->identity() . $record;
             }
         }
 
         return $descriptions;
+    }
+
+    public function needsIndexing(): bool
+    {
+        return array_filter($this->changes, static fn (Change $change): bool => $change->affectsIndex) !== [];
     }
 }

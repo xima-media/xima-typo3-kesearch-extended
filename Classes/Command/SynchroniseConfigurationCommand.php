@@ -47,7 +47,9 @@ final class SynchroniseConfigurationCommand extends Command
 
         $exitCode = Command::SUCCESS;
         $changed = false;
+        $needsIndexing = false;
         foreach ($results as $result) {
+            $needsIndexing = $needsIndexing || $result->needsIndexing();
             foreach ($result->describeChanges() as $change) {
                 $output->writeln($result->site . ': ' . ($dryRun ? 'would be ' : '') . $change);
                 $changed = true;
@@ -59,6 +61,9 @@ final class SynchroniseConfigurationCommand extends Command
                 $output->writeln('<error>' . $result->site . ': ' . $error . '</error>');
                 $exitCode = Command::FAILURE;
             }
+        }
+        if ($needsIndexing && !$dryRun) {
+            $output->writeln('Tags reach the index with the next full indexing run.');
         }
         if (!$changed && $exitCode === Command::SUCCESS) {
             $output->writeln('Nothing to change.');

@@ -8,6 +8,7 @@ All notable changes to this project are documented in this file. The format foll
 
 ### Added
 
+- Filters and filter options from the same YAML files, in the section `filters` with translations, automated tagging and `replaces: <uid>`: filters whose option tags match exactly are taken over with their uid, existing option slugs stay, and options generated from categories are never changed
 - Synonym groups from YAML files in `config/sites/<site>/kesearch/` and in `Configuration/Sets/<Set>/kesearch/` of active site sets, stored in the folder of the new site setting `kesearchExtended.storagePid`: a changed file or a cache flush imports them on the next request, matching groups created by hand are taken over, groups from removed definitions are hidden, and the command `kesearch-extended:config:sync [--dry-run]` reports changes and errors; adds the table `tx_ximatypo3kesearchextended_managed`, so run `vendor/bin/typo3 extension:setup` after the update
 
 ## [0.6.0] - 2026-12-27
