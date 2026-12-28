@@ -495,6 +495,20 @@ final class FilterSyncTest extends FunctionalTestCase
     }
 
     #[Test]
+    public function optionsThatMovedLeaveTheTranslationOfADeletedFilter(): void
+    {
+        $this->createSiteWithFile(self::TOPIC);
+        $this->sync();
+        $this->addFilter(41, 'Sujet', (string)$this->options()[0]['uid'], language: 1, parent: 1);
+        $this->getConnectionPool()->getConnectionForTable(FilterRecords::TABLE)->delete(FilterRecords::TABLE, ['uid' => 1]);
+        $this->writeFile(str_replace('  topic:', '  subject:', self::TOPIC));
+
+        $this->sync();
+
+        self::assertSame('', array_column($this->filters(), 'options', 'uid')[41]);
+    }
+
+    #[Test]
     public function filterWithAnOptionOfAnotherFolderIsNotAdopted(): void
     {
         $this->addOption(1, 'news', 'News', pid: 30);

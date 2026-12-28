@@ -434,7 +434,7 @@ final readonly class ChangePlanner
     {
         $table = FilterRecords::TABLE;
         $filter = $this->repository->findRecord($table, $filterUid);
-        $rows = $filter === null ? [] : [$filter, ...$this->repository->findTranslations($table, $filterUid)];
+        $rows = array_filter([$filter, ...$this->repository->findTranslations($table, $filterUid)]);
         $changes = [];
         foreach ($rows as $row) {
             $listed = array_values(array_filter(array_map(intval(...), explode(',', (string)$row['options']))));
