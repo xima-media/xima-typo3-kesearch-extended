@@ -5,7 +5,10 @@ declare(strict_types=1);
 namespace Xima\XimaTypo3KesearchExtended\Tests\Functional\Configuration;
 
 use PHPUnit\Framework\Attributes\Test;
-use TYPO3\CMS\Core\Utility\ExtensionManagementUtility;
+use Psr\EventDispatcher\EventDispatcherInterface;
+use TYPO3\CMS\Core\Configuration\Tca\TcaFactory;
+use TYPO3\CMS\Core\Package\PackageInterface;
+use TYPO3\CMS\Core\Package\PackageManager;
 use TYPO3\TestingFramework\Core\Functional\FunctionalTestCase;
 use Xima\XimaTypo3KesearchExtended\Popular\MostSearchedPagesProcessor;
 use Xima\XimaTypo3KesearchExtended\Ranking\RankingField;
@@ -54,49 +57,30 @@ final class ConfigurationCoverageTest extends FunctionalTestCase
     }
 
     /**
-     * All columns of the own tables, and those the TCA overrides add to other tables.
+     * The columns of the loaded TCA that are missing in a TCA built without this
+     * extension: those of its own tables, and what it adds to other tables.
      *
      * @return array<string, list<string>>
      */
     private function columnsOfThisExtension(): array
     {
-        $path = ExtensionManagementUtility::extPath('xima_typo3_kesearch_extended') . 'Configuration/TCA/';
-        $columns = [];
-        foreach (glob($path . '*.php') ?: [] as $file) {
-            $table = basename($file, '.php');
-            $columns[$table] = array_map(strval(...), array_keys($GLOBALS['TCA'][$table]['columns']));
-        }
-
-        // Applied to emptied tables, the overrides leave only what they add themselves,
-        // whatever the name. CType has to exist for addRecordType().
         $tca = $GLOBALS['TCA'];
-        $GLOBALS['TCA'] = array_map(static fn (array $table): array => [
-            'ctrl' => $table['ctrl'],
-            'columns' => ['CType' => ['config' => ['items' => []]]],
-            'types' => [],
-        ], $tca);
+        $packageManager = self::createStub(PackageManager::class);
+        $packageManager->method('getActivePackages')->willReturn(array_filter(
+            $this->get(PackageManager::class)->getActivePackages(),
+            static fn (PackageInterface $package): bool => $package->getPackageKey() !== 'xima_typo3_kesearch_extended'
+        ));
         try {
-            // A scope per file, as in the core, so an override cannot reach the variables here.
-            $load = static function (string $file): void {
-                require $file;
-            };
-            foreach (glob($path . 'Overrides/*.php') ?: [] as $file) {
-                $load($file);
-            }
-            foreach ($GLOBALS['TCA'] as $table => $configuration) {
-                $added = array_diff(array_map(strval(...), array_keys($configuration['columns'])), ['CType']);
-                // An override that depends on existing columns only shows in the loaded TCA.
-                $prefixed = array_filter(
-                    array_map(strval(...), array_keys($tca[$table]['columns'])),
-                    static fn (string $column): bool => str_starts_with($column, 'tx_ximatypo3kesearchextended_')
-                );
-                $added = [...$added, ...$prefixed];
-                if ($added !== []) {
-                    $columns[$table] = array_values(array_unique([...$columns[$table] ?? [], ...$added]));
-                }
-            }
+            // create() unsets $GLOBALS['TCA'].
+            $without = (new TcaFactory($packageManager, $this->get(EventDispatcherInterface::class), $this->get('cache.core')))->create();
         } finally {
             $GLOBALS['TCA'] = $tca;
+        }
+
+        $columns = [];
+        foreach ($tca as $table => $configuration) {
+            $added = array_diff_key($configuration['columns'], $without[$table]['columns'] ?? []);
+            $columns[$table] = array_map(strval(...), array_keys($added));
         }
 
         return $columns;
