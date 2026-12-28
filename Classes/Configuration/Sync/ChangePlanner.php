@@ -238,19 +238,29 @@ final readonly class ChangePlanner
         }
         $resolvedLists = [];
         foreach ($lists as [$record, $filterUid, $options]) {
+            // A record still to create has no uid yet and stays listed by its identity.
             $entries = $options instanceof Reference ? array_map(
-                static fn (int|string $entry): int => is_int($entry) ? $entry : ($uids[$options->table . '|' . $entry] ?? 0),
+                static fn (int|string $entry): int|string => is_int($entry) ? $entry : ($uids[$options->table . '|' . $entry] ?? $entry),
                 $options->entries
             ) : array_map(intval(...), explode(',', (string)$options));
-            $resolvedLists[] = [$record, $filterUid, array_filter($entries)];
+            $resolvedLists[] = [$record, $filterUid, array_unique(array_filter($entries))];
             if ($filterUid > 0) {
                 $finalLists[$filterUid] = $entries;
             }
         }
 
         $errors = [];
+        $plannedOwners = [];
         foreach ($resolvedLists as [$record, $filterUid, $entries]) {
             foreach ($entries as $uid) {
+                if (isset($plannedOwners[$uid])) {
+                    $message = 'The option ' . $uid . ' would be assigned to the filters with uid ' . $plannedOwners[$uid] . ' and ' . $filterUid . ', keep one of them.';
+                    $errors[] = $record->definition->error($message, 'options', true);
+                }
+                $plannedOwners[$uid] = $filterUid;
+                if (!is_int($uid)) {
+                    continue;
+                }
                 foreach ($this->repository->findRecordsListing(FilterRecords::TABLE, 'options', $uid) as $filter) {
                     $otherUid = (int)$filter['uid'];
                     if ($otherUid === $filterUid || (isset($finalLists[$otherUid]) && !in_array($uid, $finalLists[$otherUid], true))) {

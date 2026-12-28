@@ -69,6 +69,12 @@ final readonly class FilterExporter implements RecordExporter
             [$translations, $translationUids] = $this->translations($context, self::TABLE, $uid);
             $values += $translations;
             $options = $this->options($context, $filter);
+            // Translations of one language would list the same options.
+            $languages = array_column($this->repository->findTranslations(self::TABLE, $uid), 'sys_language_uid');
+            if ((string)$filter['options'] !== '' && count($languages) !== count(array_unique($languages))) {
+                $context->skip('filter ' . $uid, 'keep one translation per language, hidden ones included.');
+                continue;
+            }
             if (!$filter['alphabeticalsorting'] && !$this->keepsOrder($filter, array_column($options, 'uid'))) {
                 $context->skip('filter ' . $uid, 'its options would change their order, as some the file leaves out come before others.');
                 continue;
