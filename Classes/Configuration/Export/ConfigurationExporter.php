@@ -79,11 +79,15 @@ final readonly class ConfigurationExporter
         foreach ($types as $type) {
             $section = $this->exporter($type)->export($context);
             if ($section === []) {
+                // The file stays, so later types can refer to what it defines.
+                if ($type === $this->filterRecords->section()) {
+                    $context->tags += $this->findTags($site, $storagePid, $getName($type));
+                }
                 continue;
             }
             $path = $directory . $type . '.yaml';
             // Outside the project the recorded names do not tell whether a file is imported.
-            if (is_file($path) && !str_starts_with($path, Environment::getProjectPath() . '/')) {
+            if (is_file($path) && !str_starts_with((string)realpath($path), realpath(Environment::getProjectPath()) . '/')) {
                 $errors[] = $path . ' exists outside the project and is not overwritten. Rename it and export again.';
             } elseif (in_array($getName($type), $managedFiles, true)) {
                 $errors[] = $getName($type) . ' holds imported records, which overwriting it would hide. Rename the file and export again.';
@@ -245,15 +249,7 @@ final readonly class ConfigurationExporter
         foreach ($definitions as $definition) {
             $takenKeys[$definition->key] = true;
         }
-        $section = $this->filterRecords->section();
-        $filters = array_values(array_filter($definitions, static fn (Definition $definition): bool => $definition->section === $section));
-        [$records] = $this->filterRecords->build($filters, $site, $storagePid);
-        $tags = [];
-        foreach ($records as $record) {
-            if ($record->table === FilterRecords::OPTION_TABLE) {
-                $tags[strtolower($record->value('tag'))] = true;
-            }
-        }
+        $tags = $this->readTags($definitions, $site, $storagePid);
 
         $rankingSection = PageRankingPlanner::SECTION . '.pages';
         $rankings = array_values(array_filter($definitions, static fn (Definition $definition): bool => $definition->section === $rankingSection));
@@ -273,6 +269,39 @@ final readonly class ConfigurationExporter
         }
 
         return new ExportContext($site, $storagePid, $linked, $takenKeys, $tags, $rankedPages);
+    }
+
+    /**
+     * @return array<string, true> lowercased option tags of a file of the site
+     */
+    private function findTags(Site $site, int $storagePid, string $name): array
+    {
+        $files = array_values(array_filter(
+            $this->files->findForSite($site),
+            static fn (ConfigurationFile $file): bool => $file->name === $name
+        ));
+        [$definitions] = $this->reader->read($files);
+
+        return $this->readTags($definitions, $site, $storagePid);
+    }
+
+    /**
+     * @param list<Definition> $definitions
+     * @return array<string, true>
+     */
+    private function readTags(array $definitions, Site $site, int $storagePid): array
+    {
+        $section = $this->filterRecords->section();
+        $filters = array_values(array_filter($definitions, static fn (Definition $definition): bool => $definition->section === $section));
+        [$records] = $this->filterRecords->build($filters, $site, $storagePid);
+        $tags = [];
+        foreach ($records as $record) {
+            if ($record->table === FilterRecords::OPTION_TABLE) {
+                $tags[strtolower($record->value('tag'))] = true;
+            }
+        }
+
+        return $tags;
     }
 
     private function exporter(string $type): RecordExporter

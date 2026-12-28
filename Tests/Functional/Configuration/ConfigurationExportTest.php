@@ -490,6 +490,44 @@ final class ConfigurationExportTest extends FunctionalTestCase
         self::assertFileExists($this->path('synonyms'));
     }
 
+    #[Test]
+    public function symlinkedFileOutsideTheProjectIsNotOverwritten(): void
+    {
+        $paths = [Environment::getProjectPath(), Environment::getPublicPath(), Environment::getVarPath(), Environment::getConfigPath()];
+        $outside = dirname($paths[0]) . '/' . basename($paths[0]) . '-config';
+        $link = $paths[0] . '/linked-config';
+        GeneralUtility::mkdir_deep($outside . '/sites/main/kesearch');
+        file_put_contents($outside . '/sites/main/kesearch/synonyms.yaml', "synonyms: {}\n");
+        symlink($outside, $link);
+        $this->addSynonym(1, "laptop\nnotebook", 0);
+        $this->get(SiteFinder::class)->getAllSites();
+
+        try {
+            $this->initializeEnvironment($paths[0], $paths[1], $paths[2], $link);
+            $output = $this->export(['--force' => true], Command::FAILURE);
+        } finally {
+            $this->initializeEnvironment(...$paths);
+            unlink($link);
+            GeneralUtility::rmdir($outside, true);
+        }
+
+        self::assertStringContainsString('exists outside the project and is not overwritten', $output);
+    }
+
+    #[Test]
+    public function filterTagsOfAFileThatStaysAreKnown(): void
+    {
+        $this->addOption(1, 'news', 'News');
+        $this->addOption(2, 'syscat7', 'Category');
+        $this->addFilter(7, 'Topic', '2,1');
+        $this->addRecord(5, ['filteroption' => 1]);
+        $this->writeFile('filters', "filters:\n  topic:\n    title: Topic\n    replaces: 7\n    options:\n      news: { title: News }\n");
+
+        $this->export(['--force' => true]);
+
+        self::assertSame('news', $this->exportedFile('indexer_configurations')['indexer_configurations']['pages']['filteroption']);
+    }
+
     private function initializeEnvironment(string $projectPath, string $publicPath, string $varPath, string $configPath): void
     {
         Environment::initialize(
