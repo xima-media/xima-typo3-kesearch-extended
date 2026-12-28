@@ -16,7 +16,7 @@ use Xima\XimaTypo3KesearchExtended\Synonym\SynonymRepository;
 
 /**
  * Search configuration that only exists in the database cannot be versioned, so
- * every TCA column of this extension has to be classified here.
+ * every TCA table and column of this extension has to be classified here.
  */
 final class ConfigurationCoverageTest extends FunctionalTestCase
 {
@@ -39,6 +39,16 @@ final class ConfigurationCoverageTest extends FunctionalTestCase
     ];
 
     #[Test]
+    public function everyTcaTableIsClassified(): void
+    {
+        self::assertSame(
+            [SynonymRepository::TABLE],
+            array_keys(array_diff_key($GLOBALS['TCA'], $this->tcaWithoutThisExtension())),
+            'Make a new table manageable by the configuration files, or list it as runtime data or content.'
+        );
+    }
+
+    #[Test]
     public function everyTcaColumnIsFileManagedOrRuntimeOrContent(): void
     {
         $classified = [
@@ -57,33 +67,46 @@ final class ConfigurationCoverageTest extends FunctionalTestCase
     }
 
     /**
-     * The columns of the loaded TCA that are missing in a TCA built without this
-     * extension: those of its own tables, and what it adds to other tables.
+     * The columns of the loaded TCA that are missing without this extension: those
+     * of its own tables, and what it adds to other tables.
      *
      * @return array<string, list<string>>
      */
     private function columnsOfThisExtension(): array
     {
-        $tca = $GLOBALS['TCA'];
-        $packageManager = self::createStub(PackageManager::class);
-        $packageManager->method('getActivePackages')->willReturn(array_filter(
-            $this->get(PackageManager::class)->getActivePackages(),
-            static fn (PackageInterface $package): bool => $package->getPackageKey() !== 'xima_typo3_kesearch_extended'
-        ));
-        try {
-            // create() unsets $GLOBALS['TCA'].
-            $without = (new TcaFactory($packageManager, $this->get(EventDispatcherInterface::class), $this->get('cache.core')))->create();
-        } finally {
-            $GLOBALS['TCA'] = $tca;
-        }
-
+        $without = $this->tcaWithoutThisExtension();
         $columns = [];
-        foreach ($tca as $table => $configuration) {
+        foreach ($GLOBALS['TCA'] as $table => $configuration) {
             $added = array_diff_key($configuration['columns'], $without[$table]['columns'] ?? []);
             $columns[$table] = array_map(strval(...), array_keys($added));
         }
 
         return $columns;
+    }
+
+    /**
+     * Built without the TCA files of this extension, and without any event
+     * listener, so that one of this extension cannot add to both sides.
+     *
+     * @return array<string, mixed>
+     */
+    private function tcaWithoutThisExtension(): array
+    {
+        $packageManager = self::createStub(PackageManager::class);
+        $packageManager->method('getActivePackages')->willReturn(array_filter(
+            $this->get(PackageManager::class)->getActivePackages(),
+            static fn (PackageInterface $package): bool => $package->getPackageKey() !== 'xima_typo3_kesearch_extended'
+        ));
+        $eventDispatcher = self::createStub(EventDispatcherInterface::class);
+        $eventDispatcher->method('dispatch')->willReturnArgument(0);
+
+        // create() unsets $GLOBALS['TCA'].
+        $tca = $GLOBALS['TCA'];
+        try {
+            return (new TcaFactory($packageManager, $eventDispatcher, $this->get('cache.core')))->create();
+        } finally {
+            $GLOBALS['TCA'] = $tca;
+        }
     }
 
     /**
