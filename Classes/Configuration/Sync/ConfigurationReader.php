@@ -60,13 +60,15 @@ final readonly class ConfigurationReader
                 }
                 foreach ($records as $key => $values) {
                     $definition = new Definition($section, (string)$key, $values, $file);
-                    $existing = $levels[(int)$file->isProjectFile][$section . '.' . $definition->key] ?? null;
+                    // Sets and project can name one page differently, so both stay until the page is known.
+                    $mergeKey = $section . '.' . $definition->key . ($isRanking ? '#' . (int)$file->isProjectFile : '');
+                    $existing = $levels[(int)$file->isProjectFile][$mergeKey] ?? null;
                     if ($existing instanceof Definition) {
                         $errors[] = $definition->error('The key is also defined in ' . $existing->file->name . '.');
                     } elseif (!$isRanking && preg_match('/^[a-z0-9_-]+$/D', $definition->key) !== 1) {
                         $errors[] = $definition->error('Keys may only contain lowercase letters, digits, "-" and "_".');
                     }
-                    $levels[(int)$file->isProjectFile][$section . '.' . $definition->key] = $definition;
+                    $levels[(int)$file->isProjectFile][$mergeKey] = $definition;
                 }
             }
         }

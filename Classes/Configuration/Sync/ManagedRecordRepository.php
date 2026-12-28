@@ -71,10 +71,9 @@ final readonly class ManagedRecordRepository
     }
 
     /**
-     * @param list<int> $pageIds
-     * @return list<array<string, mixed>> tracking rows of those pages that have a ranking factor from a file
+     * @return list<array<string, mixed>> tracking rows of the pages that have a ranking factor from a file
      */
-    public function findPageRankings(array $pageIds): array
+    public function findPageRankings(): array
     {
         $queryBuilder = $this->createQueryBuilder(self::TRACKING_TABLE);
 
@@ -83,7 +82,6 @@ final readonly class ManagedRecordRepository
             ->from(self::TRACKING_TABLE)
             ->where(
                 $queryBuilder->expr()->eq('tablename', $queryBuilder->createNamedParameter('pages')),
-                $queryBuilder->expr()->in('record_uid', $queryBuilder->createNamedParameter($pageIds, Connection::PARAM_INT_ARRAY)),
                 $queryBuilder->expr()->neq('payload', $queryBuilder->createNamedParameter('')),
             )
             ->executeQuery()

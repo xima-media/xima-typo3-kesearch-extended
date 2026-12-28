@@ -123,7 +123,7 @@ final class StoreRankingFactorTest extends UnitTestCase
 
         $event = new ModifyFieldValuesBeforeStoringEvent($indexerConfig, $fieldValues);
         $filePageRankings = self::createStub(FilePageRankings::class);
-        $filePageRankings->method('findByPageIds')->willReturn($fileFactors);
+        $filePageRankings->method('findAll')->willReturn($fileFactors);
         (new StoreRankingFactor($filePageRankings))($event);
 
         self::assertSame($expected, $event->getFieldValues()[self::FIELD]);

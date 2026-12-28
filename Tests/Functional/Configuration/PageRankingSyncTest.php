@@ -6,7 +6,9 @@ namespace Xima\XimaTypo3KesearchExtended\Tests\Functional\Configuration;
 
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
+use Psr\EventDispatcher\EventDispatcherInterface;
 use Symfony\Component\Console\Tester\CommandTester;
+use Tpwd\KeSearch\Event\ModifyFieldValuesBeforeStoringEvent;
 use Tpwd\KeSearch\Indexer\IndexerRunner;
 use TYPO3\CMS\Core\Cache\CacheManager;
 use TYPO3\CMS\Core\Core\Environment;
@@ -15,6 +17,7 @@ use TYPO3\CMS\Core\Registry;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
 use TYPO3\TestingFramework\Core\Functional\FunctionalTestCase;
 use Xima\XimaTypo3KesearchExtended\Command\SynchroniseConfigurationCommand;
+use Xima\XimaTypo3KesearchExtended\Hook\RankingHook;
 use Xima\XimaTypo3KesearchExtended\Ranking\RankingField;
 
 final class PageRankingSyncTest extends FunctionalTestCase
@@ -148,7 +151,7 @@ final class PageRankingSyncTest extends FunctionalTestCase
             'unknown page' => ["pages:\n    999: 2", 'ranking.pages.999: Page 999 does not exist.'],
             'translation' => ["pages:\n    50: 2", 'ranking.pages.50: Expected a page of the default language in the live workspace.'],
             'no page reference' => ["pages:\n    home: 2", 'ranking.pages.home: Expected a page uid, "@root" or "@storage".'],
-            'page twice' => ["pages:\n    '@root': 2\n    1: 3", 'ranking.pages.1: The page is also set in'],
+            'page twice' => ["pages:\n    '@root': 2\n    1: 3", 'The page is also set in'],
             'unknown key' => ["files:\n    1: 2", 'ranking.files: Unknown key.'],
             'no mapping' => ['pages: [2]', 'ranking.pages: Expected a mapping of pages to factors.'],
         ];
@@ -209,9 +212,58 @@ final class PageRankingSyncTest extends FunctionalTestCase
         // Releasing main ends the protection of its pages, which waits for the indexer.
         $this->get(Registry::class)->set('tx_kesearch', 'startTimeOfIndexer', time());
 
+        foreach ([true, false] as $dryRun) {
+            $output = $this->sync(['--dry-run' => $dryRun], 1);
+
+            self::assertStringContainsString('The site main already sets the factor of this page.', $output);
+        }
+    }
+
+    #[Test]
+    public function sameSetPageUnderTwoNamesFailsAlsoWithAProjectEntry(): void
+    {
+        $this->createSiteWithFile($this->ranking('1: 1.5'), ['probe/ranking', 'probe/ranking-alias']);
+
         $output = $this->sync(expectedExitCode: 1);
 
-        self::assertStringContainsString('The site main already sets the factor of this page.', $output);
+        self::assertStringContainsString('The page is also set in', $output);
+    }
+
+    #[Test]
+    public function dryRunReportsASecondSiteClaimingAPage(): void
+    {
+        $this->createSiteWithFile($this->ranking('40: 2.0'));
+        $this->createSite('other', 30, ['kesearchExtended.storagePid' => 30]);
+        $this->writeFile("ranking:\n  pages:\n    40: 3.0\n", 'other');
+
+        $output = $this->sync(['--dry-run' => true], 1);
+
+        self::assertSame(1, substr_count($output, 'would be created: ranking of page 40'));
+        self::assertStringContainsString('already sets the factor of this page.', $output);
+    }
+
+    #[Test]
+    public function importDuringARunChangesNoFactorOfThatRun(): void
+    {
+        $this->createSiteWithFile($this->ranking('40: 2.0'));
+        $this->sync();
+        self::assertSame(2.0, $this->factorOfPage41());
+
+        $this->writeFile($this->ranking('40: 2.5'));
+        $this->sync();
+        self::assertSame(2.0, $this->factorOfPage41());
+
+        $additionalFields = [];
+        GeneralUtility::makeInstance(RankingHook::class)->registerAdditionalFields($additionalFields);
+        self::assertSame(2.5, $this->factorOfPage41());
+    }
+
+    private function factorOfPage41(): float
+    {
+        $event = new ModifyFieldValuesBeforeStoringEvent(['type' => 'page'], ['type' => 'page', 'targetpid' => 41]);
+        $this->get(EventDispatcherInterface::class)->dispatch($event);
+
+        return (float)$event->getFieldValues()[RankingField::FACTOR];
     }
 
     private function ranking(string ...$entries): string

@@ -59,13 +59,26 @@ final readonly class ConfigurationSynchronizer
             fn (string $identifier): bool => !isset($filesBySite[$identifier])
                 && (isset($sites[$identifier]) || !$this->files->hasSiteConfiguration($identifier))
         ));
+        // A release that fails leaves its site the owner of what it has.
+        $releasablePageSites = [];
         foreach ($releasedSites as $identifier) {
-            $results[] = $this->synchronizeSite($identifier, null, [], [], $releasedSites, $dryRun);
+            $result = $this->synchronizeSite($identifier, null, [], [], $releasedSites, $dryRun);
+            if ($result->errors === []) {
+                $releasablePageSites[] = $identifier;
+            }
+            $results[] = $result;
         }
+        $pageOwners = [];
         foreach ($filesBySite as $identifier => $files) {
             $site = $sites[$identifier];
             $sharingSites = $sitesByStoragePid[$this->featureSettings->getStoragePid($site)];
-            $results[] = $this->synchronizeSite((string)$identifier, $site, $files, $sharingSites, $releasedSites, $dryRun);
+            $result = $this->synchronizeSite((string)$identifier, $site, $files, $sharingSites, $releasedSites, $dryRun, $releasablePageSites, $pageOwners);
+            foreach ($result->changes as $change) {
+                if ($change->table === 'pages') {
+                    $pageOwners[$change->recordUid] = $change->payload === [] ? '' : $result->site;
+                }
+            }
+            $results[] = $result;
         }
 
         return $results;
@@ -76,8 +89,10 @@ final readonly class ConfigurationSynchronizer
      * @param list<ConfigurationFile> $files
      * @param list<string> $sharingSites sites with files that use the storage folder of this site
      * @param list<string> $releasedSites sites whose records are free to adopt
+     * @param list<string> $releasablePageSites those of them whose page factors are free
+     * @param array<int, string> $pageOwners page factors the sites before claimed or gave up
      */
-    private function synchronizeSite(string $identifier, ?Site $site, array $files, array $sharingSites, array $releasedSites, bool $dryRun): SiteResult
+    private function synchronizeSite(string $identifier, ?Site $site, array $files, array $sharingSites, array $releasedSites, bool $dryRun, array $releasablePageSites = [], array $pageOwners = []): SiteResult
     {
         $warnings = [];
         try {
@@ -140,7 +155,7 @@ final readonly class ConfigurationSynchronizer
                 return new SiteResult($identifier, [], $errors, $warnings);
             }
             array_push($changes, ...$indexerChanges);
-            [$rankingChanges, $errors] = $this->rankingPlanner->plan($identifier, $rankings, $dryRun ? $releasedSites : []);
+            [$rankingChanges, $errors] = $this->rankingPlanner->plan($identifier, $rankings, $releasablePageSites, $pageOwners);
             if ($errors !== []) {
                 return new SiteResult($identifier, [], $errors, $warnings);
             }

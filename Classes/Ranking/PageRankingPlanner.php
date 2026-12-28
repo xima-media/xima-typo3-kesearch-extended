@@ -77,24 +77,24 @@ final readonly class PageRankingPlanner
     }
 
     /**
-     * A real run releases the sites without files first, so a factor they still
-     * hold could not be released. A dry run writes nothing and counts it as free.
-     *
      * @param array<int, array{Definition, string}> $rankings as built from the files
-     * @param list<string> $releasedSites sites whose factors are free to take over
+     * @param list<string> $releasedSites sites without files whose release can be written
+     * @param array<int, string> $plannedOwners site by page uid as the sites before leave it, empty if they give it up;
+     *        a dry run has nothing of that in the database
      * @return array{list<Change>, list<ConfigurationError>}
      */
-    public function plan(string $site, array $rankings, array $releasedSites): array
+    public function plan(string $site, array $rankings, array $releasedSites, array $plannedOwners): array
     {
         $own = [];
-        $elsewhere = [];
+        $owners = [];
         foreach ($this->repository->findTracking(self::TABLE) as $row) {
             if ($row['site'] === $site) {
                 $own[(int)$row['record_uid']] = $row;
             } elseif ((string)$row['payload'] !== '' && !in_array($row['site'], $releasedSites, true)) {
-                $elsewhere[(int)$row['record_uid']] = (string)$row['site'];
+                $owners[(int)$row['record_uid']] = (string)$row['site'];
             }
         }
+        $elsewhere = array_filter($plannedOwners + $owners);
 
         $changes = [];
         $errors = [];

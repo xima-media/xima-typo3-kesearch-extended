@@ -68,7 +68,7 @@ final readonly class StoreRankingFactor
             return null;
         }
 
-        $fileFactors = $this->filePageRankings->findByPageIds(array_map(intval(...), array_column($rootline, 'uid')));
+        $fileFactors = $this->filePageRankings->findAll();
         // RootlineUtility::get() krsorts the rootline, so it iterates page first.
         foreach ($rootline as $page) {
             $factor = $fileFactors[(int)$page['uid']] ?? $page[RankingField::FACTOR] ?? null;

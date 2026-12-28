@@ -7,6 +7,7 @@ namespace Xima\XimaTypo3KesearchExtended\Tests\Unit\Hook;
 use PHPUnit\Framework\Attributes\Test;
 use TYPO3\TestingFramework\Core\Unit\UnitTestCase;
 use Xima\XimaTypo3KesearchExtended\Hook\RankingHook;
+use Xima\XimaTypo3KesearchExtended\Ranking\FilePageRankings;
 
 final class RankingHookTest extends UnitTestCase
 {
@@ -15,7 +16,7 @@ final class RankingHookTest extends UnitTestCase
     {
         $additionalFields = ['existing'];
 
-        (new RankingHook())->registerAdditionalFields($additionalFields);
+        (new RankingHook(self::createStub(FilePageRankings::class)))->registerAdditionalFields($additionalFields);
 
         self::assertSame(['existing', 'tx_ximatypo3kesearchextended_ranking', 'tx_ximatypo3kesearchextended_keywords'], $additionalFields);
     }
