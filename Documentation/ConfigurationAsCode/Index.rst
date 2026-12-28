@@ -321,10 +321,12 @@ from the title or the first term.
 ``--force``
     Overwrite existing files. A file whose records are already imported is never
     overwritten, as the other records in it would be hidden. To export records
-    you created later, rename that file first.
+    you created later, rename that file first. The same applies to every existing
+    file of a configuration directory outside the project.
 
 A record a file cannot express, such as an option with an invalid tag or in two
-filters, is skipped with a warning. ``replaces`` is written where a record
+filters, or a filter or option that refers to a deleted page, is skipped with a
+warning. ``replaces`` is written where a record
 cannot be recognised without it, such as a filter with a hidden option. Its uid
 only fits this database: after the import, remove it before the files reach
 another one.

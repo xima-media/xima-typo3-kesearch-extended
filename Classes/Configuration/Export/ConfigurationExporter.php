@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Xima\XimaTypo3KesearchExtended\Configuration\Export;
 
 use Symfony\Component\Yaml\Yaml;
+use TYPO3\CMS\Core\Core\Environment;
 use TYPO3\CMS\Core\Exception\SiteNotFoundException;
 use TYPO3\CMS\Core\Site\Entity\Site;
 use TYPO3\CMS\Core\Site\SiteFinder;
@@ -81,7 +82,10 @@ final readonly class ConfigurationExporter
                 continue;
             }
             $path = $directory . $type . '.yaml';
-            if (in_array($getName($type), $managedFiles, true)) {
+            // Outside the project the recorded names do not tell whether a file is imported.
+            if (is_file($path) && !str_starts_with($path, Environment::getProjectPath() . '/')) {
+                $errors[] = $path . ' exists outside the project and is not overwritten. Rename it and export again.';
+            } elseif (in_array($getName($type), $managedFiles, true)) {
                 $errors[] = $getName($type) . ' holds imported records, which overwriting it would hide. Rename the file and export again.';
             } elseif (!$overwrite && is_file($path)) {
                 $errors[] = $getName($type) . ' exists, use --force to overwrite it.';

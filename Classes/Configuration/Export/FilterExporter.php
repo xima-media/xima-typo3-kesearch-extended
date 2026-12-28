@@ -58,7 +58,12 @@ final readonly class FilterExporter implements RecordExporter
                 $values['amount'] = max(0, (int)$filter['amount']);
             }
             $targetPage = (int)$filter['target_pid'];
-            if ($targetPage > 0 && $this->repository->pageExists($targetPage)) {
+            if ($targetPage > 0) {
+                // The synchronisation would reset a target the file cannot name.
+                if (!$this->repository->pageExists($targetPage)) {
+                    $context->skip('filter ' . $uid, 'its target page ' . $targetPage . ' does not exist.');
+                    continue;
+                }
                 $values['target_pid'] = $context->page($targetPage);
             }
             [$translations, $translationUids] = $this->translations($context, self::TABLE, $uid);
@@ -110,9 +115,9 @@ final readonly class FilterExporter implements RecordExporter
             }
             $values = ['title' => (string)$row['title']];
             foreach (['automated_tagging', 'automated_tagging_exclude'] as $field) {
-                $pages = $this->pages($context, (string)$row[$field], 'option ' . $uid . ', ' . $field);
-                if ($pages !== []) {
-                    $values[$field] = $pages;
+                $pageIds = $this->pageIds((string)$row[$field]);
+                if ($pageIds !== []) {
+                    $values[$field] = array_map($context->page(...), $pageIds);
                 }
             }
             [$translations, $translationUids] = $this->translations($context, self::OPTION_TABLE, $uid);
@@ -156,6 +161,11 @@ final readonly class FilterExporter implements RecordExporter
         if (!$this->isTitle((string)$option['title'])) {
             return 'it has no title.';
         }
+        foreach ($this->pageIds($option['automated_tagging'] . ',' . $option['automated_tagging_exclude']) as $pageId) {
+            if (!$this->repository->pageExists($pageId)) {
+                return 'its page ' . $pageId . ' does not exist.';
+            }
+        }
         $otherFilters = array_filter(
             $this->repository->findRecordsListing(self::TABLE, 'options', $uid),
             static fn (array $row): bool => (int)$row['uid'] !== $filterUid && (int)$row['l10n_parent'] !== $filterUid
@@ -176,20 +186,11 @@ final readonly class FilterExporter implements RecordExporter
     }
 
     /**
-     * @return list<int|string>
+     * @return list<int>
      */
-    private function pages(ExportContext $context, string $list, string $field): array
+    private function pageIds(string $list): array
     {
-        $pages = [];
-        foreach (array_filter(array_map(intval(...), explode(',', $list))) as $pageId) {
-            if ($this->repository->pageExists($pageId)) {
-                $pages[] = $context->page($pageId);
-            } else {
-                $context->warn($field . ': page ' . $pageId . ' does not exist and is left out.');
-            }
-        }
-
-        return $pages;
+        return array_values(array_filter(array_map(intval(...), explode(',', $list))));
     }
 
     /**

@@ -447,20 +447,20 @@ final class ConfigurationExportTest extends FunctionalTestCase
     }
 
     #[Test]
-    public function importedFileOutsideTheProjectIsNotOverwritten(): void
+    public function fileOutsideTheProjectIsNotOverwritten(): void
     {
         $paths = [Environment::getProjectPath(), Environment::getPublicPath(), Environment::getVarPath(), Environment::getConfigPath()];
         $outside = dirname($paths[0]) . '/' . basename($paths[0]) . '-config';
         $file = $outside . '/sites/main/kesearch/synonyms.yaml';
         GeneralUtility::mkdir_deep(dirname($file));
         file_put_contents($file, "synonyms: {}\n");
-        // As the synchronisation records a file outside the project.
+        // A path shorter than the project path is recorded without a name.
         $this->insert(ManagedRecordRepository::TRACKING_TABLE, [
             'site' => 'main',
             'tablename' => SynonymRepository::TABLE,
             'record_uid' => 2,
             'identity' => 'bike@0',
-            'source_file' => substr($file, strlen($paths[0]) + 1),
+            'source_file' => '',
         ]);
         $this->addSynonym(1, "laptop\nnotebook", 0);
         $this->get(SiteFinder::class)->getAllSites();
@@ -474,7 +474,7 @@ final class ConfigurationExportTest extends FunctionalTestCase
             GeneralUtility::rmdir($outside, true);
         }
 
-        self::assertStringContainsString('holds imported records', $output);
+        self::assertStringContainsString('exists outside the project and is not overwritten', $output);
         self::assertSame("synonyms: {}\n", $content);
     }
 
@@ -503,6 +503,23 @@ final class ConfigurationExportTest extends FunctionalTestCase
             Environment::getCurrentScript(),
             Environment::isWindows() ? 'WINDOWS' : 'UNIX'
         );
+    }
+
+    #[Test]
+    public function recordsReferringToADeletedPageAreSkipped(): void
+    {
+        $this->insert('pages', ['uid' => 50, 'pid' => 1, 'title' => 'Gone', 'slug' => '/gone', 'deleted' => 1]);
+        $this->addOption(1, 'news', 'News', ['automated_tagging' => '1,50']);
+        $this->addFilter(7, 'Topic', '1');
+        $this->addFilter(8, 'Target', '', ['target_pid' => 50]);
+
+        $output = $this->export();
+
+        self::assertStringContainsString('option 1 (news) skipped: its page 50 does not exist.', $output);
+        self::assertStringContainsString('filter 8 skipped: its target page 50 does not exist.', $output);
+        $this->sync();
+        self::assertSame(['1,50'], array_column($this->rows(FilterRecords::OPTION_TABLE), 'automated_tagging'));
+        self::assertSame([0, 50], array_column($this->rows(FilterRecords::TABLE), 'target_pid'));
     }
 
     /**
