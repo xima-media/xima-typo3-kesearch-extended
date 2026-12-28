@@ -39,17 +39,18 @@ keys and ranking factors it defines are taken into account.
     overwritten, as the other records in it would be hidden. That also covers a
     file reached through another path, such as a linked directory, a file that
     cannot be read, and any file while one that records were imported from is missing.
-    To export records you created later, rename that file to another ``.yaml``
-    name in the same directory and synchronise first. The same applies to every
-    existing file that is, or lies in a directory, outside the project.
+    Restore an unreadable or missing file first. To export records you created
+    later, rename the imported file to another ``.yaml`` name in the same
+    directory and synchronise first. The same applies to every existing file that
+    is, or lies in a directory, outside the project.
 
 A record a file cannot express, such as an option with an invalid tag or in two
 filters, or a filter or option that refers to a deleted page, is skipped with a
 warning. ``replaces`` is written where a record cannot be recognised without it,
 such as a filter with a hidden option. Its uid only fits this database: after the
 import, remove it before the files reach another one. If the same filter exists
-there, give it the options of the file first, for example by deleting the extra
-hidden option, so it is recognised.
+there and is not recognised without it, set ``replaces`` to its uid in that
+database for the first synchronisation and remove it again afterwards.
 
 Nothing is written if the synchronisation would report an error for the files
 or would not take over an exported record.

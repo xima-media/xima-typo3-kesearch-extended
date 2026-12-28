@@ -58,6 +58,8 @@ set, also through another set that depends on it.
 All files of a site are merged by section and key. The same key in two files of
 the project, or in two files of sets, is an error. A key in a project file
 replaces the record a set ships under that key as a whole; fields are not merged.
+:ref:`Page ranking factors <configuration-as-code-ranking>` are merged page by
+page instead.
 To drop a record of a set, use ``disabled``:
 
 ..  code-block:: yaml
