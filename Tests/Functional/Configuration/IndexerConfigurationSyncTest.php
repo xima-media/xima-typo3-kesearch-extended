@@ -12,9 +12,11 @@ use Tpwd\KeSearch\Service\IndexerConfigurationService;
 use TYPO3\CMS\Core\Cache\CacheManager;
 use TYPO3\CMS\Core\Core\Environment;
 use TYPO3\CMS\Core\Localization\LanguageServiceFactory;
+use TYPO3\CMS\Core\Registry;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
 use TYPO3\TestingFramework\Core\Functional\FunctionalTestCase;
 use Xima\XimaTypo3KesearchExtended\Command\SynchroniseConfigurationCommand;
+use Xima\XimaTypo3KesearchExtended\Configuration\Sync\ManagedRecordRepository;
 use Xima\XimaTypo3KesearchExtended\Integration\External\SourceConfiguration;
 use Xima\XimaTypo3KesearchExtended\Ranking\RankingField;
 use Xima\XimaTypo3KesearchExtended\Suggestion\VocabularyBuilder;
@@ -310,9 +312,11 @@ final class IndexerConfigurationSyncTest extends FunctionalTestCase
 
         $this->writeFile($content);
         $this->sync();
+        $since = (int)$this->get(Registry::class)->get(VocabularyBuilder::REGISTRY_UNPROTECTED_SINCE, '20');
+        $this->getConnectionPool()->getConnectionForTable('tx_kesearch_index')->update('tx_kesearch_index', ['tstamp' => $since], ['pid' => 20]);
         self::assertSame(0, $this->get(VocabularyBuilder::class)->build()['records']);
 
-        $this->getConnectionPool()->getConnectionForTable('tx_kesearch_index')->update('tx_kesearch_index', ['tstamp' => time() + 1], ['pid' => 20]);
+        $this->getConnectionPool()->getConnectionForTable('tx_kesearch_index')->update('tx_kesearch_index', ['tstamp' => $since + 1], ['pid' => 20]);
         self::assertSame(1, $this->get(VocabularyBuilder::class)->build()['records']);
     }
 
@@ -350,12 +354,51 @@ final class IndexerConfigurationSyncTest extends FunctionalTestCase
         $this->sync();
         $this->update(5, ['storagepid' => '30', 'hidden' => 0]);
 
-        $this->writeFile(self::PAGES . "\n");
         $this->sync();
         self::assertSame(0, $this->rows(self::TABLE)[0]['hidden']);
+        self::assertSame(0, $this->rows(ManagedRecordRepository::TRACKING_TABLE)[0]['record_uid']);
 
         $this->writeFile(self::PAGES . "\n    replaces: 5");
         self::assertStringContainsString('There is no indexer configuration with uid 5', $this->sync(expectedExitCode: 1));
+    }
+
+    /**
+     * @return array<string, array{list<string>}>
+     */
+    public static function claimOrderProvider(): array
+    {
+        return ['new one first' => [['archive', 'pages']], 'returning one first' => [['pages', 'archive']]];
+    }
+
+    /**
+     * @param list<string> $keys
+     */
+    #[Test]
+    #[DataProvider('claimOrderProvider')]
+    public function recordCannotBeReplacedByTwoDefinitions(array $keys): void
+    {
+        $this->addRecord(5);
+        $this->createSiteWithFile(self::PAGES . "\n    replaces: 5");
+        $this->sync();
+        $this->writeFile('indexer_configurations: {}');
+        $this->sync();
+
+        $content = "indexer_configurations:\n";
+        foreach ($keys as $key) {
+            $content .= '  ' . $key . ": { title: T, type: page, startingpoints_recursive: '@root', replaces: 5 }\n";
+        }
+        $this->writeFile($content);
+
+        self::assertStringContainsString('There is no indexer configuration with uid 5', $this->sync(expectedExitCode: 1));
+    }
+
+    #[Test]
+    public function optionWithoutColumnPreventsAutomaticAdoption(): void
+    {
+        $this->addRecord(5);
+        $this->createSiteWithFile(self::PAGES . "\n    feed: 'https://example.org/feed'");
+
+        self::assertStringContainsString('uid 5 indexes the same', $this->sync(expectedExitCode: 1));
     }
 
     private function createSiteWithFile(string $content): void

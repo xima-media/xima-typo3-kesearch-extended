@@ -59,7 +59,7 @@ final readonly class VocabularyBuilder
         foreach ($this->fetchPublicRows() as $row) {
             $pid = (int)$row['pid'];
             if ($row['type'] === 'page' && (in_array($pid, $foldersWithProtectedPageContent, true)
-                || (int)$row['tstamp'] < (int)$this->registry->get(self::REGISTRY_UNPROTECTED_SINCE, (string)$pid, 0))
+                || (int)$row['tstamp'] <= (int)$this->registry->get(self::REGISTRY_UNPROTECTED_SINCE, (string)$pid, -1))
             ) {
                 continue;
             }

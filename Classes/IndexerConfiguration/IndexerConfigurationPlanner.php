@@ -65,26 +65,36 @@ final readonly class IndexerConfigurationPlanner
         }
         $targets = [];
         $errors = [];
+        $current = [];
         foreach ($indexers as $key => $indexer) {
-            $tracked = $own[$key] ?? null;
-            $current = $records[(int)($tracked['record_uid'] ?? 0)] ?? null;
+            $record = $records[(int)($own[$key]['record_uid'] ?? 0)] ?? null;
             // A record moved to another folder belongs to whoever moved it.
-            if ((string)($current['storagepid'] ?? '') !== (string)$storagePid) {
-                $current = null;
+            if ($record !== null && (string)$record['storagepid'] === (string)$storagePid) {
+                $current[$key] = $record;
             }
-            if ($indexer->replaces > 0) {
-                $target = $records[$indexer->replaces] ?? null;
-                if ((int)($current['uid'] ?? 0) !== $indexer->replaces
-                    && ($target === null || isset($linked[$indexer->replaces]) || (string)$target['storagepid'] !== (string)$storagePid)
-                ) {
-                    $errors[] = $indexer->definition->error('There is no indexer configuration with uid ' . $indexer->replaces . ' for the storage folder that no file owns.', 'replaces', true);
-                    continue;
-                }
-                $targets[$key] = $indexer->replaces;
-                $linked[$indexer->replaces] = true;
-            } elseif ($tracked !== null && $current !== null && ($tracked['source_file'] !== '' || $current['hidden'])) {
-                $targets[$key] = (int)$current['uid'];
-                $linked[(int)$current['uid']] = true;
+        }
+        // Named records first, so that the order of the definitions does not matter.
+        $claimed = [];
+        foreach ($indexers as $key => $indexer) {
+            if ($indexer->replaces === 0) {
+                continue;
+            }
+            $target = $records[$indexer->replaces] ?? null;
+            $isKept = (int)($current[$key]['uid'] ?? 0) === $indexer->replaces;
+            if (isset($claimed[$indexer->replaces])
+                || (!$isKept && ($target === null || isset($linked[$indexer->replaces]) || (string)$target['storagepid'] !== (string)$storagePid))
+            ) {
+                $errors[] = $indexer->definition->error('There is no indexer configuration with uid ' . $indexer->replaces . ' for the storage folder that no file owns.', 'replaces', true);
+                continue;
+            }
+            $targets[$key] = $indexer->replaces;
+            $claimed[$indexer->replaces] = $linked[$indexer->replaces] = true;
+        }
+        foreach ($current as $key => $record) {
+            $uid = (int)$record['uid'];
+            if ($indexers[$key]->replaces === 0 && !isset($claimed[$uid]) && ($own[$key]['source_file'] !== '' || $record['hidden'])) {
+                $targets[$key] = $uid;
+                $linked[$uid] = true;
             }
         }
 
@@ -173,7 +183,7 @@ final readonly class IndexerConfigurationPlanner
             $hide !== [] => 'repaired',
             default => '',
         };
-        if ($action === '' && array_intersect_assoc($tracking, array_map(strval(...), $tracked)) == $tracking) {
+        if ($action === '' && (int)($tracked['record_uid'] ?? 0) === $uid && array_intersect_assoc($tracking, array_map(strval(...), $tracked)) == $tracking) {
             return null;
         }
 
@@ -271,6 +281,10 @@ final readonly class IndexerConfigurationPlanner
         if (($record['type'] ?? '') === 'news' && (int)$record['index_news_category_mode'] === 2) {
             $categories = implode(',', $this->repository->findSelectedCategories((int)$record['uid']));
             $record['index_news_category_selection'] = $record['index_extnews_category_selection'] = $categories;
+        }
+        // An option without a column has nothing to compare with.
+        if (array_diff_key($configuration, $record, ['identifier' => true, 'category_selection' => true]) !== []) {
+            return false;
         }
         foreach (array_diff(array_keys($record), self::IGNORED) as $column) {
             if (!isset($columns[$column]) && !array_key_exists($column, $expected)) {
