@@ -425,6 +425,75 @@ final class FilterSyncTest extends FunctionalTestCase
         self::assertStringContainsString('The option with uid ' . $news['uid'] . ' is also assigned to the filter with uid 41', $this->sync(expectedExitCode: 1));
     }
 
+    /**
+     * Who maintains the filter, who maintains its translation that lists the option,
+     * what happened to the filter, and whether the sync sets the options of the translation.
+     *
+     * @return array<string, array{string, string, string, bool}>
+     */
+    public static function translationAsSecondOwnerProvider(): array
+    {
+        return [
+            'translation of this file' => ['file', 'file', 'exists', true],
+            'translation of this file, filter hidden' => ['file', 'file', 'hidden', true],
+            'translation of this file, filter deleted' => ['file', 'file', 'deleted', true],
+            'manual translation of a filter of this file' => ['file', 'manual', 'exists', true],
+            'manual translation of a filter of this file, filter hidden' => ['file', 'manual', 'hidden', true],
+            'manual translation of a filter of this file, filter deleted' => ['file', 'manual', 'deleted', false],
+            'translation of a manual filter, filter hidden' => ['manual', 'manual', 'hidden', false],
+            'translation of a manual filter, filter deleted' => ['manual', 'manual', 'deleted', false],
+            'translation of another site' => ['site', 'site', 'exists', false],
+            'translation of another site, filter hidden' => ['site', 'site', 'hidden', false],
+            'translation of another site, filter deleted' => ['site', 'site', 'deleted', false],
+        ];
+    }
+
+    #[Test]
+    #[DataProvider('translationAsSecondOwnerProvider')]
+    public function translationListingAnOptionMustBeRewrittenByTheSync(string $filterOwner, string $translationOwner, string $filterState, bool $isRewritten): void
+    {
+        $content = str_replace("    title: 'Topic'", "    title: 'Topic'\n    translations: { de: { title: 'Thema' } }", self::TOPIC);
+        $this->createSiteWithFile($content);
+        if ($filterOwner === 'site') {
+            $this->createSite('other', 2, ['kesearchExtended.storagePid' => 30]);
+            $this->writeFile("filters:\n  elsewhere:\n    title: 'Elsewhere'\n    translations: { de: { title: 'Anderswo' } }\n", 'other');
+        }
+        $this->sync();
+        if ($filterOwner === 'manual') {
+            $this->addFilter(40, 'Manual', '');
+        }
+        $filters = array_column($this->filters(), 'uid', 'title');
+        $filterUid = $filters[['file' => 'Topic', 'manual' => 'Manual', 'site' => 'Elsewhere'][$filterOwner]];
+        if ($translationOwner === 'manual') {
+            $this->addFilter(41, 'Sujet', '', language: 1, parent: $filterUid);
+            $translationUid = 41;
+        } else {
+            $translationUid = $filters[$filterOwner === 'file' ? 'Thema' : 'Anderswo'];
+        }
+        $news = (string)array_column($this->options(), 'uid', 'title')['News'];
+        $connection = $this->getConnectionPool()->getConnectionForTable(FilterRecords::TABLE);
+        $connection->update(FilterRecords::TABLE, ['options' => $news], ['uid' => $translationUid]);
+        if ($filterState === 'hidden') {
+            $connection->update(FilterRecords::TABLE, ['hidden' => 1], ['uid' => $filterUid]);
+        } elseif ($filterState === 'deleted') {
+            $connection->delete(FilterRecords::TABLE, ['uid' => $filterUid]);
+        }
+        $this->writeFile(str_replace("title: 'Topic'", "title: 'Subject'", $content));
+
+        $output = $this->sync(expectedExitCode: $isRewritten ? 0 : 1);
+
+        $filters = array_column($this->filters(), null, 'title');
+        if (!$isRewritten) {
+            self::assertStringContainsString('The option with uid ' . $news . ' is also assigned to the filter with uid ' . $translationUid, $output);
+            self::assertArrayNotHasKey('Subject', $filters);
+
+            return;
+        }
+        $translation = array_column($this->filters(), null, 'uid')[$translationUid];
+        self::assertSame($filters['Subject']['options'], $translation['options']);
+        self::assertStringContainsString('Nothing to change.', $this->sync());
+    }
+
     #[Test]
     public function filterWithAnOptionOfAnotherFolderIsNotAdopted(): void
     {
