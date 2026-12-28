@@ -36,7 +36,7 @@ final readonly class PageRankingPlanner
     {
         // A project file replaces what a set says about a page, however both refer to it.
         usort($definitions, static fn (Definition $a, Definition $b): int => $a->file->isProjectFile <=> $b->file->isProjectFile);
-        $rankings = [];
+        $definitionsByPage = [];
         $errors = [];
         foreach ($definitions as $definition) {
             $reference = ctype_digit($definition->key) ? (int)$definition->key : $definition->key;
@@ -46,11 +46,16 @@ final readonly class PageRankingPlanner
                 array_push($errors, ...$pageErrors);
                 continue;
             }
-            $previous = $rankings[$pageId][0] ?? null;
+            $previous = $definitionsByPage[$pageId] ?? null;
             if ($previous !== null && $previous->file->isProjectFile === $definition->file->isProjectFile) {
                 $errors[] = $definition->error('The page is also set in ' . $previous->file->name . '.');
                 continue;
             }
+            $definitionsByPage[$pageId] = $definition;
+        }
+        // Only what applies is validated: a project can override a broken value of a set.
+        $rankings = [];
+        foreach ($definitionsByPage as $pageId => $definition) {
             $page = $this->repository->findRecord(self::TABLE, $pageId);
             if ($page !== null && ((int)$page['sys_language_uid'] !== 0 || (int)$page['t3ver_wsid'] !== 0)) {
                 $errors[] = $definition->error('Expected a page of the default language in the live workspace.');
@@ -72,6 +77,9 @@ final readonly class PageRankingPlanner
     }
 
     /**
+     * A real run releases the sites without files first, so a factor they still
+     * hold could not be released. A dry run writes nothing and counts it as free.
+     *
      * @param array<int, array{Definition, string}> $rankings as built from the files
      * @param list<string> $releasedSites sites whose factors are free to take over
      * @return array{list<Change>, list<ConfigurationError>}

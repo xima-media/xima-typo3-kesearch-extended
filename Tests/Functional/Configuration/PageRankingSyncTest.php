@@ -11,6 +11,7 @@ use Tpwd\KeSearch\Indexer\IndexerRunner;
 use TYPO3\CMS\Core\Cache\CacheManager;
 use TYPO3\CMS\Core\Core\Environment;
 use TYPO3\CMS\Core\Localization\LanguageServiceFactory;
+use TYPO3\CMS\Core\Registry;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
 use TYPO3\TestingFramework\Core\Functional\FunctionalTestCase;
 use Xima\XimaTypo3KesearchExtended\Command\SynchroniseConfigurationCommand;
@@ -184,6 +185,33 @@ final class PageRankingSyncTest extends FunctionalTestCase
         self::assertStringContainsString('would be created: ranking of page 40', $this->sync(['--dry-run' => true]));
         $this->sync();
         self::assertStringContainsString('Nothing to change.', $this->sync());
+    }
+
+    #[Test]
+    public function brokenValueOfASetCanBeOverridden(): void
+    {
+        $this->createSiteWithFile($this->ranking('1: 1.5'), ['probe/ranking-broken']);
+
+        $this->sync();
+
+        self::assertSame([1 => 1.5, 40 => 1.5, 41 => 1.5], $this->indexedFactors());
+    }
+
+    #[Test]
+    public function factorStaysWithASiteThatCannotBeReleased(): void
+    {
+        $this->createSiteWithFile('');
+        $this->writeFile(str_replace("type: page\n", "type: page\n    index_content_with_restrictions: true\n", $this->ranking('40: 2.0')));
+        $this->sync();
+        $this->createSite('other', 30, ['kesearchExtended.storagePid' => 30]);
+        $this->writeFile("ranking:\n  pages:\n    40: 3.0\n", 'other');
+        unlink($this->filePath('main'));
+        // Releasing main ends the protection of its pages, which waits for the indexer.
+        $this->get(Registry::class)->set('tx_kesearch', 'startTimeOfIndexer', time());
+
+        $output = $this->sync(expectedExitCode: 1);
+
+        self::assertStringContainsString('The site main already sets the factor of this page.', $output);
     }
 
     private function ranking(string ...$entries): string

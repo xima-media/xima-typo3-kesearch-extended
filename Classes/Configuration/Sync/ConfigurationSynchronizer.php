@@ -140,7 +140,7 @@ final readonly class ConfigurationSynchronizer
                 return new SiteResult($identifier, [], $errors, $warnings);
             }
             array_push($changes, ...$indexerChanges);
-            [$rankingChanges, $errors] = $this->rankingPlanner->plan($identifier, $rankings, $releasedSites);
+            [$rankingChanges, $errors] = $this->rankingPlanner->plan($identifier, $rankings, $dryRun ? $releasedSites : []);
             if ($errors !== []) {
                 return new SiteResult($identifier, [], $errors, $warnings);
             }
