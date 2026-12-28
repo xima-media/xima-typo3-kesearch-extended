@@ -71,8 +71,9 @@ final readonly class ConfigurationSynchronizer
         $pageOwners = [];
         $siteResults = [];
         $pending = array_keys($filesBySite);
-        // A site can fail on a page that a later one gives up, so it gets a second try.
-        for ($attempt = 1; $attempt <= 2; $attempt++) {
+        // A site can fail on a page that a later one gives up, so it is tried again,
+        // for as long as a pass frees a page. Every such pass lets a site succeed.
+        while ($pending !== []) {
             $hasGivenUpPage = false;
             foreach ($pending as $identifier) {
                 $site = $sites[$identifier];

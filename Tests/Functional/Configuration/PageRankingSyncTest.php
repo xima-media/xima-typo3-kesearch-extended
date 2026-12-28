@@ -300,6 +300,28 @@ final class PageRankingSyncTest extends FunctionalTestCase
         self::assertSame(2.0, $this->indexedFactors()[40]);
     }
 
+    #[Test]
+    public function pagesMoveAlongAChainOfSites(): void
+    {
+        $this->insert('pages', ['uid' => 60, 'pid' => 1, 'title' => 'Third storage', 'slug' => '/third', 'doktype' => 254]);
+        $this->createSiteWithFile(self::INDEXER);
+        $this->createSite('next', 30, ['kesearchExtended.storagePid' => 30]);
+        $this->createSite('other', 60, ['kesearchExtended.storagePid' => 60]);
+        $this->writeFile("ranking:\n  pages:\n    40: 3.0\n", 'next');
+        $this->writeFile("ranking:\n  pages:\n    41: 3.0\n", 'other');
+        $this->sync();
+        $this->writeFile($this->ranking('40: 2.0'));
+        $this->writeFile("ranking:\n  pages:\n    41: 2.0\n", 'next');
+        $this->writeFile("ranking:\n  pages: {}\n", 'other');
+
+        foreach ([true, false] as $dryRun) {
+            $output = $this->sync(['--dry-run' => $dryRun]);
+
+            self::assertStringContainsString('ranking of page 40', $output);
+            self::assertStringContainsString('ranking of page 41', $output);
+        }
+    }
+
     private function ranking(string ...$entries): string
     {
         return self::INDEXER . "\nranking:\n  pages:\n    " . implode("\n    ", $entries) . "\n";
