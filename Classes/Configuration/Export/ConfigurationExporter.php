@@ -139,7 +139,12 @@ final readonly class ConfigurationExporter
     {
         $dependent = [$this->filterRecords->section(), IndexerDefinitions::SECTION];
         foreach ([...array_diff(self::TYPES, $dependent), ...$dependent] as $type) {
-            if (($sections[$type] ?? null) === [] && isset($replaceable[$type]) && is_file($replaceable[$type])) {
+            if (($sections[$type] ?? null) !== [] || !isset($replaceable[$type]) || !is_file($replaceable[$type])) {
+                continue;
+            }
+            // Keeping a file without definitions changes nothing for the others.
+            $file = new ConfigurationFile($replaceable[$type], $this->files->getFileName($replaceable[$type]), true);
+            if ($this->reader->read([$file])[0] !== []) {
                 return $type;
             }
         }
@@ -153,17 +158,15 @@ final readonly class ConfigurationExporter
 
     /**
      * An imported file can be reached under a name the tracking does not know,
-     * for example through a linked directory. So the files the site imported
+     * for example through a linked directory. So the files records were imported
      * from are compared by where they are, and what the file defines counts too.
      *
      * @param list<array<string, mixed>> $tracking tracking rows of all sites
      */
     private function mayHoldImportedRecords(Site $site, int $storagePid, array $tracking, string $path): bool
     {
-        $tracking = array_filter(
-            $tracking,
-            static fn (array $row): bool => $row['site'] === $site->getIdentifier() && (string)$row['source_file'] !== ''
-        );
+        // Sites can share a directory, so the files of all of them are compared.
+        $tracking = array_filter($tracking, static fn (array $row): bool => (string)$row['source_file'] !== '');
         foreach (array_column($tracking, 'source_file') as $name) {
             if (str_starts_with((string)$name, 'EXT:')) {
                 continue;
@@ -180,7 +183,9 @@ final readonly class ConfigurationExporter
         }
         $imported = [];
         foreach ($tracking as $row) {
-            $imported[(string)$row['tablename']][] = explode('@', (string)$row['identity'])[0];
+            if ($row['site'] === $site->getIdentifier()) {
+                $imported[(string)$row['tablename']][] = explode('@', (string)$row['identity'])[0];
+            }
         }
 
         $rankings = [];
@@ -353,10 +358,12 @@ final readonly class ConfigurationExporter
         $section = $this->filterRecords->section();
         $filters = array_values(array_filter($definitions, static fn (Definition $definition): bool => $definition->section === $section));
         [$records] = $this->filterRecords->build($filters, $site, $storagePid);
-        $tags = [];
+        $tags = $linked = [];
         foreach ($records as $record) {
             if ($record->table === FilterRecords::OPTION_TABLE) {
                 $tags[strtolower($record->value('tag'))] = true;
+            } elseif ($record->replaces > 0) {
+                $linked[$record->table][$record->replaces] = true;
             }
         }
 
@@ -364,7 +371,6 @@ final readonly class ConfigurationExporter
         $rankings = array_values(array_filter($definitions, static fn (Definition $definition): bool => $definition->section === $rankingSection));
         [$rankedPages] = $this->rankingPlanner->build($rankings, $site, $storagePid);
 
-        $linked = [];
         foreach ($tracking as $row) {
             if ($row['site'] === $site->getIdentifier()) {
                 $takenKeys[explode('@', (string)$row['identity'])[0]] = true;

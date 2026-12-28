@@ -325,7 +325,7 @@ keys and ranking factors it defines are taken into account.
     Overwrite existing files. A file whose records are already imported is never
     overwritten, as the other records in it would be hidden. That also covers a
     file reached through another path, such as a linked directory, a file that
-    cannot be read, and any file while one the site imported from is missing.
+    cannot be read, and any file while one that records were imported from is missing.
     To export records you created later, rename that file and synchronise
     first. The same applies to every existing file that is, or lies in a
     directory, outside the project.

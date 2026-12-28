@@ -69,10 +69,6 @@ final readonly class FilterExporter implements RecordExporter
             [$translations, $translationUids] = $this->translations($context, self::TABLE, $uid);
             $values += $translations;
             $options = $this->options($context, $filter);
-            if ($options === [] && $this->hasOptionOfAFile($context, $filter)) {
-                $context->skip('filter ' . $uid, 'files already define its options.');
-                continue;
-            }
             if (!$filter['alphabeticalsorting'] && !$this->keepsOrder($filter, array_column($options, 'uid'))) {
                 $context->skip('filter ' . $uid, 'its options would change their order, as some the file leaves out come before others.');
                 continue;
@@ -129,21 +125,6 @@ final readonly class FilterExporter implements RecordExporter
         }
 
         return $options;
-    }
-
-    /**
-     * @param array<string, mixed> $filter
-     */
-    private function hasOptionOfAFile(ExportContext $context, array $filter): bool
-    {
-        $uids = array_values(array_filter(array_map(intval(...), explode(',', (string)$filter['options']))));
-        foreach ($this->repository->findRecordsByUids(self::OPTION_TABLE, $uids) as $option) {
-            if (!$option['hidden'] && isset($context->tags[strtolower((string)$option['tag'])])) {
-                return true;
-            }
-        }
-
-        return false;
     }
 
     /**

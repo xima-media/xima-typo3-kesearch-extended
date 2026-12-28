@@ -538,9 +538,8 @@ final class ConfigurationExportTest extends FunctionalTestCase
         $this->addRecord(5, ['filteroption' => 1]);
         $this->writeFile('synonyms', "filters:\n  topic:\n    title: Topic\n    replaces: 7\n    options:\n      news: { title: News }\n");
 
-        $output = $this->export(['--force' => true]);
+        $this->export(['--force' => true]);
 
-        self::assertStringContainsString('filter 7 skipped: files already define its options.', $output);
         self::assertSame('news', $this->exportedFile('indexer_configurations')['indexer_configurations']['pages']['filteroption']);
         $this->assertSyncAdopts(self::INDEXER, [5]);
     }
@@ -700,6 +699,57 @@ final class ConfigurationExportTest extends FunctionalTestCase
 
         self::assertSame(['news', 'events'], array_keys($this->exportedFile('filters')['filters']['topic']['options']));
         $this->assertSyncAdopts(FilterRecords::TABLE, [7]);
+    }
+
+    #[Test]
+    public function filterIsRetriedAlsoWithAnEmptyFilterFile(): void
+    {
+        $this->createSite('main', 1, ['kesearchExtended.storagePid' => 20], ['probe/filter']);
+        $this->addOption(1, 'news', 'News');
+        $this->addOption(2, 'events', 'Events');
+        $this->addFilter(7, 'Topic', '1,2', ['alphabeticalsorting' => 0]);
+        $this->writeFile('indexer_configurations', "filters:\n  content:\n    disabled: true\n");
+        $this->writeFile('filters', "filters: {}\n");
+
+        $this->export(['--force' => true]);
+
+        self::assertSame(['news', 'events'], array_keys($this->exportedFile('filters')['filters']['topic']['options']));
+    }
+
+    #[Test]
+    public function filterNamedByAFileThatStaysIsNotExported(): void
+    {
+        $this->addOption(1, 'news', 'News');
+        $this->addOption(2, 'events', 'Events');
+        $this->addFilter(7, 'Topic', '2,1', ['alphabeticalsorting' => 0]);
+        $this->addSynonym(1, "laptop\nnotebook", 0);
+        $this->writeFile('search', "filters:\n  topic:\n    title: Topic\n    replaces: 7\n    options:\n      news: { title: News }\n");
+
+        $this->export();
+
+        self::assertFileDoesNotExist($this->path('filters'));
+        $this->assertSyncAdopts(SynonymRepository::TABLE, [1]);
+    }
+
+    #[Test]
+    public function fileAnotherSiteImportedIsNotOverwritten(): void
+    {
+        $this->insert('pages', ['uid' => 60, 'pid' => 0, 'title' => 'Other', 'slug' => '/', 'is_siteroot' => 1]);
+        $this->createSite('other', 60, ['kesearchExtended.storagePid' => 30]);
+        $content = "synonyms:\n  tv:\n    terms: [tv, television]\n";
+        $this->writeFile('synonyms', $content, 'other');
+        $this->sync();
+        $this->addSynonym(91, "laptop\nnotebook", 0);
+        symlink(dirname($this->path('synonyms', 'other')), dirname($this->path('synonyms')));
+
+        try {
+            $output = $this->export(['--force' => true, '--type' => 'synonyms'], Command::FAILURE);
+        } finally {
+            unlink(dirname($this->path('synonyms')));
+        }
+
+        self::assertStringContainsString('synonyms.yaml holds imported records or cannot be read', $output);
+        self::assertStringEqualsFile($this->path('synonyms', 'other'), $content);
     }
 
     #[Test]
