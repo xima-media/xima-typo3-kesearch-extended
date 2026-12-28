@@ -286,6 +286,78 @@ final class IndexerConfigurationSyncTest extends FunctionalTestCase
         self::assertSame(['records' => 0, 'words' => 0], $this->get(VocabularyBuilder::class)->build());
     }
 
+    /**
+     * @return array<string, array{string}>
+     */
+    public static function endOfProtectionProvider(): array
+    {
+        $pages = self::PAGES;
+
+        return [
+            'switched to unrestricted' => [$pages . "\n    index_content_with_restrictions: false"],
+            'disabled' => [$pages . "\n    disabled: true"],
+            'removed' => ['indexer_configurations: {}'],
+        ];
+    }
+
+    #[Test]
+    #[DataProvider('endOfProtectionProvider')]
+    public function protectedPageRowsStayOutOfTheVocabularyUntilIndexedAgain(string $content): void
+    {
+        $this->createSiteWithFile(self::PAGES . "\n    index_content_with_restrictions: true");
+        $this->sync();
+        $this->insert('tx_kesearch_index', ['pid' => 20, 'type' => 'page', 'title' => 'Secretword', 'fe_group' => '', 'tstamp' => time() - 60]);
+
+        $this->writeFile($content);
+        $this->sync();
+        self::assertSame(0, $this->get(VocabularyBuilder::class)->build()['records']);
+
+        $this->getConnectionPool()->getConnectionForTable('tx_kesearch_index')->update('tx_kesearch_index', ['tstamp' => time() + 1], ['pid' => 20]);
+        self::assertSame(1, $this->get(VocabularyBuilder::class)->build()['records']);
+    }
+
+    #[Test]
+    public function returningDefinitionKeepsItsOwnTrackingRow(): void
+    {
+        $this->addRecord(5);
+        $this->createSiteWithFile(self::PAGES . "\n    replaces: 5");
+        $this->sync();
+        $this->writeFile('indexer_configurations: {}');
+        $this->sync();
+        $this->addRecord(6, ['startingpoints_recursive' => '30']);
+
+        $this->writeFile(self::PAGES . "\n    replaces: 6\n  archive:\n    title: Archive\n    type: page\n    startingpoints_recursive: 30\n    replaces: 5");
+        $this->sync();
+
+        self::assertSame(['main.archive', 'main.pages'], array_column($this->configurations(), 'identifier'));
+    }
+
+    #[Test]
+    public function numericKeyIsImported(): void
+    {
+        $this->createSiteWithFile(str_replace('  pages:', '  2026:', self::PAGES));
+        $this->sync();
+
+        self::assertSame(['main.2026'], array_column($this->configurations(), 'identifier'));
+        self::assertStringContainsString('Nothing to change.', $this->sync());
+    }
+
+    #[Test]
+    public function linkedRecordMovedToAnotherFolderIsLeftAlone(): void
+    {
+        $this->addRecord(5);
+        $this->createSiteWithFile(self::PAGES);
+        $this->sync();
+        $this->update(5, ['storagepid' => '30', 'hidden' => 0]);
+
+        $this->writeFile(self::PAGES . "\n");
+        $this->sync();
+        self::assertSame(0, $this->rows(self::TABLE)[0]['hidden']);
+
+        $this->writeFile(self::PAGES . "\n    replaces: 5");
+        self::assertStringContainsString('There is no indexer configuration with uid 5', $this->sync(expectedExitCode: 1));
+    }
+
     private function createSiteWithFile(string $content): void
     {
         $this->createSite('main', 1, ['kesearchExtended.storagePid' => 20]);

@@ -10,7 +10,9 @@ use TYPO3\CMS\Core\Database\Connection;
 use TYPO3\CMS\Core\Database\ConnectionPool;
 use TYPO3\CMS\Core\Database\Query\QueryBuilder;
 use TYPO3\CMS\Core\Database\ReferenceIndex;
+use TYPO3\CMS\Core\Registry;
 use Xima\XimaTypo3KesearchExtended\IndexerConfiguration\IndexerDefinitions;
+use Xima\XimaTypo3KesearchExtended\Suggestion\VocabularyBuilder;
 use Xima\XimaTypo3KesearchExtended\Synonym\SynonymRepository;
 
 /**
@@ -27,6 +29,7 @@ final readonly class ManagedRecordRepository
         private ConnectionPool $connectionPool,
         private ReferenceIndex $referenceIndex,
         private CacheManager $cacheManager,
+        private Registry $registry,
     ) {
     }
 
@@ -207,6 +210,9 @@ final readonly class ManagedRecordRepository
                     foreach ($change->pageIds as $pageId) {
                         $tags[] = 'pageId_' . $pageId;
                     }
+                }
+                if ($change->unprotectedFolder > 0) {
+                    $this->registry->set(VocabularyBuilder::REGISTRY_UNPROTECTED_SINCE, (string)$change->unprotectedFolder, time());
                 }
                 if ($change->tracking === []) {
                     continue;

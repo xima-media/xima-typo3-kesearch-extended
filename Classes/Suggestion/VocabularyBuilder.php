@@ -10,6 +10,7 @@ use TYPO3\CMS\Core\Context\UserAspect;
 use TYPO3\CMS\Core\Database\Connection;
 use TYPO3\CMS\Core\Database\ConnectionPool;
 use TYPO3\CMS\Core\Domain\Repository\PageRepository;
+use TYPO3\CMS\Core\Registry;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
 
 /**
@@ -27,6 +28,9 @@ use TYPO3\CMS\Core\Utility\GeneralUtility;
  */
 final readonly class VocabularyBuilder
 {
+    /** Registry namespace: by storage folder, since when page rows indexed with restricted content are stale. */
+    public const REGISTRY_UNPROTECTED_SINCE = 'tx_ximatypo3kesearchextended_unprotected';
+
     private const INDEX_TABLE = 'tx_kesearch_index';
     private const INDEXER_CONFIGURATION_TABLE = 'tx_kesearch_indexerconfig';
     private const ANONYMOUS_GROUPS = [0, -1];
@@ -37,6 +41,7 @@ final readonly class VocabularyBuilder
         private ConnectionPool $connectionPool,
         private Vocabulary $vocabulary,
         private IndexerConfigurationService $indexerConfigurations,
+        private Registry $registry,
     ) {
     }
 
@@ -53,7 +58,9 @@ final readonly class VocabularyBuilder
 
         foreach ($this->fetchPublicRows() as $row) {
             $pid = (int)$row['pid'];
-            if ($row['type'] === 'page' && in_array($pid, $foldersWithProtectedPageContent, true)) {
+            if ($row['type'] === 'page' && (in_array($pid, $foldersWithProtectedPageContent, true)
+                || (int)$row['tstamp'] < (int)$this->registry->get(self::REGISTRY_UNPROTECTED_SINCE, (string)$pid, 0))
+            ) {
                 continue;
             }
             $records++;
@@ -85,7 +92,7 @@ final readonly class VocabularyBuilder
             $queryBuilder = $this->connectionPool->getQueryBuilderForTable(self::INDEX_TABLE);
             $queryBuilder->getRestrictions()->removeAll();
             $rows = $queryBuilder
-                ->select('uid', 'pid', 'language', 'type', 'endtime', 'title', 'content', 'hidden_content')
+                ->select('uid', 'pid', 'language', 'type', 'endtime', 'tstamp', 'title', 'content', 'hidden_content')
                 ->from(self::INDEX_TABLE)
                 ->where(
                     $queryBuilder->expr()->gt('uid', $queryBuilder->createNamedParameter($lastUid, Connection::PARAM_INT)),

@@ -68,6 +68,10 @@ final readonly class IndexerConfigurationPlanner
         foreach ($indexers as $key => $indexer) {
             $tracked = $own[$key] ?? null;
             $current = $records[(int)($tracked['record_uid'] ?? 0)] ?? null;
+            // A record moved to another folder belongs to whoever moved it.
+            if ((string)($current['storagepid'] ?? '') !== (string)$storagePid) {
+                $current = null;
+            }
             if ($indexer->replaces > 0) {
                 $target = $records[$indexer->replaces] ?? null;
                 if ((int)($current['uid'] ?? 0) !== $indexer->replaces
@@ -123,8 +127,12 @@ final readonly class IndexerConfigurationPlanner
         foreach ($indexers as $key => $indexer) {
             $uid = $targets[$key] ?? 0;
             $tracked = $own[$key] ?? $free[$uid] ?? null;
+            // The row of a returning definition is not available to another one.
+            if ($tracked !== null && !isset($own[$key]) && $tracked['site'] === $site && isset($indexers[$tracked['identity']])) {
+                $tracked = null;
+            }
             $reused[(int)($tracked['uid'] ?? 0)] = true;
-            $changes[] = $this->change($site, $key, $indexer, $records[$uid] ?? null, $tracked, $uids);
+            $changes[] = $this->change($site, (string)$key, $indexer, $records[$uid] ?? null, $tracked, $uids);
         }
         foreach ($own as $key => $row) {
             // A renamed definition may have taken the tracking row along.
@@ -180,6 +188,7 @@ final readonly class IndexerConfigurationPlanner
             $hide === [] ? [] : [(int)($record['pid'] ?? 0)],
             affectsIndex: $isUpdated || $hide !== [],
             payload: $indexer->configuration,
+            unprotectedFolder: $this->unprotectedFolder($tracked, $resolved),
         );
     }
 
@@ -204,7 +213,34 @@ final readonly class IndexerConfigurationPlanner
             ['source_file' => $sourceFile, 'payload' => ''],
             (int)$row['uid'],
             affectsIndex: (string)$row['payload'] !== '',
+            unprotectedFolder: $this->unprotectedFolder($row, []),
         );
+    }
+
+    /**
+     * @param array<string, mixed>|null $tracked
+     * @param array<string, mixed>|null $configuration what replaces the tracked one, null if not known yet
+     * @return int folder whose page rows may hold protected content the new configuration no longer marks, 0 if none
+     */
+    private function unprotectedFolder(?array $tracked, ?array $configuration): int
+    {
+        $payload = (array)json_decode((string)($tracked['payload'] ?? ''), true);
+        if (!$this->isProtecting($payload)) {
+            return 0;
+        }
+        $isStillProtected = $configuration !== null && $this->isProtecting($configuration)
+            && (int)$configuration['storagepid'] === (int)$payload['storagepid'];
+
+        return $isStillProtected ? 0 : (int)$payload['storagepid'];
+    }
+
+    /**
+     * @param array<mixed> $configuration
+     */
+    private function isProtecting(array $configuration): bool
+    {
+        return ($configuration['type'] ?? '') === 'page'
+            && in_array($configuration['index_content_with_restrictions'] ?? '', [true, 'yes'], true);
     }
 
     /**

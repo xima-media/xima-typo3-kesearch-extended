@@ -20,6 +20,7 @@ final readonly class Change
      * @param array<string, int|string|Reference> $managedColumns all columns the file manages
      * @param bool $affectsIndex whether index rows only follow with the next indexing run
      * @param array<string, mixed> $payload configuration to store in the tracking row, with references
+     * @param int $unprotectedFolder storage folder whose protected page rows are stale from now on, 0 if none
      */
     public function __construct(
         public string $action,
@@ -33,6 +34,7 @@ final readonly class Change
         public array $managedColumns = [],
         public bool $affectsIndex = false,
         public array $payload = [],
+        public int $unprotectedFolder = 0,
     ) {
     }
 
