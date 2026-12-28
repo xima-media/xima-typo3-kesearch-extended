@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Xima\XimaTypo3KesearchExtended\Tests\Functional\Configuration;
 
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Tester\CommandTester;
@@ -526,6 +527,185 @@ final class ConfigurationExportTest extends FunctionalTestCase
         $this->export(['--force' => true]);
 
         self::assertSame('news', $this->exportedFile('indexer_configurations')['indexer_configurations']['pages']['filteroption']);
+    }
+
+    #[Test]
+    public function filterTagsOfAnyFileThatStaysAreKnown(): void
+    {
+        $this->addOption(1, 'news', 'News');
+        $this->addOption(2, 'syscat7', 'Category');
+        $this->addFilter(7, 'Topic', '2,1');
+        $this->addRecord(5, ['filteroption' => 1]);
+        $this->writeFile('synonyms', "filters:\n  topic:\n    title: Topic\n    replaces: 7\n    options:\n      news: { title: News }\n");
+
+        $output = $this->export(['--force' => true]);
+
+        self::assertStringContainsString('filter 7 skipped: its options would change their order', $output);
+        self::assertSame('news', $this->exportedFile('indexer_configurations')['indexer_configurations']['pages']['filteroption']);
+        $this->assertSyncAdopts(self::INDEXER, [5]);
+    }
+
+    #[Test]
+    public function keysOfAFileThatStaysAreTaken(): void
+    {
+        $this->addRecord(5);
+        $this->writeFile('synonyms', "indexer_configurations:\n  pages:\n    title: Other\n    type: page\n    startingpoints_recursive: [30]\n");
+
+        $this->export(['--force' => true]);
+
+        self::assertSame(['pages-2'], array_keys($this->exportedFile('indexer_configurations')['indexer_configurations']));
+    }
+
+    #[Test]
+    public function pageFactorsOfAFileThatStaysAreKept(): void
+    {
+        $this->setRanking(1, '2.00');
+        $this->setRanking(30, '3.00');
+        $this->writeFile('synonyms', "ranking:\n  pages:\n    '@root': 4\n");
+
+        $output = $this->export(['--force' => true]);
+
+        self::assertStringContainsString('ranking of page 1 skipped: a file already sets its factor.', $output);
+        self::assertSame([30 => 3.0], $this->exportedFile('ranking')['ranking']['pages']);
+    }
+
+    /**
+     * @return iterable<string, array{string, string, string}> type, imported content, content at the export
+     */
+    public static function importedDefinitions(): iterable
+    {
+        $synonyms = "synonyms:\n  tv:\n    terms: [tv, television]\n";
+        $filter = "filters:\n  old:\n    title: Old\n    options:\n      older: { title: Older }\n";
+        $indexer = "indexer_configurations:\n  old:\n    title: Old\n    type: page\n    startingpoints_recursive: [30]\n";
+        $ranking = "ranking:\n  pages:\n    30: 3\n";
+        yield 'synonym group' => ['synonyms', $synonyms, $synonyms];
+        yield 'filter' => ['filters', $filter, $filter];
+        yield 'option of a renamed filter' => ['filters', $filter, str_replace('  old:', '  renamed:', $filter)];
+        yield 'indexer configuration' => ['indexer_configurations', $indexer, $indexer];
+        yield 'page ranking' => ['ranking', $ranking, $ranking];
+    }
+
+    #[Test]
+    #[DataProvider('importedDefinitions')]
+    public function importedFileReachedThroughALinkedDirectoryIsKept(string $type, string $imported, string $content): void
+    {
+        $this->writeFile($type, $imported);
+        $this->sync();
+        $this->writeFile($type, $content);
+        $this->addBackendRecords();
+        $link = Environment::getProjectPath() . '/config-link';
+        symlink(Environment::getConfigPath(), $link);
+
+        try {
+            $output = $this->exportWithConfigPath($link, Command::FAILURE, $type);
+        } finally {
+            unlink($link);
+        }
+
+        self::assertStringContainsString($type . '.yaml holds imported records or cannot be read', $output);
+        self::assertStringEqualsFile($this->path($type), $content);
+    }
+    #[Test]
+    public function importedFileIsKeptAfterTheLinkedDirectoryItWasImportedFromIsGone(): void
+    {
+        $content = "synonyms:\n  tv:\n    terms: [tv, television]\n";
+        $this->writeFile('synonyms', $content);
+        $paths = [Environment::getProjectPath(), Environment::getPublicPath(), Environment::getVarPath()];
+        $configPath = Environment::getConfigPath();
+        $link = Environment::getProjectPath() . '/config-link';
+        symlink($configPath, $link);
+        $this->get(SiteFinder::class)->getAllSites();
+        try {
+            $this->initializeEnvironment(...[...$paths, $link]);
+            $this->sync();
+        } finally {
+            $this->initializeEnvironment(...[...$paths, $configPath]);
+            unlink($link);
+        }
+        $this->addBackendRecords();
+
+        $output = $this->export(['--force' => true, '--type' => 'synonyms'], Command::FAILURE);
+
+        self::assertStringContainsString('synonyms.yaml holds imported records or cannot be read', $output);
+        self::assertStringEqualsFile($this->path('synonyms'), $content);
+    }
+
+    #[Test]
+    public function fileInADirectoryOutsideTheProjectIsKeptAlsoIfItLinksBackIntoIt(): void
+    {
+        $content = "synonyms:\n  tv:\n    terms: [tv, television]\n";
+        $this->writeFile('synonyms', $content);
+        $this->sync();
+        $this->addBackendRecords();
+        $outside = sys_get_temp_dir() . '/kesearch-extended-' . bin2hex(random_bytes(4));
+        mkdir($outside . '/sites/main/kesearch', 0777, true);
+        symlink($this->path('synonyms'), $outside . '/sites/main/kesearch/synonyms.yaml');
+        $link = Environment::getProjectPath() . '/config-link';
+        symlink($outside, $link);
+
+        try {
+            $output = $this->exportWithConfigPath($link, Command::FAILURE, 'synonyms');
+            self::assertTrue(is_link($outside . '/sites/main/kesearch/synonyms.yaml'));
+        } finally {
+            unlink($link);
+            GeneralUtility::rmdir($outside, true);
+        }
+
+        self::assertStringContainsString('exists outside the project and is not overwritten', $output);
+        self::assertStringEqualsFile($this->path('synonyms'), $content);
+    }
+
+    #[Test]
+    public function fileWithoutImportedRecordsIsReplacedThroughALinkedDirectory(): void
+    {
+        $this->writeFile('synonyms', "synonyms: {}\n");
+        $this->addBackendRecords();
+        $link = Environment::getProjectPath() . '/config-link';
+        symlink(Environment::getConfigPath(), $link);
+
+        try {
+            $this->exportWithConfigPath($link, Command::SUCCESS, 'synonyms');
+        } finally {
+            unlink($link);
+        }
+
+        self::assertSame(['laptop'], array_keys($this->exportedFile('synonyms')['synonyms']));
+    }
+
+    #[Test]
+    public function fileThatCannotBeReadIsNotOverwritten(): void
+    {
+        $this->addBackendRecords();
+        $this->writeFile('synonyms', 'synonyms: [');
+
+        $output = $this->export(['--force' => true], Command::FAILURE);
+
+        self::assertStringContainsString('synonyms.yaml holds imported records or cannot be read', $output);
+        self::assertStringEqualsFile($this->path('synonyms'), 'synonyms: [');
+    }
+
+    /** One record of each type no file owns. */
+    private function addBackendRecords(): void
+    {
+        $this->addSynonym(91, "laptop\nnotebook", 0);
+        $this->addOption(91, 'news', 'News');
+        $this->addFilter(91, 'Topic', '91');
+        $this->addRecord(91, ['title' => 'Backend']);
+        $this->setRanking(1, '2.00');
+    }
+
+    private function exportWithConfigPath(string $configPath, int $expectedExitCode, string $type): string
+    {
+        $paths = [Environment::getProjectPath(), Environment::getPublicPath(), Environment::getVarPath()];
+        $previous = Environment::getConfigPath();
+        $this->get(SiteFinder::class)->getAllSites();
+        try {
+            $this->initializeEnvironment(...[...$paths, $configPath]);
+
+            return $this->export(['--force' => true, '--type' => $type], $expectedExitCode);
+        } finally {
+            $this->initializeEnvironment(...[...$paths, $previous]);
+        }
     }
 
     private function initializeEnvironment(string $projectPath, string $publicPath, string $varPath, string $configPath): void

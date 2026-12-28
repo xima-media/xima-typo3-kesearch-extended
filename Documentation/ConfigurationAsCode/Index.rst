@@ -318,11 +318,16 @@ from the title or the first term.
     Indexer configurations refer to filter options by their tag, so export the
     filters first or together with them.
 
+A file the export does not replace counts as it is: the filter option tags,
+keys and ranking factors it defines are taken into account.
+
 ``--force``
     Overwrite existing files. A file whose records are already imported is never
-    overwritten, as the other records in it would be hidden. To export records
-    you created later, rename that file first. The same applies to every existing
-    file of a configuration directory outside the project.
+    overwritten, as the other records in it would be hidden. That also covers a
+    file reached through another path, such as a linked directory, and a file
+    that cannot be read. To export records you created later, rename that file
+    first. The same applies to every existing file that is, or lies in a
+    directory, outside the project.
 
 A record a file cannot express, such as an option with an invalid tag or in two
 filters, or a filter or option that refers to a deleted page, is skipped with a

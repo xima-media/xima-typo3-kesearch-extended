@@ -19,6 +19,7 @@ use Xima\XimaTypo3KesearchExtended\Configuration\Sync\Definition;
 use Xima\XimaTypo3KesearchExtended\Configuration\Sync\FilterRecords;
 use Xima\XimaTypo3KesearchExtended\Configuration\Sync\ManagedRecordRepository;
 use Xima\XimaTypo3KesearchExtended\Configuration\Sync\SiteResult;
+use Xima\XimaTypo3KesearchExtended\Configuration\Sync\SynonymRecords;
 use Xima\XimaTypo3KesearchExtended\IndexerConfiguration\IndexerDefinitions;
 use Xima\XimaTypo3KesearchExtended\Ranking\PageRankingPlanner;
 
@@ -44,6 +45,7 @@ final readonly class ConfigurationExporter
         private FilterRecords $filterRecords,
         private PageRankingPlanner $rankingPlanner,
         private ConfigurationSynchronizer $synchronizer,
+        private SynonymRecords $synonymRecords,
         private SynonymExporter $synonymExporter,
         private FilterExporter $filterExporter,
         private IndexerConfigurationExporter $indexerConfigurationExporter,
@@ -72,27 +74,39 @@ final readonly class ConfigurationExporter
         $tracking = $this->repository->findTracking(...$this->repository->managedTables(), ...self::PAYLOAD_TABLES);
         $managedFiles = array_values(array_unique(array_filter(array_column($tracking, 'source_file'))));
         $replaceable = array_diff(array_map($getName, $types), $managedFiles);
-        $context = $this->createContext($site, $storagePid, $tracking, $replaceable);
+        // A type without a section stays without one and keeps its file, so what
+        // that file defines counts for the other types.
+        $warnings = [];
+        do {
+            $context = $this->createContext($site, $storagePid, $tracking, $replaceable);
+            $sections = $typeWarnings = [];
+            foreach ($types as $type) {
+                $known = count($context->warnings);
+                $sections[$type] = $this->exporter($type)->export($context);
+                $typeWarnings[$type] = array_slice($context->warnings, $known);
+            }
+            $settled = $this->findSettledTypes($sections);
+            foreach (array_intersect_key($typeWarnings, array_flip($settled)) as $skipped) {
+                array_push($warnings, ...$skipped);
+            }
+            $types = array_diff($types, $settled);
+            $replaceable = array_diff($replaceable, array_map($getName, $settled));
+        } while ($settled !== []);
+        $context->warnings = [...$warnings, ...$context->warnings];
 
         $errors = [];
         $contents = [];
-        foreach ($types as $type) {
-            $section = $this->exporter($type)->export($context);
-            if ($section === []) {
-                // The file stays, so later types can refer to what it defines.
-                if ($type === $this->filterRecords->section()) {
-                    $context->tags += $this->findTags($site, $storagePid, $getName($type));
-                }
-                continue;
-            }
+        foreach (array_filter($sections) as $type => $section) {
             $path = $directory . $type . '.yaml';
             // Outside the project the recorded names do not tell whether a file is imported.
-            if (is_file($path) && !str_starts_with((string)realpath($path), realpath(Environment::getProjectPath()) . '/')) {
+            if (is_file($path) && (!$this->isInProject($path) || !$this->isInProject(dirname($path)))) {
                 $errors[] = $path . ' exists outside the project and is not overwritten. Rename it and export again.';
             } elseif (in_array($getName($type), $managedFiles, true)) {
                 $errors[] = $getName($type) . ' holds imported records, which overwriting it would hide. Rename the file and export again.';
-            } elseif (!$overwrite && is_file($path)) {
+            } elseif (is_file($path) && !$overwrite) {
                 $errors[] = $getName($type) . ' exists, use --force to overwrite it.';
+            } elseif (is_file($path) && $this->mayHoldImportedRecords($site, $storagePid, $tracking, $path)) {
+                $errors[] = $getName($type) . ' holds imported records or cannot be read, so it is not overwritten. Rename the file and export again.';
             }
             $contents[$path] = Yaml::dump([$type => $section], 8, 2, Yaml::DUMP_MULTI_LINE_LITERAL_BLOCK);
         }
@@ -105,6 +119,70 @@ final readonly class ConfigurationExporter
         $written = $errors === [] ? array_map($this->files->getFileName(...), array_keys($contents)) : [];
 
         return new ExportResult($written, $context->warnings, $errors);
+    }
+
+    /**
+     * Indexer configurations are decided last: they only get a section once the
+     * files that stay provide their filter options.
+     *
+     * @param array<string, array<mixed>> $sections by type
+     * @return list<string> types without a section
+     */
+    private function findSettledTypes(array $sections): array
+    {
+        $empty = array_keys(array_filter($sections, static fn (array $section): bool => $section === []));
+        $others = array_values(array_diff($empty, [IndexerDefinitions::SECTION]));
+
+        return $others === [] ? $empty : $others;
+    }
+
+    private function isInProject(string $path): bool
+    {
+        return str_starts_with((string)realpath($path), realpath(Environment::getProjectPath()) . '/');
+    }
+
+    /**
+     * An imported file can be reached under a name the tracking does not know,
+     * for example through a linked directory, so its definitions count too.
+     *
+     * @param list<array<string, mixed>> $tracking tracking rows of all sites
+     */
+    private function mayHoldImportedRecords(Site $site, int $storagePid, array $tracking, string $path): bool
+    {
+        [$definitions, $errors] = $this->reader->read([new ConfigurationFile($path, $this->files->getFileName($path), true)]);
+        if ($errors !== []) {
+            return true;
+        }
+        $imported = [];
+        foreach ($tracking as $row) {
+            if ($row['site'] === $site->getIdentifier() && (string)$row['source_file'] !== '') {
+                $imported[(string)$row['tablename']][] = explode('@', (string)$row['identity'])[0];
+            }
+        }
+
+        $rankings = [];
+        foreach ($definitions as $definition) {
+            $table = match ($definition->section) {
+                $this->synonymRecords->section() => $this->synonymRecords->table(),
+                $this->filterRecords->section() => $this->filterRecords->table(),
+                IndexerDefinitions::SECTION => IndexerDefinitions::TABLE,
+                default => null,
+            };
+            if ($table === null) {
+                $rankings[] = $definition;
+                continue;
+            }
+            if (in_array($definition->key, $imported[$table] ?? [], true)) {
+                return true;
+            }
+            $options = $table === FilterRecords::TABLE && is_array($definition->values) ? $definition->values['options'] ?? null : null;
+            if (is_array($options) && array_intersect(array_keys($options), $imported[FilterRecords::OPTION_TABLE] ?? []) !== []) {
+                return true;
+            }
+        }
+        [$rankedPages, $errors] = $this->rankingPlanner->build($rankings, $site, $storagePid);
+
+        return $errors !== [] || array_intersect(array_keys($rankedPages), $imported['pages'] ?? []) !== [];
     }
 
     /**
@@ -249,7 +327,15 @@ final readonly class ConfigurationExporter
         foreach ($definitions as $definition) {
             $takenKeys[$definition->key] = true;
         }
-        $tags = $this->readTags($definitions, $site, $storagePid);
+        $section = $this->filterRecords->section();
+        $filters = array_values(array_filter($definitions, static fn (Definition $definition): bool => $definition->section === $section));
+        [$records] = $this->filterRecords->build($filters, $site, $storagePid);
+        $tags = [];
+        foreach ($records as $record) {
+            if ($record->table === FilterRecords::OPTION_TABLE) {
+                $tags[strtolower($record->value('tag'))] = true;
+            }
+        }
 
         $rankingSection = PageRankingPlanner::SECTION . '.pages';
         $rankings = array_values(array_filter($definitions, static fn (Definition $definition): bool => $definition->section === $rankingSection));
@@ -269,39 +355,6 @@ final readonly class ConfigurationExporter
         }
 
         return new ExportContext($site, $storagePid, $linked, $takenKeys, $tags, $rankedPages);
-    }
-
-    /**
-     * @return array<string, true> lowercased option tags of a file of the site
-     */
-    private function findTags(Site $site, int $storagePid, string $name): array
-    {
-        $files = array_values(array_filter(
-            $this->files->findForSite($site),
-            static fn (ConfigurationFile $file): bool => $file->name === $name
-        ));
-        [$definitions] = $this->reader->read($files);
-
-        return $this->readTags($definitions, $site, $storagePid);
-    }
-
-    /**
-     * @param list<Definition> $definitions
-     * @return array<string, true>
-     */
-    private function readTags(array $definitions, Site $site, int $storagePid): array
-    {
-        $section = $this->filterRecords->section();
-        $filters = array_values(array_filter($definitions, static fn (Definition $definition): bool => $definition->section === $section));
-        [$records] = $this->filterRecords->build($filters, $site, $storagePid);
-        $tags = [];
-        foreach ($records as $record) {
-            if ($record->table === FilterRecords::OPTION_TABLE) {
-                $tags[strtolower($record->value('tag'))] = true;
-            }
-        }
-
-        return $tags;
     }
 
     private function exporter(string $type): RecordExporter
