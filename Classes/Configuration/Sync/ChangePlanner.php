@@ -268,13 +268,13 @@ final readonly class ChangePlanner
                 continue;
             }
             foreach ($entries as $uid) {
-                foreach ($this->foreignListings($uid, $filterUid, $parentUid, $finalLists) as $otherUid) {
+                foreach ($this->foreignListings($uid, $filterUid, $parentUid, $language, $finalLists) as $otherUid) {
                     $errors[] = $record->definition->error('The option with uid ' . $uid . ' is also assigned to the filter with uid ' . $otherUid . ', remove it there.', 'options', true);
                 }
             }
         }
         foreach ($options as [$record, $parentUid, $uid]) {
-            foreach ($this->foreignListings($uid, $parentUid, $parentUid, $finalLists) as $otherUid) {
+            foreach ($this->foreignListings($uid, $parentUid, $parentUid, 0, $finalLists) as $otherUid) {
                 $errors[] = $record->definition->error('The option with uid ' . $uid . ' is also assigned to the filter with uid ' . $otherUid . ', remove it there.', 'options.' . $record->value('tag'), true);
             }
         }
@@ -302,12 +302,15 @@ final readonly class ChangePlanner
      * @param array<int, array<int, int>> $finalLists
      * @return list<int>
      */
-    private function foreignListings(int $uid, int $filterUid, int $parentUid, array $finalLists): array
+    private function foreignListings(int $uid, int $filterUid, int $parentUid, int $language, array $finalLists): array
     {
         $foreign = [];
         foreach ($this->repository->findRecordsListing(FilterRecords::TABLE, 'options', $uid) as $filter) {
             $otherUid = (int)$filter['uid'];
             if ($otherUid === $filterUid || $otherUid === $parentUid) {
+                continue;
+            }
+            if ($parentUid > 0 && (int)$filter['l10n_parent'] === $parentUid && (int)$filter['sys_language_uid'] !== $language) {
                 continue;
             }
             if (isset($finalLists[$otherUid]) && !in_array($uid, $finalLists[$otherUid], true)) {
@@ -442,12 +445,7 @@ final readonly class ChangePlanner
         $entries = [];
         foreach ($list->entries as $entry) {
             if (is_int($entry)) {
-                $translations = $this->repository->findTranslations($list->table, $entry, $language);
-                if ($translations === []) {
-                    $entries[] = $entry;
-                } else {
-                    array_push($entries, ...array_map(intval(...), array_column($translations, 'uid')));
-                }
+                array_push($entries, ...array_map(intval(...), array_column($this->repository->findTranslations($list->table, $entry, $language), 'uid')));
                 continue;
             }
             $identity = explode('@', $entry)[0] . '@' . $language;
