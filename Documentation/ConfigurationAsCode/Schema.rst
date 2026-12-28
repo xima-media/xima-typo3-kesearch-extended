@@ -173,10 +173,10 @@ backend form.
 Filter options
 --------------
 
-The key of an option is its tag: a tag as ke_search writes it, at least as long
-as the minimal search word length of ke_search, unique in the site regardless of
-case and not starting with ``syscat``. To remove an option, remove it from the
-file.
+The key of an option is its tag: letters and digits only, without ``-`` or
+``_``, at least as long as the minimal search word length of ke_search, unique in
+the site regardless of case and not starting with ``syscat``. To remove an
+option, remove it from the file.
 
 ..  confval:: title
     :name: file-option-title

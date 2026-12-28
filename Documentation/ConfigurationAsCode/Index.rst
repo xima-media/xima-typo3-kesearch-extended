@@ -84,7 +84,8 @@ The project overrides it for one site. Page 42 stands for a page of that site:
     :language: yaml
     :caption: config/sites/main/kesearch/search.yaml
 
-Check the files before they reach the database:
+A request to the site imports changed files right away. So check them on an
+installed CI or staging copy before you deploy them:
 
 ..  code-block:: bash
 

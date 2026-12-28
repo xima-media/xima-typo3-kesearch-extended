@@ -4,7 +4,11 @@
 What happens to the records
 ===========================
 
-*   A new key creates a record, a changed one updates it.
+*   A new key creates a record, and changed fields under a key update it.
+*   A renamed key keeps the record if it is
+    :ref:`recognised <configuration-as-code-adoption>`, for example by the same
+    option tags. Otherwise the old record is hidden and a new one is created, so
+    search plugins still select the old filter.
 *   A record from a file that was edited, hidden, moved or deleted in the backend
     is restored with the next synchronisation.
 *   Records that no file defines are not touched. Only translations of a filter
