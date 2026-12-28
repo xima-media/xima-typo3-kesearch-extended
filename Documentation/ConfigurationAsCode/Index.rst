@@ -26,6 +26,13 @@ with their record. Filter options that ke_search generates from categories are
 never read, written or exported. Settings of the extension, of ke_search and
 of the plugins are already code.
 
+Data the search collects or derives is not configuration and stays in the
+database: the index, statistics, embeddings, the spelling vocabulary, phrases
+dismissed in the :ref:`zero result report <zero-results>` and the phrases
+already sent for :ref:`synonym proposals <synonyms>`. A proposed synonym group
+is exported like any other once it is visible. Pages and limit of the content
+element :guilabel:`Most searched pages` are content.
+
 Setting up a site
 =================
 
