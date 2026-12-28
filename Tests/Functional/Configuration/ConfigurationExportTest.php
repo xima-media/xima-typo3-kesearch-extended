@@ -71,8 +71,8 @@ final class ConfigurationExportTest extends FunctionalTestCase
         $this->addOption(2, 'news', 'Neuigkeiten', ['sys_language_uid' => 1, 'l10n_parent' => 1]);
         $this->addOption(3, 'events', 'Events', ['sorting' => 1]);
         $this->addOption(4, 'syscat7', 'Category');
-        $this->addFilter(7, 'Content type', '3,4,1', ['rendertype' => 'checkbox']);
-        $this->addFilter(8, 'Inhaltstyp', '3,4,1', ['sys_language_uid' => 1, 'l10n_parent' => 7, 'rendertype' => 'checkbox']);
+        $this->addFilter(7, 'Content type', '3,1,4', ['rendertype' => 'checkbox']);
+        $this->addFilter(8, 'Inhaltstyp', '3,1,4', ['sys_language_uid' => 1, 'l10n_parent' => 7, 'rendertype' => 'checkbox']);
         $this->addFilter(9, 'Hidden', '', ['hidden' => 1]);
 
         $output = $this->export();
@@ -354,6 +354,47 @@ final class ConfigurationExportTest extends FunctionalTestCase
 
         self::assertSame(1, substr_count($output, 'translation 2 skipped: the site has no code for its language 5.'));
         self::assertSame(1, substr_count($output, 'translation 8 skipped: it has no title.'));
+    }
+
+    #[Test]
+    public function translationWithAHiddenSecondOneIsSkipped(): void
+    {
+        $this->addOption(1, 'news', 'News');
+        $this->addFilter(7, 'Topic', '1');
+        $this->addFilter(8, 'Thema', '1', ['sys_language_uid' => 1, 'l10n_parent' => 7]);
+        $this->addFilter(9, 'Altes Thema', '1', ['sys_language_uid' => 1, 'l10n_parent' => 7, 'hidden' => 1]);
+
+        $output = $this->export();
+
+        self::assertStringContainsString('translations 8 skipped: keep one per language, hidden ones included.', $output);
+        self::assertFileExists($this->path('filters'));
+    }
+
+    #[Test]
+    public function filterWhoseOptionOrderWouldChangeIsSkipped(): void
+    {
+        $this->addOption(1, 'events', 'Events');
+        $this->addOption(2, 'syscat7', 'Category');
+        $this->addOption(3, 'news', 'News');
+        $this->addFilter(7, 'Ordered', '1,2,3');
+
+        $output = $this->export();
+
+        self::assertStringContainsString('filter 7 skipped: its options would change their order', $output);
+        self::assertFileDoesNotExist($this->path('filters'));
+    }
+
+    #[Test]
+    public function overwrittenFileIsRestoredIfTheExportFails(): void
+    {
+        $this->addSynonym(1, "laptop\nnotebook", 0);
+        $this->writeFile('synonyms', "# own\n");
+        $this->writeFile('search', "synonyms:\n  broken: { terms: [one] }\n");
+
+        $this->export(['--force' => true], Command::FAILURE);
+
+        self::assertSame("# own\n", file_get_contents($this->path('synonyms')));
+        self::assertSame([], glob($this->path('synonyms') . '.*'));
     }
 
     /**

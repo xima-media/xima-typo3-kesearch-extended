@@ -111,36 +111,69 @@ final readonly class ConfigurationExporter
     {
         // Errors other sites already have must not keep this one from exporting.
         $knownErrors = $this->findErrorsOfOtherSites($context, $this->synchronizer->synchronize(true));
-        $previous = [];
+        $backups = [];
+        $restoreErrors = [];
         $isAccepted = false;
         try {
-            foreach ($contents as $name => $content) {
-                $path = Environment::getProjectPath() . '/' . $name;
-                GeneralUtility::mkdir_deep(dirname($path));
-                $backup = is_file($path) ? @file_get_contents($path) : null;
-                if ($backup === false) {
-                    return [$name . ' cannot be read, so it is not overwritten.'];
-                }
-                $previous[$path] = $backup;
-                if (!GeneralUtility::writeFile($path, $content, true)) {
-                    return [$name . ' cannot be written.'];
-                }
+            $errors = $this->replaceFiles($contents, $backups);
+            if ($errors === []) {
+                $errors = $this->verify($context, $knownErrors);
             }
-            $errors = $this->verify($context, $knownErrors);
             $isAccepted = $errors === [];
-
-            return $errors;
         } finally {
-            if (!$isAccepted) {
-                foreach ($previous as $path => $content) {
-                    if ($content !== null) {
-                        GeneralUtility::writeFile($path, $content, true);
-                    } elseif (is_file($path)) {
-                        unlink($path);
-                    }
-                }
+            if ($isAccepted) {
+                array_map(unlink(...), array_filter($backups));
+            } else {
+                $restoreErrors = $this->restoreFiles($backups);
             }
         }
+
+        return [...$errors, ...$restoreErrors];
+    }
+
+    /**
+     * The previous files are renamed, so restoring them needs no space on the disk.
+     *
+     * @param array<string, string> $contents by file name
+     * @param array<string, string|null> $backups filled with the previous file by path, null for a new one
+     * @return list<string> errors
+     */
+    private function replaceFiles(array $contents, array &$backups): array
+    {
+        foreach ($contents as $name => $content) {
+            $path = Environment::getProjectPath() . '/' . $name;
+            GeneralUtility::mkdir_deep(dirname($path));
+            $backup = is_file($path) ? $path . '.' . bin2hex(random_bytes(4)) . '.bak' : null;
+            if ($backup !== null && !rename($path, $backup)) {
+                return [$name . ' cannot be backed up, so it is not overwritten.'];
+            }
+            $backups[$path] = $backup;
+            if (!GeneralUtility::writeFile($path, $content, true)) {
+                return [$name . ' cannot be written.'];
+            }
+        }
+
+        return [];
+    }
+
+    /**
+     * @param array<string, string|null> $backups
+     * @return list<string> errors
+     */
+    private function restoreFiles(array $backups): array
+    {
+        $errors = [];
+        foreach ($backups as $path => $backup) {
+            if ($backup !== null) {
+                if (!rename($backup, $path)) {
+                    $errors[] = $path . ' could not be restored, its previous content is in ' . $backup . '.';
+                }
+            } elseif (is_file($path) && !unlink($path)) {
+                $errors[] = $path . ' could not be removed.';
+            }
+        }
+
+        return $errors;
     }
 
     /**

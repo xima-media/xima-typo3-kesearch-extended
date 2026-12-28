@@ -64,6 +64,10 @@ final readonly class FilterExporter implements RecordExporter
             [$translations, $translationUids] = $this->translations($context, self::TABLE, $uid);
             $values += $translations;
             $options = $this->options($context, $filter);
+            if (!$filter['alphabeticalsorting'] && !$this->keepsOrder($filter, array_column($options, 'uid'))) {
+                $context->skip('filter ' . $uid, 'its options would change their order, as some the file leaves out come before others.');
+                continue;
+            }
             if ($options !== []) {
                 $values['options'] = array_map(static fn (array $option): array => $option['values'], $options);
             }
@@ -116,6 +120,21 @@ final readonly class FilterExporter implements RecordExporter
         }
 
         return $options;
+    }
+
+    /**
+     * The synchronisation lists the options of the file first and keeps the others after them.
+     *
+     * @param array<string, mixed> $filter
+     * @param list<int> $written
+     */
+    private function keepsOrder(array $filter, array $written): bool
+    {
+        $uids = array_values(array_filter(array_map(intval(...), explode(',', (string)$filter['options']))));
+        $existing = array_column($this->repository->findRecordsByUids(self::OPTION_TABLE, $uids), 'uid');
+        $listed = array_values(array_intersect($uids, $existing));
+
+        return array_slice($listed, 0, count($written)) === $written;
     }
 
     /**
@@ -180,8 +199,14 @@ final readonly class FilterExporter implements RecordExporter
     private function translations(ExportContext $context, string $table, int $uid): array
     {
         $byCode = [];
-        foreach ($this->repository->findTranslations($table, $uid) as $row) {
-            if ($row['hidden'] || $context->isLinked($table, (int)$row['uid'])) {
+        $rows = array_filter(
+            $this->repository->findTranslations($table, $uid),
+            static fn (array $row): bool => !$context->isLinked($table, (int)$row['uid'])
+        );
+        // The synchronisation cannot choose between translations, also if all but one are hidden.
+        $perLanguage = array_count_values(array_column($rows, 'sys_language_uid'));
+        foreach ($rows as $row) {
+            if ($row['hidden']) {
                 continue;
             }
             $code = $context->languageCode((int)$row['sys_language_uid']);
@@ -198,8 +223,8 @@ final readonly class FilterExporter implements RecordExporter
         $translations = [];
         $languageIds = [];
         foreach ($byCode as $code => $rows) {
-            if (count($rows) > 1) {
-                $context->skip('translations ' . implode(', ', array_column($rows, 'uid')), 'keep one per language.');
+            if ($perLanguage[$rows[0]['sys_language_uid']] > 1) {
+                $context->skip('translations ' . implode(', ', array_column($rows, 'uid')), 'keep one per language, hidden ones included.');
                 continue;
             }
             $translations[$code] = ['title' => (string)$rows[0]['title']];
