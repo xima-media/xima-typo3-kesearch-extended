@@ -13,7 +13,7 @@ use Symfony\Component\Yaml\Yaml;
  */
 final readonly class ConfigurationReader
 {
-    private const SECTIONS = ['synonyms', 'filters'];
+    private const SECTIONS = ['synonyms', 'filters', 'indexer_configurations'];
 
     /**
      * @param list<ConfigurationFile> $files

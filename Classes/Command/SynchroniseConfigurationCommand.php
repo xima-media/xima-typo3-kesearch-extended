@@ -63,7 +63,7 @@ final class SynchroniseConfigurationCommand extends Command
             }
         }
         if ($needsIndexing && !$dryRun) {
-            $output->writeln('Tags reach the index with the next full indexing run.');
+            $output->writeln('Changes reach the index with the next full indexing run.');
         }
         if (!$changed && $exitCode === Command::SUCCESS) {
             $output->writeln('Nothing to change.');

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Xima\XimaTypo3KesearchExtended\Suggestion;
 
+use Tpwd\KeSearch\Service\IndexerConfigurationService;
 use TYPO3\CMS\Core\Context\Context;
 use TYPO3\CMS\Core\Context\UserAspect;
 use TYPO3\CMS\Core\Database\Connection;
@@ -26,15 +27,20 @@ use TYPO3\CMS\Core\Utility\GeneralUtility;
  */
 final readonly class VocabularyBuilder
 {
+    /** Registry namespace: by storage folder, since when page rows indexed with restricted content are stale. */
+    public const REGISTRY_UNPROTECTED_SINCE = 'tx_ximatypo3kesearchextended_unprotected';
+
     private const INDEX_TABLE = 'tx_kesearch_index';
     private const INDEXER_CONFIGURATION_TABLE = 'tx_kesearch_indexerconfig';
     private const ANONYMOUS_GROUPS = [0, -1];
     private const BATCH_SIZE = 500;
     private const INSERT_BATCH_SIZE = 1000;
+    private const ATTEMPTS = 3;
 
     public function __construct(
         private ConnectionPool $connectionPool,
         private Vocabulary $vocabulary,
+        private IndexerConfigurationService $indexerConfigurations,
     ) {
     }
 
@@ -44,14 +50,35 @@ final readonly class VocabularyBuilder
     public function build(): array
     {
         $minWordLength = $this->vocabulary->getMinWordLength();
-        $foldersWithProtectedPageContent = $this->findFoldersWithProtectedPageContent();
+        $protection = $this->readProtection();
+
+        for ($attempt = 0; $attempt < self::ATTEMPTS; $attempt++) {
+            [$records, $words] = $this->collectWords($minWordLength, $protection);
+            // The rows read meanwhile are only usable if the protection did not change.
+            $currentProtection = $this->readProtection();
+            if ($currentProtection === $protection) {
+                return ['records' => $records, 'words' => $this->replaceVocabulary($words)];
+            }
+            $protection = $currentProtection;
+        }
+
+        throw new \RuntimeException('The page protection kept changing, the vocabulary was not rebuilt.', 1798440001);
+    }
+
+    /**
+     * @param array{folders: list<int>, unprotectedSince: array<int, int>} $protection
+     * @return array{int, array<int, array<int, array<string, array{records: int, endtime: int}>>>} records, and words by folder and language
+     */
+    private function collectWords(int $minWordLength, array $protection): array
+    {
         $records = 0;
-        /** @var array<int, array<int, array<string, array{records: int, endtime: int}>>> $words */
         $words = [];
 
         foreach ($this->fetchPublicRows() as $row) {
             $pid = (int)$row['pid'];
-            if ($row['type'] === 'page' && in_array($pid, $foldersWithProtectedPageContent, true)) {
+            if ($row['type'] === 'page' && (in_array($pid, $protection['folders'], true)
+                || (int)$row['tstamp'] <= ($protection['unprotectedSince'][$pid] ?? -1))
+            ) {
                 continue;
             }
             $records++;
@@ -66,7 +93,33 @@ final readonly class VocabularyBuilder
             }
         }
 
-        return ['records' => $records, 'words' => $this->replaceVocabulary($words)];
+        return [$records, $words];
+    }
+
+    /**
+     * The cutoffs are read from the table, as the Registry does not see what
+     * another process wrote after its first read.
+     *
+     * @return array{folders: list<int>, unprotectedSince: array<int, int>}
+     */
+    private function readProtection(): array
+    {
+        $folders = $this->findFoldersWithProtectedPageContent();
+
+        $queryBuilder = $this->connectionPool->getQueryBuilderForTable('sys_registry');
+        $entries = $queryBuilder
+            ->select('entry_key', 'entry_value')
+            ->from('sys_registry')
+            ->where($queryBuilder->expr()->eq('entry_namespace', $queryBuilder->createNamedParameter(self::REGISTRY_UNPROTECTED_SINCE)))
+            ->orderBy('entry_key')
+            ->executeQuery()
+            ->fetchAllKeyValue();
+        $unprotectedSince = [];
+        foreach ($entries as $folder => $value) {
+            $unprotectedSince[(int)$folder] = (int)unserialize((string)$value, ['allowed_classes' => false]);
+        }
+
+        return ['folders' => $folders, 'unprotectedSince' => $unprotectedSince];
     }
 
     /**
@@ -83,7 +136,7 @@ final readonly class VocabularyBuilder
             $queryBuilder = $this->connectionPool->getQueryBuilderForTable(self::INDEX_TABLE);
             $queryBuilder->getRestrictions()->removeAll();
             $rows = $queryBuilder
-                ->select('uid', 'pid', 'language', 'type', 'endtime', 'title', 'content', 'hidden_content')
+                ->select('uid', 'pid', 'language', 'type', 'endtime', 'tstamp', 'title', 'content', 'hidden_content')
                 ->from(self::INDEX_TABLE)
                 ->where(
                     $queryBuilder->expr()->gt('uid', $queryBuilder->createNamedParameter($lastUid, Connection::PARAM_INT)),
@@ -119,8 +172,17 @@ final readonly class VocabularyBuilder
             )
             ->executeQuery()
             ->fetchFirstColumn();
+        // Configurations from files have no record.
+        foreach ($this->indexerConfigurations->getConfigurations() as $configuration) {
+            if ($configuration['type'] === 'page' && ($configuration['index_content_with_restrictions'] ?? '') === 'yes') {
+                $storageFolders[] = $configuration['storagepid'];
+            }
+        }
 
-        return GeneralUtility::intExplode(',', implode(',', $storageFolders), true);
+        $folders = array_values(array_unique(GeneralUtility::intExplode(',', implode(',', $storageFolders), true)));
+        sort($folders);
+
+        return $folders;
     }
 
     /**

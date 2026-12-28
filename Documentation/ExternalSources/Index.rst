@@ -117,7 +117,7 @@ site package:
     token_env: KESEARCH_PARTNER_SITE_TOKEN
 
 ``identifier``
-    Lowercase letters, digits, ``_`` and ``-``. The records get the type
+    Letters, digits, ``_``, ``-`` and ``.``. The records get the type
     ``external_<identifier>``, for example ``external_partner_site``, one result
     type per source. A changed identifier is a new source.
 
@@ -154,6 +154,9 @@ site package:
 The records are stored without user group, with the start and end time of the
 other installation. Only full indexing runs read the source; incremental runs
 skip it and keep its records.
+
+The source can also be kept with the search configuration of a site, see
+:ref:`configuration-as-code-indexers`.
 
 ..  _external-sources-sitemap:
 

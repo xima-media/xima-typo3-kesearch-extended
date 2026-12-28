@@ -7,6 +7,9 @@ namespace Xima\XimaTypo3KesearchExtended\Configuration\Sync;
 use TYPO3\CMS\Core\Site\Entity\Site;
 use TYPO3\CMS\Core\Site\SiteFinder;
 use Xima\XimaTypo3KesearchExtended\Configuration\FeatureSettings;
+use Xima\XimaTypo3KesearchExtended\IndexerConfiguration\IndexerConfigurationPlanner;
+use Xima\XimaTypo3KesearchExtended\IndexerConfiguration\IndexerDefinitions;
+use Xima\XimaTypo3KesearchExtended\IndexerConfiguration\IndexerLock;
 
 /**
  * Brings the records in line with the files, site by site. A site with an error
@@ -20,6 +23,9 @@ final readonly class ConfigurationSynchronizer
         private SynonymRecords $synonymRecords,
         private FilterRecords $filterRecords,
         private ChangePlanner $planner,
+        private IndexerDefinitions $indexerDefinitions,
+        private IndexerConfigurationPlanner $indexerPlanner,
+        private IndexerLock $indexerLock,
         private ManagedRecordRepository $repository,
         private SiteFinder $siteFinder,
         private FeatureSettings $featureSettings,
@@ -75,6 +81,9 @@ final readonly class ConfigurationSynchronizer
         try {
             $records = [];
             $disabled = [];
+            $indexers = [];
+            $disabledIndexers = [];
+            $storagePid = 0;
             $types = [
                 $this->synonymRecords->table() => $this->synonymRecords,
                 $this->filterRecords->table() => $this->filterRecords,
@@ -96,6 +105,21 @@ final readonly class ConfigurationSynchronizer
                         }
                     }
                 }
+                $ofSection = [];
+                foreach ($definitions as $definition) {
+                    if ($definition->section !== IndexerDefinitions::SECTION) {
+                        continue;
+                    }
+                    if ($definition->isDisabled()) {
+                        $disabledIndexers[$definition->key] = $definition;
+                    } else {
+                        $ofSection[] = $definition;
+                    }
+                }
+                $options = array_filter($records, static fn (ManagedRecord $record): bool => $record->table === FilterRecords::OPTION_TABLE && $record->language === 0);
+                $tags = array_values(array_map(static fn (ManagedRecord $record): string => $record->value('tag'), $options));
+                [$indexers, $indexerErrors] = $this->indexerDefinitions->build($ofSection, $site, $storagePid, $tags);
+                array_push($errors, ...$indexerErrors);
                 if ($errors !== []) {
                     return new SiteResult($identifier, [], $errors, $warnings);
                 }
@@ -105,9 +129,14 @@ final readonly class ConfigurationSynchronizer
             if ($errors !== []) {
                 return new SiteResult($identifier, [], $errors, $warnings);
             }
+            [$indexerChanges, $errors] = $this->indexerPlanner->plan($identifier, $storagePid, $indexers, $disabledIndexers, $releasedSites, $uids);
+            if ($errors !== []) {
+                return new SiteResult($identifier, [], $errors, $warnings);
+            }
+            array_push($changes, ...$indexerChanges);
             $this->repository->assertOneConnection($changes);
-            if (!$dryRun) {
-                $this->repository->apply($changes, $uids);
+            if (!$this->apply($changes, $uids, $dryRun)) {
+                return new SiteResult($identifier, [], [new ConfigurationError('', 'site ' . $identifier, 'The protection of page content cannot end while the indexer is running, try again afterwards.', true)], $warnings);
             }
 
             return new SiteResult($identifier, $changes, [], $warnings);
@@ -115,6 +144,30 @@ final readonly class ConfigurationSynchronizer
             // Typically the database schema is not updated yet during a deployment.
             return new SiteResult($identifier, [], [new ConfigurationError('', 'site ' . $identifier, $exception->getMessage(), true)], $warnings);
         }
+    }
+
+    /**
+     * A running indexer keeps the configurations it started with and writes its
+     * rows after the cutoff of an ending protection, where they would count as
+     * free of protected content.
+     *
+     * @param list<Change> $changes
+     * @param array<string, int> $uids
+     * @return bool false if nothing is written because the indexer is running
+     */
+    private function apply(array $changes, array $uids, bool $dryRun): bool
+    {
+        $endsProtection = array_filter($changes, static fn (Change $change): bool => $change->unprotectedFolder > 0) !== [];
+        if ($dryRun) {
+            return !$endsProtection || !$this->indexerLock->isHeld();
+        }
+        $write = fn () => $this->repository->apply($changes, $uids);
+        if ($endsProtection) {
+            return $this->indexerLock->runWhileIdle($write);
+        }
+        $write();
+
+        return true;
     }
 
     /**

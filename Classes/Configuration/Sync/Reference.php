@@ -40,9 +40,10 @@ final readonly class Reference
     }
 
     /**
-     * @param array<string, int|string|self> $columns
+     * @template T
+     * @param array<string, T|self> $columns
      * @param array<string, int> $uids by table and identity
-     * @return array<string, int|string>|null null while a referenced record does not exist yet
+     * @return array<string, T|string>|null null while a referenced record does not exist yet
      */
     public static function resolveColumns(array $columns, array $uids): ?array
     {
