@@ -5,10 +5,14 @@ What happens to the records
 ===========================
 
 *   A new key creates a record, and changed fields under a key update it.
-*   A renamed key keeps the record if it is
-    :ref:`recognised <configuration-as-code-adoption>`, for example by the same
+*   A renamed synonym group or filter keeps its record if it is
+    :ref:`recognised <configuration-as-code-adoption>`, by the same terms or
     option tags. Otherwise the old record is hidden and a new one is created, so
-    search plugins still select the old filter.
+    search plugins still select the old filter. A changed option key is a new tag
+    and therefore a new option.
+*   A renamed indexer configuration has a new identifier. The records of an
+    external source get a new type, and the next full indexing run removes those
+    of the old one.
 *   A record from a file that was edited, hidden, moved or deleted in the backend
     is restored with the next synchronisation.
 *   Records that no file defines are not touched. Only translations of a filter
