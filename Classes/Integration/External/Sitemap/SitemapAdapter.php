@@ -330,8 +330,8 @@ final readonly class SitemapAdapter implements ExternalSourceAdapterInterface
     {
         try {
             return (string)UriResolver::resolve(new Uri($baseUrl), new Uri($reference))->withFragment('');
-        } catch (\InvalidArgumentException) {
-            throw new UrlRejectedException(sprintf('"%s" is no URL.', $reference), 1798300420);
+        } catch (\InvalidArgumentException $exception) {
+            throw new UrlRejectedException(sprintf('"%s" is no URL.', $reference), 1798300420, $exception);
         }
     }
 
