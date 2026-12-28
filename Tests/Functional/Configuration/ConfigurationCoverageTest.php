@@ -76,11 +76,21 @@ final class ConfigurationCoverageTest extends FunctionalTestCase
             'types' => [],
         ], $tca);
         try {
-            foreach (glob($path . 'Overrides/*.php') ?: [] as $file) {
+            // A scope per file, as in the core, so an override cannot reach the variables here.
+            $load = static function (string $file): void {
                 require $file;
+            };
+            foreach (glob($path . 'Overrides/*.php') ?: [] as $file) {
+                $load($file);
             }
             foreach ($GLOBALS['TCA'] as $table => $configuration) {
                 $added = array_diff(array_map(strval(...), array_keys($configuration['columns'])), ['CType']);
+                // An override that depends on existing columns only shows in the loaded TCA.
+                $prefixed = array_filter(
+                    array_map(strval(...), array_keys($tca[$table]['columns'])),
+                    static fn (string $column): bool => str_starts_with($column, 'tx_ximatypo3kesearchextended_')
+                );
+                $added = [...$added, ...$prefixed];
                 if ($added !== []) {
                     $columns[$table] = array_values(array_unique([...$columns[$table] ?? [], ...$added]));
                 }
