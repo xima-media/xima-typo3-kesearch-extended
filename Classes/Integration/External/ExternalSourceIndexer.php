@@ -282,8 +282,8 @@ final readonly class ExternalSourceIndexer
         }
         try {
             $languages = $this->siteFinder->getSiteByPageId($configuration->storagePid)->getLanguages();
-        } catch (SiteNotFoundException) {
-            throw new InvalidSourceConfigurationException('Option "language: auto" needs a storage page inside a site.', 1798300104);
+        } catch (SiteNotFoundException $exception) {
+            throw new InvalidSourceConfigurationException('Option "language: auto" needs a storage page inside a site.', 1798300104, $exception);
         }
 
         return static function (?string $locale) use ($languages): ?int {
