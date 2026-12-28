@@ -43,19 +43,26 @@ final readonly class ConfigurationFiles
                 }
             }
         }
-        foreach (glob(Environment::getProjectPath() . '/' . $this->getProjectFileDirectory($site->getIdentifier()) . '/*.yaml') ?: [] as $path) {
-            $files[] = new ConfigurationFile($path, substr($path, strlen(Environment::getProjectPath()) + 1), true);
+        foreach (glob($this->getProjectFileDirectory($site->getIdentifier()) . '/*.yaml') ?: [] as $path) {
+            $files[] = new ConfigurationFile($path, $this->getFileName($path), true);
         }
 
         return $files;
     }
 
-    /**
-     * @return string directory of the project files of a site, relative to the project
-     */
     public function getProjectFileDirectory(string $siteIdentifier): string
     {
-        return substr($this->siteDirectory($siteIdentifier), strlen(Environment::getProjectPath()) + 1) . '/kesearch';
+        return $this->siteDirectory($siteIdentifier) . '/kesearch';
+    }
+
+    /**
+     * @return string how messages and the tracking table refer to a project file
+     */
+    public function getFileName(string $path): string
+    {
+        $projectPath = Environment::getProjectPath() . '/';
+
+        return str_starts_with($path, $projectPath) ? substr($path, strlen($projectPath)) : $path;
     }
 
     /**

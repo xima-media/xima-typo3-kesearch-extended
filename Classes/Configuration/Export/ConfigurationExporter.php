@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Xima\XimaTypo3KesearchExtended\Configuration\Export;
 
 use Symfony\Component\Yaml\Yaml;
-use TYPO3\CMS\Core\Core\Environment;
 use TYPO3\CMS\Core\Exception\SiteNotFoundException;
 use TYPO3\CMS\Core\Site\Entity\Site;
 use TYPO3\CMS\Core\Site\SiteFinder;
@@ -20,6 +19,7 @@ use Xima\XimaTypo3KesearchExtended\Configuration\Sync\FilterRecords;
 use Xima\XimaTypo3KesearchExtended\Configuration\Sync\ManagedRecordRepository;
 use Xima\XimaTypo3KesearchExtended\Configuration\Sync\SiteResult;
 use Xima\XimaTypo3KesearchExtended\IndexerConfiguration\IndexerDefinitions;
+use Xima\XimaTypo3KesearchExtended\Ranking\PageRankingPlanner;
 
 /**
  * Writes the records of a site that no file owns into
@@ -41,6 +41,7 @@ final readonly class ConfigurationExporter
         private ConfigurationFiles $files,
         private ConfigurationReader $reader,
         private FilterRecords $filterRecords,
+        private PageRankingPlanner $rankingPlanner,
         private ConfigurationSynchronizer $synchronizer,
         private SynonymExporter $synonymExporter,
         private FilterExporter $filterExporter,
@@ -65,13 +66,11 @@ final readonly class ConfigurationExporter
         }
 
         $directory = $this->files->getProjectFileDirectory($site->getIdentifier()) . '/';
+        $getName = fn (string $type): string => $this->files->getFileName($directory . $type . '.yaml');
         $types = array_values(array_intersect(self::TYPES, $types));
         $tracking = $this->repository->findTracking(...$this->repository->managedTables(), ...self::PAYLOAD_TABLES);
         $managedFiles = array_values(array_unique(array_filter(array_column($tracking, 'source_file'))));
-        $replaceable = array_diff(
-            array_map(static fn (string $type): string => $directory . $type . '.yaml', $types),
-            $managedFiles
-        );
+        $replaceable = array_diff(array_map($getName, $types), $managedFiles);
         [$context, $errors] = $this->createContext($site, $storagePid, $tracking, $replaceable);
         if ($errors !== []) {
             return new ExportResult(errors: $errors);
@@ -83,13 +82,13 @@ final readonly class ConfigurationExporter
             if ($section === []) {
                 continue;
             }
-            $name = $directory . $type . '.yaml';
-            if (in_array($name, $managedFiles, true)) {
-                $errors[] = $name . ' holds imported records, which overwriting it would hide. Rename the file and export again.';
-            } elseif (!$overwrite && is_file(Environment::getProjectPath() . '/' . $name)) {
-                $errors[] = $name . ' exists, use --force to overwrite it.';
+            $path = $directory . $type . '.yaml';
+            if (in_array($getName($type), $managedFiles, true)) {
+                $errors[] = $getName($type) . ' holds imported records, which overwriting it would hide. Rename the file and export again.';
+            } elseif (!$overwrite && is_file($path)) {
+                $errors[] = $getName($type) . ' exists, use --force to overwrite it.';
             }
-            $contents[$name] = Yaml::dump([$type => $section], 8, 2, Yaml::DUMP_MULTI_LINE_LITERAL_BLOCK);
+            $contents[$path] = Yaml::dump([$type => $section], 8, 2, Yaml::DUMP_MULTI_LINE_LITERAL_BLOCK);
         }
         if ($errors !== [] || $contents === []) {
             return new ExportResult(warnings: $context->warnings, errors: $errors);
@@ -97,14 +96,16 @@ final readonly class ConfigurationExporter
 
         $errors = $this->write($context, $contents);
 
-        return new ExportResult($errors === [] ? array_keys($contents) : [], $context->warnings, $errors);
+        $written = $errors === [] ? array_map($this->files->getFileName(...), array_keys($contents)) : [];
+
+        return new ExportResult($written, $context->warnings, $errors);
     }
 
     /**
      * Puts the previous files back unless the synchronisation accepts the new
      * ones and takes over every record in them.
      *
-     * @param array<string, string> $contents by file name
+     * @param array<string, string> $contents by path
      * @return list<string> errors
      */
     private function write(ExportContext $context, array $contents): array
@@ -134,14 +135,14 @@ final readonly class ConfigurationExporter
     /**
      * The previous files are renamed, so restoring them needs no space on the disk.
      *
-     * @param array<string, string> $contents by file name
+     * @param array<string, string> $contents by path
      * @param array<string, string|null> $backups filled with the previous file by path, null for a new one
      * @return list<string> errors
      */
     private function replaceFiles(array $contents, array &$backups): array
     {
-        foreach ($contents as $name => $content) {
-            $path = Environment::getProjectPath() . '/' . $name;
+        foreach ($contents as $path => $content) {
+            $name = $this->files->getFileName($path);
             GeneralUtility::mkdir_deep(dirname($path));
             $backup = is_file($path) ? $path . '.' . bin2hex(random_bytes(4)) . '.bak' : null;
             if ($backup !== null && !rename($path, $backup)) {
@@ -252,6 +253,10 @@ final readonly class ConfigurationExporter
             }
         }
 
+        $rankingSection = PageRankingPlanner::SECTION . '.pages';
+        $rankings = array_values(array_filter($definitions, static fn (Definition $definition): bool => $definition->section === $rankingSection));
+        [$rankedPages, $rankingErrors] = $this->rankingPlanner->build($rankings, $site, $storagePid);
+
         $linked = [];
         foreach ($tracking as $row) {
             if ($row['site'] === $site->getIdentifier()) {
@@ -266,8 +271,8 @@ final readonly class ConfigurationExporter
         }
 
         return [
-            new ExportContext($site, $storagePid, $linked, $takenKeys, $tags),
-            array_map(strval(...), [...$errors, ...$filterErrors]),
+            new ExportContext($site, $storagePid, $linked, $takenKeys, $tags, $rankedPages),
+            array_map(strval(...), [...$errors, ...$filterErrors, ...$rankingErrors]),
         ];
     }
 

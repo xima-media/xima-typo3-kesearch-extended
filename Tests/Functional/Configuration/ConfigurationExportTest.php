@@ -12,10 +12,12 @@ use TYPO3\CMS\Core\Cache\CacheManager;
 use TYPO3\CMS\Core\Core\Environment;
 use TYPO3\CMS\Core\DataHandling\DataHandler;
 use TYPO3\CMS\Core\Localization\LanguageServiceFactory;
+use TYPO3\CMS\Core\Site\SiteFinder;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
 use TYPO3\TestingFramework\Core\Functional\FunctionalTestCase;
 use Xima\XimaTypo3KesearchExtended\Command\ExportConfigurationCommand;
 use Xima\XimaTypo3KesearchExtended\Command\SynchroniseConfigurationCommand;
+use Xima\XimaTypo3KesearchExtended\Configuration\Sync\ConfigurationFiles;
 use Xima\XimaTypo3KesearchExtended\Configuration\Sync\FilterRecords;
 use Xima\XimaTypo3KesearchExtended\Configuration\Sync\ManagedRecordRepository;
 use Xima\XimaTypo3KesearchExtended\Ranking\RankingField;
@@ -30,6 +32,7 @@ final class ConfigurationExportTest extends FunctionalTestCase
     protected array $testExtensionsToLoad = [
         'tpwd/ke_search',
         'xima/xima-typo3-kesearch-extended',
+        __DIR__ . '/../Fixtures/Extensions/configuration_probe',
     ];
 
     protected function setUp(): void
@@ -395,6 +398,68 @@ final class ConfigurationExportTest extends FunctionalTestCase
 
         self::assertSame("# own\n", file_get_contents($this->path('synonyms')));
         self::assertSame([], glob($this->path('synonyms') . '.*'));
+    }
+
+    #[Test]
+    public function rankingAFileAlreadySetsIsNotExported(): void
+    {
+        $this->writeFile('search', "ranking:\n  pages:\n    30: 3.0\n");
+        $this->setRanking(30, '2.00');
+
+        $output = $this->export();
+
+        self::assertStringContainsString('ranking of page 30 skipped: a file already sets its factor.', $output);
+        self::assertFileDoesNotExist($this->path('ranking'));
+    }
+
+    #[Test]
+    public function rankingASiteSetDefinesIsNotOverridden(): void
+    {
+        $this->createSite('main', 1, ['kesearchExtended.storagePid' => 20], ['probe/ranking']);
+        $this->insert('pages', ['uid' => 40, 'pid' => 1, 'title' => 'Ranked', 'slug' => '/ranked']);
+        $this->setRanking(1, '2.00');
+
+        $output = $this->export();
+
+        self::assertStringContainsString('ranking of page 1 skipped: a file already sets its factor.', $output);
+        self::assertFileDoesNotExist($this->path('ranking'));
+    }
+
+    #[Test]
+    public function filesOfAConfigDirectoryOutsideTheProjectAreRead(): void
+    {
+        $site = $this->get(SiteFinder::class)->getSiteByIdentifier('main');
+        $paths = [Environment::getProjectPath(), Environment::getPublicPath(), Environment::getVarPath(), Environment::getConfigPath()];
+        $outside = dirname($paths[0]) . '/' . basename($paths[0]) . '-config';
+        $file = $outside . '/sites/main/kesearch/search.yaml';
+        GeneralUtility::mkdir_deep(dirname($file));
+        file_put_contents($file, "synonyms: {}\n");
+
+        try {
+            $this->initializeEnvironment($paths[0], $paths[1], $paths[2], $outside);
+            $files = $this->get(ConfigurationFiles::class)->findForSite($site);
+        } finally {
+            $this->initializeEnvironment(...$paths);
+            GeneralUtility::rmdir($outside, true);
+        }
+
+        self::assertSame([$file], array_column($files, 'path'));
+        self::assertSame([$file], array_column($files, 'name'));
+    }
+
+    private function initializeEnvironment(string $projectPath, string $publicPath, string $varPath, string $configPath): void
+    {
+        Environment::initialize(
+            Environment::getContext(),
+            Environment::isCli(),
+            Environment::isComposerMode(),
+            $projectPath,
+            $publicPath,
+            $varPath,
+            $configPath,
+            Environment::getCurrentScript(),
+            Environment::isWindows() ? 'WINDOWS' : 'UNIX'
+        );
     }
 
     /**

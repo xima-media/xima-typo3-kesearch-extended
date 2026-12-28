@@ -31,6 +31,7 @@ final class ExportContext
      * @param array<string, array<int, true>> $linked uids of records a file owns, by table
      * @param array<string, true> $takenKeys keys of the files and of records they owned
      * @param array<string, true> $tags lowercased tags of the filter options the files define
+     * @param array<int, mixed> $rankedPages pages whose factor the files set, by uid
      */
     public function __construct(
         public readonly Site $site,
@@ -38,7 +39,13 @@ final class ExportContext
         private readonly array $linked,
         private array $takenKeys,
         public array $tags,
+        private readonly array $rankedPages,
     ) {
+    }
+
+    public function isRankedByFile(int $pageId): bool
+    {
+        return isset($this->rankedPages[$pageId]);
     }
 
     public function isLinked(string $table, int $uid): bool
