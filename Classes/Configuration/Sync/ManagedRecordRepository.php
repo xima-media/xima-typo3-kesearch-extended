@@ -171,8 +171,15 @@ final readonly class ManagedRecordRepository
     {
         $connection = $this->connectionPool->getConnectionForTable(self::TRACKING_TABLE);
         foreach ($changes as $change) {
-            if ($change->columns !== [] && $this->connectionPool->getConnectionForTable($change->table) !== $connection) {
-                throw new \RuntimeException('The table ' . $change->table . ' is mapped to another database connection than ' . self::TRACKING_TABLE . ', which is not supported.', 1798400000);
+            $tables = $change->columns === [] ? [] : [$change->table];
+            // The cutoff of an ending protection is kept in the registry.
+            if ($change->unprotectedFolder > 0) {
+                $tables[] = 'sys_registry';
+            }
+            foreach ($tables as $table) {
+                if ($this->connectionPool->getConnectionForTable($table) !== $connection) {
+                    throw new \RuntimeException('The table ' . $table . ' is mapped to another database connection than ' . self::TRACKING_TABLE . ', which is not supported.', 1798400000);
+                }
             }
         }
     }

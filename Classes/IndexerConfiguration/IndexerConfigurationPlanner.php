@@ -294,12 +294,16 @@ final readonly class IndexerConfigurationPlanner
                 continue;
             }
             $value = (string)$record[$column];
-            // Unlike a number or a checkbox, a text can mean something with "0".
-            $isText = in_array($columns[$column]['config']['type'] ?? '', ['input', 'text'], true);
-            if (!array_key_exists($column, $configuration) && ($value === '' || ($value === '0' && !$isText))) {
+            $isOmitted = !array_key_exists($column, $configuration);
+            $default = $expected[$column] ?? $columns[$column]['config']['default'] ?? '';
+            // Number columns hold "0" without anyone storing it. For the columns of
+            // other extensions that only holds while they have no default.
+            $isUnsetZero = $value === '0'
+                && !in_array($columns[$column]['config']['type'] ?? '', ['input', 'text'], true)
+                && (array_key_exists($column, $expected) || (string)$default === '');
+            if ($isOmitted && ($value === '' || $isUnsetZero)) {
                 continue;
             }
-            $default = $expected[$column] ?? $columns[$column]['config']['default'] ?? '';
             if ($this->comparable($column, $value) !== $this->comparable($column, (string)$default)) {
                 return false;
             }

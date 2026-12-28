@@ -595,6 +595,34 @@ final class IndexerConfigurationSyncTest extends FunctionalTestCase
     }
 
     #[Test]
+    public function protectionCannotEndWhileTheCutoffWouldBeCommittedApart(): void
+    {
+        $this->createSiteWithFile(self::PAGES . "\n    index_content_with_restrictions: true");
+        $this->sync();
+        $database = $GLOBALS['TYPO3_CONF_VARS']['DB'];
+        $GLOBALS['TYPO3_CONF_VARS']['DB']['Connections']['Other'] = $database['Connections']['Default'];
+        $GLOBALS['TYPO3_CONF_VARS']['DB']['TableMapping']['sys_registry'] = 'Other';
+
+        $this->writeFile(self::PAGES);
+        try {
+            self::assertStringContainsString('sys_registry is mapped to another database connection', $this->sync(expectedExitCode: 1));
+        } finally {
+            $GLOBALS['TYPO3_CONF_VARS']['DB'] = $database;
+        }
+    }
+
+    #[Test]
+    public function omittedOptionDoesNotMatchAZeroThatDiffersFromTheDefault(): void
+    {
+        // As an indexer of another extension adds a checkbox that is on by default.
+        $GLOBALS['TCA'][self::TABLE]['columns'][RankingField::APPLY_TO_FILES]['config']['default'] = 1;
+        $this->addRecord(5, [RankingField::APPLY_TO_FILES => 0]);
+        $this->createSiteWithFile(self::PAGES);
+
+        self::assertStringContainsString('uid 5 indexes the same', $this->sync(expectedExitCode: 1));
+    }
+
+    #[Test]
     public function returningDefinitionDoesNotHideARecordChangedMeanwhile(): void
     {
         $this->addRecord(5);
