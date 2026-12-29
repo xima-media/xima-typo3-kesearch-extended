@@ -36,10 +36,7 @@ final class FollowPageProtection
     public function registerAdditionalFields(): void
     {
         $this->protectedFolders = [];
-        $protection = $this->pageProtection->read();
-        if ($protection['folders'] !== [] || max([0, ...$protection['unprotectedSince']]) >= time()) {
-            time_sleep_until(time() + 1);
-        }
+        time_sleep_until(time() + 1);
     }
 
     public function __invoke(ModifyFieldValuesBeforeStoringEvent $event): void
