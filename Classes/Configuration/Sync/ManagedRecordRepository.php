@@ -297,7 +297,7 @@ final readonly class ManagedRecordRepository
                 }
                 $tracking = [...(array)Reference::resolveColumns($change->tracking, $uids), 'record_uid' => $recordUid, 'tstamp' => time()];
                 if ($change->payload !== []) {
-                    $tracking['payload'] = json_encode(Reference::resolveColumns($change->payload, $uids), JSON_THROW_ON_ERROR);
+                    $tracking['payload'] = json_encode(Reference::resolveColumns($change->payload, $uids), JSON_THROW_ON_ERROR | JSON_PRESERVE_ZERO_FRACTION);
                 }
                 if ($change->managedColumns !== []) {
                     $tracking['record_hash'] = Change::recordHash($change->managedColumns, $uids);

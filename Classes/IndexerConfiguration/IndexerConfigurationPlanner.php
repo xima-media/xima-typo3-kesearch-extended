@@ -176,7 +176,7 @@ final readonly class IndexerConfigurationPlanner
         $isNewLink = $uid > 0 && (int)($tracked['record_uid'] ?? 0) !== $uid;
         $isActive = $tracked !== null && $tracked['identity'] === $key && $tracked['site'] === $site && (string)$tracked['payload'] !== '';
         $resolved = Reference::resolveColumns($indexer->configuration, $uids);
-        $isUpdated = !$isActive || $resolved === null || json_encode($resolved) !== $tracked['payload'];
+        $isUpdated = !$isActive || $resolved === null || json_encode($resolved, JSON_PRESERVE_ZERO_FRACTION) !== $tracked['payload'];
         $hide = $record !== null && !$record['hidden'] ? ['hidden' => 1] : [];
 
         $action = match (true) {

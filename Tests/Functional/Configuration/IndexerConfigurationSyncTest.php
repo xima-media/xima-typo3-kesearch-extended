@@ -110,6 +110,17 @@ final class IndexerConfigurationSyncTest extends FunctionalTestCase
     }
 
     #[Test]
+    public function wholeValuedFloatOptionStaysAFloat(): void
+    {
+        $this->createSiteWithFile(self::PAGES . "\n    custom_threshold: 1.0\n    custom_limit: 1");
+        $this->sync();
+
+        [$configuration] = $this->configurations();
+        self::assertSame([1.0, 1], [$configuration['custom_threshold'], $configuration['custom_limit']]);
+        self::assertStringContainsString('Nothing to change.', $this->sync());
+    }
+
+    #[Test]
     public function brokenFileKeepsTheLastValidConfiguration(): void
     {
         $this->createSiteWithFile(self::PAGES);
