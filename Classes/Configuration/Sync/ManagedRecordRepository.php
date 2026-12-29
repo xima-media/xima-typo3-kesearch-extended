@@ -263,6 +263,7 @@ final readonly class ManagedRecordRepository
         $connection = $this->connectionPool->getConnectionForTable(self::TRACKING_TABLE);
         $tags = [];
         $connection->transactional(function () use ($changes, $uids, $connection, &$tags): void {
+            $this->watchProtection($changes);
             // New records first, so that every reference between records can be resolved.
             $created = [];
             foreach ($changes as $index => $change) {
@@ -275,7 +276,11 @@ final readonly class ManagedRecordRepository
             foreach ($changes as $index => $change) {
                 $recordUid = $created[$index] ?? $change->recordUid;
                 if ($change->columns !== []) {
-                    $columns = ['tstamp' => time(), ...(array)Reference::resolveColumns($change->columns, $uids)];
+                    $columns = (array)Reference::resolveColumns($change->columns, $uids);
+                    // The page protection depends on when somebody edited an indexer configuration.
+                    if ($change->table !== IndexerDefinitions::TABLE) {
+                        $columns['tstamp'] = time();
+                    }
                     $connection->update($change->table, $columns, ['uid' => $recordUid]);
                     // Only new options get a slug: filter URLs of existing ones stay.
                     if (isset($created[$index]) && $change->table === FilterRecords::OPTION_TABLE) {
@@ -312,6 +317,22 @@ final readonly class ManagedRecordRepository
         });
         if ($tags !== []) {
             $this->cacheManager->flushCachesInGroupByTags('pages', array_values(array_unique($tags)));
+        }
+    }
+
+    /**
+     * A change may drop the only link to a configuration.
+     *
+     * @param list<Change> $changes
+     */
+    private function watchProtection(array $changes): void
+    {
+        $indexerChanges = array_filter($changes, static fn (Change $change): bool => $change->table === IndexerDefinitions::TABLE);
+        if ($indexerChanges !== []) {
+            $this->protectionCutoffs->watch([
+                ...array_map(intval(...), array_column($this->findTracking(IndexerDefinitions::TABLE), 'record_uid')),
+                ...array_values(array_map(static fn (Change $change): int => $change->recordUid, $indexerChanges)),
+            ]);
         }
     }
 

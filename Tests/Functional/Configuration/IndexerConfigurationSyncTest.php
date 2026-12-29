@@ -483,6 +483,66 @@ final class IndexerConfigurationSyncTest extends FunctionalTestCase
     }
 
     #[Test]
+    public function replacedRecordThatWasSwitchedToUnrestrictedBeforeTheProtectionEndedIsStillWatched(): void
+    {
+        $this->addRecord(5, ['index_content_with_restrictions' => 'yes']);
+        $this->insert('tx_kesearch_index', ['pid' => 20, 'type' => 'page', 'title' => 'Secretword', 'fe_group' => '']);
+        $this->createSiteWithFile(self::PAGES . "\n    index_content_with_restrictions: true\n    replaces: 5");
+        $this->sync();
+        $this->update(5, ['index_content_with_restrictions' => 'no', 'tstamp' => 1]);
+        $this->writeFile('indexer_configurations: {}');
+        $this->sync();
+        $cutoff = $this->moveCutoffToThePast();
+        self::assertSame(1, $this->vocabularyRecordsIndexedAt($cutoff + 60));
+
+        // In use with restricted content for a while, then as before.
+        $this->update(5, ['tstamp' => $cutoff + 50]);
+
+        self::assertSame(0, $this->vocabularyRecordsIndexedAt($cutoff + 60));
+    }
+
+    #[Test]
+    public function wordsReturnAfterARecordWasMovedToAnotherFolderInTheSecondItsLinkEnded(): void
+    {
+        $this->addRecord(5, ['index_content_with_restrictions' => 'yes']);
+        $this->addRecord(6, ['startingpoints_recursive' => '30']);
+        $this->insert('tx_kesearch_index', ['pid' => 30, 'type' => 'page', 'title' => 'Secretword', 'fe_group' => '', 'tstamp' => time() + 60]);
+        $this->createSiteWithFile(self::PAGES . "\n    replaces: 5");
+        $this->sync();
+        // Ahead of the clock, so that the test does not depend on how fast it runs.
+        $this->update(5, ['storagepid' => '30', 'tstamp' => time() + 30]);
+        $this->writeFile(self::PAGES . "\n    replaces: 6");
+        $this->sync();
+        self::assertSame(0, $this->get(VocabularyBuilder::class)->build()['records']);
+
+        $this->update(5, ['tstamp' => time() - 1]);
+        $this->sync();
+
+        self::assertSame(1, $this->get(VocabularyBuilder::class)->build()['records']);
+    }
+
+    #[Test]
+    public function editWhileTheSyncIsWritingIsNotHiddenByIt(): void
+    {
+        $this->addRecord(5);
+        $this->createSiteWithFile(self::PAGES . "\n    replaces: 5\nfilters:\n  topic:\n    title: 'Topic'\n    options:\n      news: { title: 'News' }");
+        // The filters are written after the plan was made and before the record is hidden.
+        $connection = $this->getConnectionPool()->getConnectionForTable(self::TABLE);
+        $connection->executeStatement(
+            'CREATE TRIGGER probe_edit AFTER INSERT ON tx_kesearch_filters FOR EACH ROW'
+            . ' UPDATE ' . self::TABLE . " SET index_content_with_restrictions = 'yes', tstamp = 2000000000 WHERE uid = 5"
+        );
+        try {
+            $this->sync();
+        } finally {
+            $connection->executeStatement('DROP TRIGGER probe_edit');
+        }
+
+        $record = $this->rows(self::TABLE)[0];
+        self::assertSame([1, 2000000000], [$record['hidden'], $record['tstamp']]);
+    }
+
+    #[Test]
     public function changeInTheCurrentSecondWaitsForALaterSync(): void
     {
         $this->addRecord(5, ['index_content_with_restrictions' => 'yes']);
@@ -558,7 +618,7 @@ final class IndexerConfigurationSyncTest extends FunctionalTestCase
         $this->writeFile(self::PAGES);
         $this->sync();
 
-        self::assertNull($this->get(Registry::class)->get(ProtectionCutoffs::REGISTRY_NAMESPACE, '30'));
+        self::assertSame(0, $this->get(ProtectionCutoffs::class)->findAll()[30]['since']);
     }
 
     #[Test]

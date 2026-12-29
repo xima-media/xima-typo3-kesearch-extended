@@ -177,8 +177,7 @@ final readonly class IndexerConfigurationPlanner
         $isActive = $tracked !== null && $tracked['identity'] === $key && $tracked['site'] === $site && (string)$tracked['payload'] !== '';
         $resolved = Reference::resolveColumns($indexer->configuration, $uids);
         $isUpdated = !$isActive || $resolved === null || json_encode($resolved, JSON_PRESERVE_ZERO_FRACTION) !== $tracked['payload'];
-        // The time stays that of the last edit by hand, which the page protection depends on.
-        $hide = $record !== null && !$record['hidden'] ? ['hidden' => 1, 'tstamp' => (int)$record['tstamp']] : [];
+        $hide = $record !== null && !$record['hidden'] ? ['hidden' => 1] : [];
 
         $action = match (true) {
             $isNewLink, !$isActive && $hide !== [] => 'adopted',
