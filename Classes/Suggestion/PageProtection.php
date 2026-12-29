@@ -34,20 +34,20 @@ final readonly class PageProtection
     }
 
     /**
-     * @return list<int> folders that no configuration in use protects any more, but whose protection did not end yet
+     * @return list<int> folders that no configuration in use or being saved protects any more, but whose protection did not end yet
      */
     public function findFoldersToEnd(): array
     {
         $protection = $this->readFolders();
 
-        return array_keys(array_diff_key($protection['left'], $protection['inUse']));
+        return array_keys(array_diff_key($protection['left'], $protection['inUse'], $protection['beingSaved']));
     }
 
     /**
      * An edit is marked before it is written, and a mark is removed together
      * with the end of the protection. Reading in the same order misses neither.
      *
-     * @return array{inUse: array<int, int>, left: array<int, int|string>, ended: array<int, int>} by storage folder
+     * @return array{inUse: array<int, int>, left: array<int, mixed>, beingSaved: array<int, mixed>, ended: array<int, int>} by storage folder
      */
     private function readFolders(): array
     {
@@ -68,6 +68,11 @@ final readonly class PageProtection
         $edited = $this->registry->findEdited();
         $ended = $this->registry->findEnded();
 
-        return ['inUse' => $inUse, 'left' => $edited + array_diff_key($unused, $ended), 'ended' => $ended];
+        return [
+            'inUse' => $inUse,
+            'left' => $edited + array_diff_key($unused, $ended),
+            'beingSaved' => array_filter($edited, PageProtectionRegistry::isBeingSaved(...)),
+            'ended' => $ended,
+        ];
     }
 }

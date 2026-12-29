@@ -19,8 +19,8 @@ use Xima\XimaTypo3KesearchExtended\Suggestion\PageProtectionRegistry;
  */
 final class PageProtectionHook
 {
-    /** @var array<string|int, list<array<string, mixed>>> by record, what a save has marked before its write */
-    private array $marked = [];
+    /** @var array<string|int, list<list<string>>> marks of the unfinished saves by record, as a hook can save it again */
+    private array $saves = [];
 
     public function __construct(
         private readonly ManagedRecordRepository $repository,
@@ -36,50 +36,42 @@ final class PageProtectionHook
     public function processDatamap_postProcessFieldArray(string $status, string $table, string|int $id, array $changedFields): void
     {
         if ($table === IndexerDefinitions::TABLE) {
-            $this->marked[$id] = $this->markFolders($id, $changedFields);
+            $this->saves[$id][] = $this->registry->startSave($this->findFolders($id, $changedFields));
         }
     }
 
     /**
-     * Marks the folders again, as a synchronisation between the mark and the
-     * write does not see that the record is about to protect them.
+     * Also called if no field has changed.
      */
     public function processDatamap_afterDatabaseOperations(string $status, string $table, string|int $id): void
     {
-        if ($table !== IndexerDefinitions::TABLE) {
-            return;
+        if ($table === IndexerDefinitions::TABLE && isset($this->saves[$id])) {
+            $this->registry->finishSave(array_pop($this->saves[$id]) ?? []);
         }
-        foreach ($this->marked[$id] ?? [] as $configuration) {
-            $this->registry->markAsEdited($configuration);
-        }
-        unset($this->marked[$id]);
     }
 
     public function processCmdmap_preProcess(string $command, string $table, string|int $id): void
     {
         if ($table === IndexerDefinitions::TABLE && $command === 'delete') {
-            $this->markFolders($id);
+            $this->registry->finishSave($this->registry->startSave($this->findFolders($id)));
         }
     }
 
     /**
      * @param array<string, mixed> $changedFields
-     * @return list<array<string, mixed>> the configurations whose folders are marked
+     * @return list<int> storage folders the record protects before or after the save
      */
-    private function markFolders(string|int $id, array $changedFields = []): array
+    private function findFolders(string|int $id, array $changedFields = []): array
     {
         if ($this->repository->findTracking(IndexerDefinitions::TABLE) === []) {
             return [];
         }
         $record = $this->repository->findRecord(IndexerDefinitions::TABLE, (int)$id) ?? ['hidden' => 0, 'deleted' => 0];
-        $inUse = array_values(array_filter(
+        $inUse = array_filter(
             [$record, [...$record, ...$changedFields]],
             static fn (array $configuration): bool => !$configuration['hidden'] && !$configuration['deleted']
-        ));
-        foreach ($inUse as $configuration) {
-            $this->registry->markAsEdited($configuration);
-        }
+        );
 
-        return $inUse;
+        return array_values(array_unique(array_merge(...array_map(PageProtectionRegistry::protectedFolders(...), array_values($inUse)))));
     }
 }

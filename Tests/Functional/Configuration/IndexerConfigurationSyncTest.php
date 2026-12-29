@@ -566,25 +566,101 @@ final class IndexerConfigurationSyncTest extends FunctionalTestCase
     }
 
     #[Test]
-    public function recordMovedWhileASyncEndsTheProtectionOfItsNewFolderKeepsWordsOut(): void
+    public function recordHiddenByAnotherEditorRightAfterItsMoveKeepsWordsOut(): void
     {
         $this->addRecord(5, ['index_content_with_restrictions' => 'yes', 'startingpoints_recursive' => '30']);
         $this->addPageRow(30);
         $this->createSiteWithFile(self::PAGES);
         $this->sync();
-        $GLOBALS['TYPO3_CONF_VARS']['SC_OPTIONS']['t3lib/class.t3lib_tcemain.php']['processDatamapClass']['probe'] = OverlappingSaveHook::class;
-        OverlappingSaveHook::$beforeWrite = fn () => self::assertStringContainsString('Storage folder 30 has no', $this->sync());
+        $records = null;
 
-        try {
-            $this->edit(5, ['storagepid' => '30']);
-        } finally {
-            unset($GLOBALS['TYPO3_CONF_VARS']['SC_OPTIONS']['t3lib/class.t3lib_tcemain.php']['processDatamapClass']['probe']);
-            OverlappingSaveHook::$beforeWrite = null;
-        }
-        // Another editor who has read the record before the move.
-        $this->update(5, ['hidden' => 1]);
-
+        $this->editWithOverlap(
+            ['storagepid' => '30'],
+            fn () => $this->sync(),
+            function () use (&$records): void {
+                // Another editor who has read the record before the move.
+                $this->update(5, ['hidden' => 1, 'index_content_with_restrictions' => 'no']);
+                $records ??= $this->vocabularyRecordsIndexedAt(time() + 60);
+            }
+        );
+        self::assertSame(0, $records);
         self::assertSame(0, $this->vocabularyRecordsIndexedAt(time() + 60));
+
+        self::assertStringContainsString('Storage folder 20, 30 has no', $this->sync());
+        self::assertSame(1, $this->vocabularyRecordsIndexedAt(time() + 60));
+    }
+
+    #[Test]
+    public function finishedSaveDoesNotFinishAnotherOneOfTheSameFolder(): void
+    {
+        $this->addRecord(5, ['index_content_with_restrictions' => 'yes', 'startingpoints_recursive' => '30']);
+        $this->addPageRow(30);
+        $this->createSiteWithFile(self::PAGES);
+        $this->sync();
+
+        $this->editWithOverlap(['storagepid' => '30'], function (): void {
+            OverlappingSaveHook::$beforeWrite = null;
+            $this->edit(5, ['storagepid' => '30'], ['hidden' => 1]);
+            self::assertStringNotContainsString('30', $this->sync());
+        });
+        self::assertSame(0, $this->vocabularyRecordsIndexedAt(time() + 60));
+
+        self::assertStringContainsString('Storage folder 20, 30 has no', $this->sync());
+        self::assertSame(1, $this->vocabularyRecordsIndexedAt(time() + 60));
+    }
+
+    #[Test]
+    public function saveWithoutAChangeIsFinished(): void
+    {
+        $this->addRecord(5, ['index_content_with_restrictions' => 'yes', 'startingpoints_recursive' => '30']);
+        $this->createSiteWithFile(self::PAGES);
+        $this->sync();
+
+        $this->edit(5, ['storagepid' => '20']);
+
+        $edited = $this->get(PageProtectionRegistry::class)->findEdited();
+        self::assertSame([20], array_keys($edited));
+        self::assertFalse(PageProtectionRegistry::isBeingSaved($edited[20]));
+    }
+
+    #[Test]
+    public function unfinishedSaveKeepsItsMarkWhenTheProtectionOfAFileEnds(): void
+    {
+        $this->addPageRow(20);
+        $this->createSiteWithFile(self::PAGES . "\n    index_content_with_restrictions: true");
+        $this->sync();
+        $registry = $this->get(PageProtectionRegistry::class);
+        $save = $registry->startSave([20]);
+
+        $this->writeFile(self::PAGES);
+        $this->sync();
+        self::assertSame(0, $this->vocabularyRecordsIndexedAt(time() + 60));
+
+        $registry->finishSave($save);
+        self::assertSame(0, $this->vocabularyRecordsIndexedAt(time() + 60));
+        $this->sync();
+        self::assertSame(1, $this->vocabularyRecordsIndexedAt(time() + 60));
+    }
+
+    #[Test]
+    public function abortedSaveKeepsWordsOutUntilItExpires(): void
+    {
+        $this->addPageRow(20);
+        $this->createSiteWithFile(self::PAGES);
+        $this->sync();
+        $this->get(PageProtectionRegistry::class)->startSave([20]);
+
+        self::assertStringContainsString('Nothing to change.', $this->sync());
+        self::assertSame(0, $this->vocabularyRecordsIndexedAt(time() + 60));
+
+        $this->getConnectionPool()->getConnectionForTable('sys_registry')->update(
+            'sys_registry',
+            ['entry_value' => serialize(time() - 1)],
+            ['entry_namespace' => PageProtectionRegistry::EDITED]
+        );
+        self::assertSame(0, $this->vocabularyRecordsIndexedAt(time() + 60));
+        self::assertStringContainsString('Storage folder 20 has no', $this->sync());
+        self::assertSame(1, $this->vocabularyRecordsIndexedAt(time() + 60));
     }
 
     #[Test]
@@ -1188,6 +1264,29 @@ final class IndexerConfigurationSyncTest extends FunctionalTestCase
             $dataHandler->process_datamap();
             $dataHandler->process_cmdmap();
             self::assertSame([], $dataHandler->errorLog);
+        }
+    }
+
+    /**
+     * @param array<string, int|string> $columns
+     * @param \Closure $beforeWrite after the save marked its folders
+     * @param \Closure|null $afterWrite before the save finishes its marks
+     */
+    private function editWithOverlap(array $columns, \Closure $beforeWrite, ?\Closure $afterWrite = null): void
+    {
+        $hooks = $GLOBALS['TYPO3_CONF_VARS']['SC_OPTIONS']['t3lib/class.t3lib_tcemain.php']['processDatamapClass'];
+        $GLOBALS['TYPO3_CONF_VARS']['SC_OPTIONS']['t3lib/class.t3lib_tcemain.php']['processDatamapClass'] = [OverlappingSaveHook::class, ...array_values($hooks), OverlappingSaveHook::class];
+        OverlappingSaveHook::$afterWrite = $afterWrite;
+        // The first of the two hooks runs before the marks are set.
+        OverlappingSaveHook::$beforeWrite = static function () use ($beforeWrite): void {
+            OverlappingSaveHook::$beforeWrite = $beforeWrite;
+        };
+        try {
+            $this->edit(5, $columns);
+        } finally {
+            $GLOBALS['TYPO3_CONF_VARS']['SC_OPTIONS']['t3lib/class.t3lib_tcemain.php']['processDatamapClass'] = $hooks;
+            OverlappingSaveHook::$beforeWrite = null;
+            OverlappingSaveHook::$afterWrite = null;
         }
     }
 

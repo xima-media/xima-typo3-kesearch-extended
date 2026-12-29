@@ -20,8 +20,15 @@ final readonly class PageProtectionRegistry
     /** By storage folder, since when page rows indexed with restricted content are stale. */
     public const ENDED = 'tx_ximatypo3kesearchextended_unprotected';
 
-    /** Storage folders with a configuration that was edited while it was in use. */
+    /**
+     * By storage folder and save, the edits of a configuration in use. The
+     * value is the time until which the save may still have to write the
+     * record, or 0 once it did.
+     */
     public const EDITED = 'tx_ximatypo3kesearchextended_protection_edited';
+
+    /** Far longer than a save takes, only an aborted one gets there. */
+    private const SECONDS_TO_SAVE = 3600;
 
     public function __construct(
         private ConnectionPool $connectionPool,
@@ -60,32 +67,76 @@ final readonly class PageProtectionRegistry
      */
     public function findEnded(): array
     {
-        return array_map(intval(...), $this->find(self::ENDED));
+        $ended = [];
+        foreach ($this->find(self::ENDED) as $folder => $time) {
+            $ended[(int)$folder] = $time;
+        }
+
+        return $ended;
     }
 
     /**
-     * @return array<int, string> mark of the last edit by storage folder
+     * @return array<int, non-empty-array<int>> marks of the edits by storage folder
      */
     public function findEdited(): array
     {
-        return array_map(strval(...), $this->find(self::EDITED));
+        $edited = [];
+        foreach ($this->find(self::EDITED) as $mark => $savingUntil) {
+            $edited[(int)$mark][$mark] = $savingUntil;
+        }
+
+        return $edited;
     }
 
     /**
-     * @param array<string, mixed> $configuration before it is changed
+     * @param non-empty-array<int> $marks of a storage folder
+     */
+    public static function isBeingSaved(array $marks): bool
+    {
+        return max($marks) > time();
+    }
+
+    /**
+     * @param array<string, mixed> $configuration
      */
     public function markAsEdited(array $configuration): void
     {
-        foreach (self::protectedFolders($configuration) as $folder) {
-            $this->registry->set(self::EDITED, (string)$folder, StringUtility::getUniqueId());
+        $this->finishSave($this->startSave(self::protectedFolders($configuration)));
+    }
+
+    /**
+     * Until the save is finished, the protection of its folders does not end:
+     * nobody else can see yet that the record is about to protect them.
+     *
+     * @param list<int> $folders
+     * @return list<string> marks to finish the save with
+     */
+    public function startSave(array $folders): array
+    {
+        $marks = [];
+        foreach ($folders as $folder) {
+            $marks[] = $mark = $folder . ':' . StringUtility::getUniqueId();
+            $this->registry->set(self::EDITED, $mark, time() + self::SECONDS_TO_SAVE);
+        }
+
+        return $marks;
+    }
+
+    /**
+     * @param list<string> $marks
+     */
+    public function finishSave(array $marks): void
+    {
+        foreach ($marks as $mark) {
+            $this->registry->set(self::EDITED, $mark, 0);
         }
     }
 
     /**
      * Only while the indexer is idle: a running one still writes protected rows.
      *
-     * An edit whose mark is set may not be written yet. It keeps the mark, as
-     * the indexer can still run with the record as it was.
+     * The marks of a folder stay while a save is not finished or a record
+     * protects it, as the indexer can still run with that record.
      *
      * @param list<int> $folders
      */
@@ -94,20 +145,17 @@ final readonly class PageProtectionRegistry
         if ($folders === []) {
             return;
         }
-        $marks = $this->findEdited();
+        // Before the records: what a finished save has written is then seen.
+        $edited = array_filter($this->findEdited(), static fn (array $marks): bool => !self::isBeingSaved($marks));
         foreach ($this->findRecords() as $record) {
             if (!$record['hidden'] && !$record['deleted']) {
-                $marks = array_diff_key($marks, array_flip(self::protectedFolders($record)));
+                $edited = array_diff_key($edited, array_flip(self::protectedFolders($record)));
             }
         }
         foreach ($folders as $folder) {
             $this->registry->set(self::ENDED, (string)$folder, time());
-            if (isset($marks[$folder])) {
-                // Not through the Registry, which would also remove a mark set meanwhile.
-                $this->connectionPool->getConnectionForTable('sys_registry')->delete(
-                    'sys_registry',
-                    ['entry_namespace' => self::EDITED, 'entry_key' => (string)$folder, 'entry_value' => serialize($marks[$folder])]
-                );
+            foreach (array_keys($edited[$folder] ?? []) as $mark) {
+                $this->registry->remove(self::EDITED, (string)$mark);
             }
         }
     }
@@ -116,7 +164,7 @@ final readonly class PageProtectionRegistry
      * Read from the table, as the Registry does not see what another process
      * wrote after its first read.
      *
-     * @return array<int, mixed> value by storage folder
+     * @return array<string|int, int> value by key
      */
     private function find(string $namespace): array
     {
@@ -128,11 +176,7 @@ final readonly class PageProtectionRegistry
             ->orderBy('entry_key')
             ->executeQuery()
             ->fetchAllKeyValue();
-        $values = [];
-        foreach ($entries as $folder => $value) {
-            $values[(int)$folder] = unserialize((string)$value, ['allowed_classes' => false]);
-        }
 
-        return $values;
+        return array_map(static fn (mixed $value): int => (int)unserialize((string)$value, ['allowed_classes' => false]), $entries);
     }
 }

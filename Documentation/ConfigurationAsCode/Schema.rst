@@ -247,7 +247,8 @@ written waits for it. The page words of that folder stay out of the
 an editor uses such a configuration in the backend again and then hides, changes
 or deletes it, they stay out until the next synchronisation and a full indexing
 run after it. That synchronisation names the storage folder, and it is an error
-while the indexer is running as well.
+while the indexer is running as well. After a save that was aborted it takes up
+to an hour until a synchronisation does this.
 
 Fields of this extension
 ------------------------
