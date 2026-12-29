@@ -192,7 +192,7 @@ final readonly class FilterRecords implements RecordType
     public function findAdoptable(ManagedRecord $record, ?array $parent, \Closure $isFree, \Closure $collides, FilterOptions $existingOptions): array|ConfigurationError|null
     {
         return $record->table === self::TABLE
-            ? $this->findAdoptableFilter($record, $isFree)
+            ? $this->findAdoptableFilter($record, $isFree, $existingOptions)
             : $this->findAdoptableOption($record, $parent, $isFree, $collides, $existingOptions);
     }
 
@@ -234,7 +234,7 @@ final readonly class FilterRecords implements RecordType
      * @param \Closure(int): bool $isFree
      * @return array<string, mixed>|ConfigurationError|null
      */
-    private function findAdoptableFilter(ManagedRecord $record, \Closure $isFree): array|ConfigurationError|null
+    private function findAdoptableFilter(ManagedRecord $record, \Closure $isFree, FilterOptions $existingOptions): array|ConfigurationError|null
     {
         $storagePid = (int)$record->value('pid');
         if ($record->replaces > 0) {
@@ -256,10 +256,11 @@ final readonly class FilterRecords implements RecordType
             if (!$isFree((int)$row['uid'])) {
                 continue;
             }
-            $optionRows = $this->repository->findRecordsByUids(self::OPTION_TABLE, self::uids((string)$row['options']));
+            $optionRows = $existingOptions->findAllOfFilter($row);
+            $foreignRows = array_filter($optionRows, static fn (array $option): bool => (int)$option['pid'] !== $storagePid);
             // An option of another folder cannot be adopted, so neither can its filter.
             if ($this->comparableTags(array_map(strval(...), array_column($optionRows, 'tag'))) !== $tags
-                || $this->comparableTags(array_map(strval(...), array_column($this->foreignOptions($row, $storagePid), 'tag'))) !== []
+                || $this->comparableTags(array_map(strval(...), array_column($foreignRows, 'tag'))) !== []
             ) {
                 continue;
             }
@@ -276,18 +277,6 @@ final readonly class FilterRecords implements RecordType
         }
 
         return $candidates[0] ?? null;
-    }
-
-    /**
-     * @param array<string, mixed> $filter
-     * @return list<array<string, mixed>> options of the filter that are stored outside the storage folder
-     */
-    private function foreignOptions(array $filter, int $storagePid): array
-    {
-        return array_values(array_filter(
-            $this->repository->findRecordsByUids(self::OPTION_TABLE, self::uids((string)$filter['options'])),
-            static fn (array $option): bool => (int)$option['pid'] !== $storagePid
-        ));
     }
 
     /**

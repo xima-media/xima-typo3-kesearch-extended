@@ -1387,6 +1387,23 @@ final class FilterSyncTest extends FunctionalTestCase
     }
 
     #[Test]
+    public function optionsOfEveryFilterAreReadOnceForTheAdoption(): void
+    {
+        $count = 10;
+        $content = "filters:\n";
+        for ($i = 1; $i <= $count; ++$i) {
+            $this->addOption($i, 'tag' . $i, 'Tag ' . $i);
+            $this->addFilter($i, 'Filter ' . $i, (string)$i);
+            $content .= '  filter' . $i . ":\n    title: 'Filter " . $i . "'\n    options:\n      tag" . $i . ": { title: 'Tag " . $i . "' }\n";
+        }
+        $this->createSiteWithFile($content);
+
+        self::assertStringContainsString('filter filter10@0 (uid 10)', $this->sync());
+        // The folder is read for the default language and for all languages.
+        self::assertLessThanOrEqual($count + 2, $this->countOptionListReads());
+    }
+
+    #[Test]
     #[TestWith(['utf8mb4_bin'])]
     #[TestWith(['utf8mb4_turkish_ci'])]
     public function tagsAreComparedWithoutCaseInEveryCollation(string $collation): void
@@ -1430,11 +1447,11 @@ final class FilterSyncTest extends FunctionalTestCase
     }
 
     /**
-     * @return int how often the last synchronisation read the options of a folder or filter
+     * @return int how often the last synchronisation read all options of a folder or filter, without the reference index
      */
     private function countOptionListReads(): int
     {
-        $reads = preg_grep('/^SELECT .* FROM `' . FilterRecords::OPTION_TABLE . '` WHERE .*(`pid` = |`uid` IN )/', RecordingDriverMiddleware::$statements);
+        $reads = preg_grep('/^SELECT \* FROM `' . FilterRecords::OPTION_TABLE . '` WHERE .*(`pid` = |`uid` IN )/', RecordingDriverMiddleware::$statements);
         self::assertNotEmpty($reads);
 
         return count($reads);

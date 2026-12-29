@@ -43,12 +43,29 @@ final class FilterOptions
      */
     public function findOfFilter(array $filter, string $tag): array
     {
+        return $this->groupOfFilter($filter)[strtolower($tag)] ?? [];
+    }
+
+    /**
+     * @param array<string, mixed> $filter
+     * @return list<array<string, mixed>> options the filter lists, of any folder, grouped by tag
+     */
+    public function findAllOfFilter(array $filter): array
+    {
+        return array_merge(...array_values($this->groupOfFilter($filter)));
+    }
+
+    /**
+     * @param array<string, mixed> $filter
+     * @return array<string, list<array<string, mixed>>>
+     */
+    private function groupOfFilter(array $filter): array
+    {
         $list = (string)$filter['options'];
-        $this->ofFilter[$list] ??= $this->groupByTag(
+
+        return $this->ofFilter[$list] ??= $this->groupByTag(
             $this->repository->findRecordsByUids(FilterRecords::OPTION_TABLE, FilterRecords::uids($list))
         );
-
-        return $this->ofFilter[$list][strtolower($tag)] ?? [];
     }
 
     /**
