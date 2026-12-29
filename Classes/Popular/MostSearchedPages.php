@@ -275,6 +275,7 @@ final readonly class MostSearchedPages
             $startingPoints,
             $days,
             $minDays,
+            $this->featureSettings->isPinnedResultsEnabled($site),
             $groupIds,
             (int)$this->context->getPropertyFromAspect('workspace', 'id', 0),
             (bool)$this->context->getPropertyFromAspect('visibility', 'includeHiddenPages', false),

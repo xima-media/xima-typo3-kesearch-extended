@@ -135,13 +135,14 @@ final readonly class PinnedResults
                 ->executeQuery()
                 ->fetchAllAssociative();
             foreach ($rows as $row) {
-                $found[(int)$row['uid']] = $positionsByUid[(int)$row['record_uid']];
+                // Several searched folders can hold an index row of the same record.
+                $position = $positionsByUid[(int)$row['record_uid']];
+                $found[$position] = min($found[$position] ?? PHP_INT_MAX, (int)$row['uid']);
             }
         }
         ksort($found);
-        asort($found);
 
-        return array_keys($found);
+        return array_values($found);
     }
 
     /**

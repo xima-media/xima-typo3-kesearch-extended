@@ -15,7 +15,9 @@ use TYPO3\CMS\Core\Http\ServerRequest;
 use TYPO3\TestingFramework\Core\Functional\FunctionalTestCase;
 use Xima\XimaTypo3KesearchExtended\Configuration\FeatureSettings;
 use Xima\XimaTypo3KesearchExtended\Pinned\PinnedResultRepository;
+use Xima\XimaTypo3KesearchExtended\Pinned\PinnedResults;
 use Xima\XimaTypo3KesearchExtended\Pinned\PinnedResultsQuery;
+use Xima\XimaTypo3KesearchExtended\Synonym\SynonymRepository;
 use Xima\XimaTypo3KesearchExtended\Tests\Functional\Configuration\SiteTrait;
 use Xima\XimaTypo3KesearchExtended\Tests\Functional\Query\SearchIndexTrait;
 use Xima\XimaTypo3KesearchExtended\Tests\Functional\WordParts\WordPartsTrait;
@@ -286,6 +288,27 @@ final class PinnedResultsTest extends FunctionalTestCase
         self::assertSame(['Kitchen'], array_keys($this->searchResults('notebook')));
         self::assertSame(1, array_sum(array_intersect_key($this->tagCounts('notebook'), ['product' => 0, 'event' => 0])));
         self::assertSame([], $this->searchResults('notebook', [self::TYPE_FILTER => 'event']));
+    }
+
+    #[Test]
+    public function shortPhraseKeepsTheResultsOfItsSynonyms(): void
+    {
+        $this->useSite([FeatureSettings::SYNONYMS => true]);
+        $this->getConnectionPool()->getConnectionForTable(SynonymRepository::TABLE)
+            ->insert(SynonymRepository::TABLE, ['pid' => 20, 'terms' => "hr\nlibrary", 'mode' => 'equivalent']);
+        $this->pin('hr', [self::KITCHEN]);
+
+        self::assertSame(['Kitchen', 'Library'], array_slice(array_keys($this->searchResults('hr')), 0, 2));
+    }
+
+    #[Test]
+    public function recordIndexedInSeveralFoldersIsPinnedOnce(): void
+    {
+        $this->getConnectionPool()->getConnectionForTable(self::INDEX)
+            ->insert(self::INDEX, ['pid' => 30, 'title' => 'Kitchen', 'content' => 'Text', 'type' => 'page', 'targetpid' => '114']);
+        $this->pin('notebook', [self::KITCHEN]);
+
+        self::assertCount(1, $this->get(PinnedResults::class)->find('notebook', [20, 30], 0));
     }
 
     #[Test]

@@ -122,6 +122,10 @@ final class MostSearchedPagesTest extends FunctionalTestCase
         $expires = (int)$this->getConnectionPool()->getConnectionForTable('cache_xima_typo3_kesearch_extended_most_searched')
             ->select(['expires'], 'cache_xima_typo3_kesearch_extended_most_searched')->fetchOne();
         self::assertLessThanOrEqual($start, $expires);
+
+        $this->writeSite('main', 1, self::BASE, self::SETTINGS + [FeatureSettings::PINNED_RESULTS => false]);
+        $this->get(CacheManager::class)->getCache('pages')->flush();
+        self::assertSame(['Harbour tour'], $this->links(self::BASE . 'search'));
     }
 
     /**

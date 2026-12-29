@@ -45,7 +45,7 @@ Synonyms
 Short words
     A phrase can be shorter than the minimum search word length of ke_search
     (:guilabel:`searchWordLength`, 4 by default). Such a search shows only the
-    pinned results.
+    pinned results, unless a synonym of the phrase finds more.
 
 Starting points and language
     As for synonym groups, a pinned result applies to searches whose starting
