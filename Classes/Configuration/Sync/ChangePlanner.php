@@ -122,7 +122,7 @@ final readonly class ChangePlanner
             $parentUid = (int)($parent['uid'] ?? $own[$record->parent]['record_uid'] ?? 0);
             // A retired translation can belong to another option of the same tag.
             if ($tracked !== null && $record->parent !== '' && $record->language > 0 && $tracked['source_file'] === ''
-                && (int)($current['l10n_parent'] ?? 0) !== $parentUid
+                && (int)($current['l10n_parent'] ?? $tracked['parent_uid']) !== $parentUid
             ) {
                 $uid = (int)$tracked['record_uid'];
                 $removed[$table][$uid] = $tracked;
@@ -146,13 +146,14 @@ final readonly class ChangePlanner
             }
 
             // Restoring a deleted translation next to the one that took its place would leave two.
-            if ($tracked !== null && $parentUid > 0 && $record->language > 0 && ($current['deleted'] ?? 1)) {
+            if ($parentUid > 0 && $record->language > 0 && ($current['deleted'] ?? 1)) {
                 $successors = array_filter(
                     $this->repository->findTranslations($table, $parentUid, $record->language),
-                    static fn (array $row): bool => $isFree((int)$row['uid'])
+                    static fn (array $row): bool => $isFree((int)$row['uid']) && ($tracked !== null || !isset($trackedUids[$table][(int)$row['uid']]))
                 );
-                if ($successors !== []) {
-                    $message = 'The translation with uid ' . implode(', ', array_column($successors, 'uid')) . ' took the place of the deleted uid ' . $tracked['record_uid'] . ', delete it to get the managed translation back.';
+                $deletedUid = $successors === [] ? null : $tracked['record_uid'] ?? $this->findDeletedTranslation($tracking, $site, $record, $parentUid);
+                if ($deletedUid !== null) {
+                    $message = 'The translation with uid ' . implode(', ', array_column($successors, 'uid')) . ' took the place of the deleted uid ' . $deletedUid . ', delete it to get the managed translation back.';
                     $errors[] = $record->definition->error($message, retryable: true);
                     $unresolved[$key] = true;
                     continue;
@@ -413,6 +414,26 @@ final readonly class ChangePlanner
         }
 
         return $candidates[0] ?? null;
+    }
+
+    /**
+     * A site had one translation per parent and language, whatever its key was.
+     *
+     * @param list<array<string, mixed>> $tracking
+     * @return int|null uid of the translation from a file that was deleted by hand
+     */
+    private function findDeletedTranslation(array $tracking, string $site, ManagedRecord $record, int $parentUid): ?int
+    {
+        foreach ($tracking as $row) {
+            if ($row['site'] === $site && $row['tablename'] === $record->table
+                && (int)$row['parent_uid'] === $parentUid && (int)$row['language'] === $record->language
+                && ($this->repository->findRecord($record->table, (int)$row['record_uid'])['deleted'] ?? 1)
+            ) {
+                return (int)$row['record_uid'];
+            }
+        }
+
+        return null;
     }
 
     /**
