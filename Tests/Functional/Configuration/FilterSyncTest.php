@@ -1211,6 +1211,52 @@ final class FilterSyncTest extends FunctionalTestCase
         self::assertSame(1, array_column($this->rows($table), 'deleted', 'uid')[$translation['uid']]);
     }
 
+    /**
+     * @return iterable<string, array{string, bool}>
+     */
+    public static function returningTranslationProvider(): iterable
+    {
+        yield 'filter, marked as deleted' => [FilterRecords::TABLE, false];
+        yield 'filter, removed from the database' => [FilterRecords::TABLE, true];
+        yield 'option, marked as deleted' => [FilterRecords::OPTION_TABLE, false];
+        yield 'option, removed from the database' => [FilterRecords::OPTION_TABLE, true];
+    }
+
+    #[Test]
+    #[DataProvider('returningTranslationProvider')]
+    public function returningTranslationDoesNotOverwriteTheOneCreatedByHand(string $table, bool $isRemovedFromDatabase): void
+    {
+        [$content, $withoutTranslation] = $table === FilterRecords::TABLE
+            ? [str_replace("    title: 'Topic'", "    title: 'Topic'\n    translations: { de: { title: 'Thema' } }", self::TOPIC), self::TOPIC]
+            : [self::TOPIC, str_replace(", translations: { de: { title: 'Neuigkeiten' } }", '', self::TOPIC)];
+        $this->createSiteWithFile($content);
+        $this->sync();
+        $translation = array_column($this->rows($table), null, 'sys_language_uid')[1];
+        $this->writeFile($withoutTranslation);
+        $this->sync();
+        $connection = $this->getConnectionPool()->getConnectionForTable($table);
+        $isRemovedFromDatabase
+            ? $connection->delete($table, ['uid' => $translation['uid']])
+            : $connection->update($table, ['deleted' => 1], ['uid' => $translation['uid']]);
+        $table === FilterRecords::TABLE
+            ? $this->addFilter(40, 'By hand', '', language: 1, parent: $translation['l10n_parent'])
+            : $this->addOption(40, $translation['tag'], 'By hand', language: 1, parent: $translation['l10n_parent']);
+        $rows = $this->rows($table);
+
+        $this->writeFile($content);
+        $output = $this->sync(expectedExitCode: 1);
+
+        self::assertStringContainsString('The translation with uid 40 took the place of the deleted uid ' . $translation['uid'], $output);
+        self::assertSame($rows, $this->rows($table));
+
+        $connection->update($table, ['deleted' => 1], ['uid' => 40]);
+        $this->sync();
+
+        $active = array_filter($this->rows($table), static fn (array $row): bool => $row['sys_language_uid'] === 1 && $row['l10n_parent'] === $translation['l10n_parent'] && !$row['deleted'] && !$row['hidden']);
+        self::assertSame([$translation['title']], array_column($active, 'title'));
+        self::assertStringContainsString('Nothing to change.', $this->sync());
+    }
+
     #[Test]
     public function translationReplacedByHandIsReportedWhenItsOptionWasRemovedToo(): void
     {
