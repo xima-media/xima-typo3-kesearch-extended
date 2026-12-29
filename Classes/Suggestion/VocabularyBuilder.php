@@ -121,7 +121,7 @@ final readonly class VocabularyBuilder
 
         $folders = array_keys(array_filter(
             $protectedFolders,
-            static fn (int $changedAt, int $folder): bool => $changedAt > ($unprotectedSince[$folder] ?? -1),
+            static fn (int $changedAt, int $folder): bool => $changedAt >= ($unprotectedSince[$folder] ?? 0),
             ARRAY_FILTER_USE_BOTH
         ));
 

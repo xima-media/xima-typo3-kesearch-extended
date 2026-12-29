@@ -264,19 +264,20 @@ final readonly class ManagedRecordRepository
         $connection = $this->connectionPool->getConnectionForTable(self::TRACKING_TABLE);
         $tags = [];
         $connection->transactional(function () use ($changes, $uids, $connection, &$tags): void {
+            $now = time();
             // New records first, so that every reference between records can be resolved.
             $created = [];
             foreach ($changes as $index => $change) {
                 if ($change->recordUid === 0 && $change->columns !== []) {
                     $columns = array_filter($change->columns, static fn (mixed $value): bool => !$value instanceof Reference);
-                    $connection->insert($change->table, [...$columns, 'crdate' => time(), 'tstamp' => time()]);
+                    $connection->insert($change->table, [...$columns, 'crdate' => $now, 'tstamp' => $now]);
                     $uids[$change->key] = $created[$index] = (int)$connection->lastInsertId();
                 }
             }
             foreach ($changes as $index => $change) {
                 $recordUid = $created[$index] ?? $change->recordUid;
                 if ($change->columns !== []) {
-                    $columns = [...(array)Reference::resolveColumns($change->columns, $uids), 'tstamp' => time()];
+                    $columns = ['tstamp' => $now, ...(array)Reference::resolveColumns($change->columns, $uids)];
                     $connection->update($change->table, $columns, ['uid' => $recordUid]);
                     // Only new options get a slug: filter URLs of existing ones stay.
                     if (isset($created[$index]) && $change->table === FilterRecords::OPTION_TABLE) {
@@ -290,12 +291,12 @@ final readonly class ManagedRecordRepository
                     }
                 }
                 foreach ($change->unprotectedFolders as $folder) {
-                    $this->registry->set(VocabularyBuilder::REGISTRY_UNPROTECTED_SINCE, (string)$folder, time());
+                    $this->registry->set(VocabularyBuilder::REGISTRY_UNPROTECTED_SINCE, (string)$folder, $now);
                 }
                 if ($change->tracking === []) {
                     continue;
                 }
-                $tracking = [...(array)Reference::resolveColumns($change->tracking, $uids), 'record_uid' => $recordUid, 'tstamp' => time()];
+                $tracking = [...(array)Reference::resolveColumns($change->tracking, $uids), 'record_uid' => $recordUid, 'tstamp' => $now];
                 if ($change->payload !== []) {
                     $tracking['payload'] = json_encode(Reference::resolveColumns($change->payload, $uids), JSON_THROW_ON_ERROR | JSON_PRESERVE_ZERO_FRACTION);
                 }

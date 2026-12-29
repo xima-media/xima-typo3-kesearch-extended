@@ -382,7 +382,7 @@ final class IndexerConfigurationSyncTest extends FunctionalTestCase
     }
 
     /**
-     * @return array<string, array{array<string, int>, string}>
+     * @return array<string, array{array<string, int>, string, 2?: int}>
      */
     public static function changeOfAReplacedRecordProvider(): array
     {
@@ -391,6 +391,9 @@ final class IndexerConfigurationSyncTest extends FunctionalTestCase
         return [
             'visible' => [['hidden' => 0], $replacing],
             'visible for a while' => [['hidden' => 1], $replacing],
+            'visible for less than a second after the takeover' => [['hidden' => 1], $replacing, 0],
+            'visible for a while, then the definition is removed' => [['hidden' => 1], 'indexer_configurations: {}'],
+            'visible for a while, then another one is replaced' => [['hidden' => 1], self::PAGES . "\n    replaces: 6"],
             'visible for a while, then deleted' => [['hidden' => 0, 'deleted' => 1], self::PAGES],
         ];
     }
@@ -400,9 +403,10 @@ final class IndexerConfigurationSyncTest extends FunctionalTestCase
      */
     #[Test]
     #[DataProvider('changeOfAReplacedRecordProvider')]
-    public function replacedProtectedRecordChangedByHandKeepsWordsOutUntilTheNextSyncAndIndexing(array $columns, string $content): void
+    public function replacedProtectedRecordChangedByHandKeepsWordsOutUntilTheNextSyncAndIndexing(array $columns, string $content, int $secondsAfterTakeover = 50): void
     {
         $this->addRecord(5, ['index_content_with_restrictions' => 'yes']);
+        $this->addRecord(6, ['startingpoints_recursive' => '30']);
         $this->insert('tx_kesearch_index', ['pid' => 20, 'type' => 'page', 'title' => 'Secretword', 'fe_group' => '']);
         $this->createSiteWithFile(self::PAGES . "\n    replaces: 5");
         $this->sync();
@@ -411,7 +415,7 @@ final class IndexerConfigurationSyncTest extends FunctionalTestCase
         $connection->update('sys_registry', ['entry_value' => serialize($takeover)], ['entry_namespace' => VocabularyBuilder::REGISTRY_UNPROTECTED_SINCE]);
         $connection->update(ManagedRecordRepository::TRACKING_TABLE, ['tstamp' => $takeover], ['record_uid' => 5]);
 
-        $this->update(5, ['tstamp' => $takeover + 50, ...$columns]);
+        $this->update(5, ['tstamp' => $takeover + $secondsAfterTakeover, ...$columns]);
         self::assertSame(0, $this->vocabularyRecordsIndexedAt($takeover + 60));
 
         $this->writeFile($content);
@@ -420,6 +424,21 @@ final class IndexerConfigurationSyncTest extends FunctionalTestCase
         self::assertSame(0, $this->vocabularyRecordsIndexedAt($since));
         self::assertSame(1, $this->vocabularyRecordsIndexedAt($since + 1));
         self::assertStringContainsString('Nothing to change.', $this->sync());
+    }
+
+    #[Test]
+    public function replacedProtectedRecordInUseInAnotherFolderDoesNotEndAProtection(): void
+    {
+        $this->addRecord(5, ['index_content_with_restrictions' => 'yes']);
+        $this->createSiteWithFile(self::PAGES . "\n    replaces: 5");
+        $this->sync();
+        $this->update(5, ['storagepid' => '30', 'hidden' => 0, 'tstamp' => time() + 10]);
+        $this->get(Registry::class)->set('tx_kesearch', 'startTimeOfIndexer', time());
+
+        $this->writeFile(self::PAGES);
+        $this->sync();
+
+        self::assertNull($this->get(Registry::class)->get(VocabularyBuilder::REGISTRY_UNPROTECTED_SINCE, '30'));
     }
 
     #[Test]
