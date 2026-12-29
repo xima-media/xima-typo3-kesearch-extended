@@ -35,6 +35,19 @@ final readonly class ManagedRecord
     }
 
     /**
+     * @return int|Reference 0 without a parent
+     */
+    public function parentUid(): int|Reference
+    {
+        if ($this->parent === '') {
+            return 0;
+        }
+        [$table, $identity] = explode('|', $this->parent, 2);
+
+        return new Reference($table, [$identity]);
+    }
+
+    /**
      * @return string the value of a column the files define, empty for a reference
      */
     public function value(string $column): string

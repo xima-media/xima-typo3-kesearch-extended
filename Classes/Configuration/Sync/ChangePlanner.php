@@ -28,8 +28,12 @@ final readonly class ChangePlanner
     {
         $defined = [];
         $reserved = [];
+        $optionKeys = [];
         foreach ($records as $record) {
             $defined[$record->key()] = true;
+            if ($record->table === FilterRecords::OPTION_TABLE) {
+                $optionKeys[strtolower($record->key())] = $record->key();
+            }
             if ($record->replaces > 0) {
                 $reserved[$record->table][$record->replaces] ??= $record->key();
             }
@@ -44,13 +48,32 @@ final readonly class ChangePlanner
         $elsewhere = [];
         $released = [];
         $trackedUids = [];
-        foreach ($this->repository->findTracking() as $row) {
+        $tracking = $this->repository->findTracking();
+        // Tags are unique regardless of their case, so an option keeps its record when only the case changes.
+        $spell = static fn (string $key): string => $optionKeys[strtolower($key)] ?? $key;
+        // One row speaks for a definition: a managed one, else one of the same spelling.
+        $claims = [];
+        foreach ($tracking as $row) {
+            $identity = $row['tablename'] . '|' . $row['identity'];
+            $key = $spell($identity);
+            if ($row['site'] === $site && (
+                !isset($claims[$key])
+                || ($claims[$key]['source_file'] === '' && ($row['source_file'] !== '' || $identity === $key))
+            )) {
+                $claims[$key] = $row;
+            }
+        }
+        foreach ($tracking as $row) {
             $isOwn = $row['site'] === $site;
             $table = (string)$row['tablename'];
             $key = $table . '|' . $row['identity'];
             $uid = (int)$row['record_uid'];
             $trackedUids[$table][$uid] = true;
-            if ($isOwn && (isset($defined[$key]) || isset($disabled[explode('@', $key)[0]]))) {
+            $isClaim = $isOwn && $claims[$spell($key)]['uid'] === $row['uid'];
+            if ($isClaim) {
+                $key = $spell($key);
+            }
+            if ($isClaim && (isset($defined[$key]) || isset($disabled[explode('@', $key)[0]]))) {
                 $own[$key] = $row;
                 $linked[$table][$uid] = true;
             } elseif ($isOwn && $row['source_file'] !== '') {
@@ -94,17 +117,45 @@ final readonly class ChangePlanner
                 return !isset($linked[$table][$uid]) && ($reserved[$table][$uid] ?? $key) === $key;
             };
 
+            // A parent that was removed from the database is still known by its tracked uid.
+            $parentUid = (int)($parent['uid'] ?? $own[$record->parent]['record_uid'] ?? 0);
+            // A retired translation can belong to another option of the same tag.
+            if ($tracked !== null && $record->parent !== '' && $record->language > 0 && $tracked['source_file'] === ''
+                && (int)($current['l10n_parent'] ?? 0) !== $parentUid
+            ) {
+                $uid = (int)$tracked['record_uid'];
+                $removed[$table][$uid] = $tracked;
+                unset($own[$key], $linked[$table][$uid]);
+                $tracked = $current = null;
+            }
+
+            $syncedParentUid = (int)($tracked['parent_uid'] ?? 0);
+            $keepsParent = $syncedParentUid === 0 ? !isset($relinked[$record->parent]) : $syncedParentUid === $parentUid;
             // Another record takes the place of the one the file owns: the one named
             // by "replaces", or what belongs to a parent that changed.
             if ($tracked !== null && (
                 ($record->replaces > 0 && (int)($current['uid'] ?? 0) !== $record->replaces)
-                || ($current !== null && $parent !== null && $this->isDisplaced($record, $current, $parent, isset($relinked[$record->parent]), $isFree))
+                || ($parent !== null && $this->isDisplaced($record, $current, $parent, $keepsParent, isset($relinked[$record->parent]), $isFree))
             )) {
                 $changes[] = $this->hide('hidden, replaced', $tracked, '', ['identity' => '']);
                 $replaced[$table][(int)$tracked['record_uid']] = $tracked;
                 $relinked[$key] = true;
                 $tracked = $current = null;
                 unset($own[$key]);
+            }
+
+            // Restoring a deleted translation next to the one that took its place would leave two.
+            if ($tracked !== null && $parentUid > 0 && $record->language > 0 && ($current['deleted'] ?? 1)) {
+                $successors = array_filter(
+                    $this->repository->findTranslations($table, $parentUid, $record->language),
+                    static fn (array $row): bool => $isFree((int)$row['uid'])
+                );
+                if ($successors !== []) {
+                    $message = 'The translation with uid ' . implode(', ', array_column($successors, 'uid')) . ' took the place of the deleted uid ' . $tracked['record_uid'] . ', delete it to get the managed translation back.';
+                    $errors[] = $record->definition->error($message, retryable: true);
+                    $unresolved[$key] = true;
+                    continue;
+                }
             }
 
             if ($tracked !== null) {
@@ -366,21 +417,26 @@ final readonly class ChangePlanner
     /**
      * Whether a translation or option the file owns no longer fits its parent.
      *
-     * @param array<string, mixed> $current
+     * @param array<string, mixed>|null $current null if the record was removed from the database
      * @param array<string, mixed> $parent
+     * @param bool $keepsParent whether the parent is the record it was at the last synchronisation
      * @param \Closure(int): bool $isFree
      */
-    private function isDisplaced(ManagedRecord $record, array $current, array $parent, bool $isParentRelinked, \Closure $isFree): bool
+    private function isDisplaced(ManagedRecord $record, ?array $current, array $parent, bool $keepsParent, bool $isParentRelinked, \Closure $isFree): bool
     {
         if ($record->language > 0 && $record->parent !== '') {
-            return $isParentRelinked && (int)$current['l10n_parent'] !== (int)$parent['uid'];
+            return $isParentRelinked && (int)($current['l10n_parent'] ?? 0) !== (int)$parent['uid'];
         }
         if ($record->parent === '') {
             return false;
         }
-        // An option moves along with its definition, unless the filter has one with its tag.
         $attached = array_map(intval(...), explode(',', (string)$parent['options']));
-        if (in_array((int)$current['uid'], $attached, true)) {
+        if ($current !== null && in_array((int)$current['uid'], $attached, true)) {
+            return false;
+        }
+        // An option moves along with its definition, unless the filter has one with its tag.
+        // Without such a move the other option was added by hand, which is a conflict.
+        if ($keepsParent) {
             return false;
         }
 
@@ -526,6 +582,7 @@ final readonly class ChangePlanner
         $tracking = [
             'site' => $site,
             'identity' => $record->identity,
+            'parent_uid' => $record->parentUid(),
             'language' => $record->language,
             'source_file' => $record->definition->file->name,
             'file_hash' => (string)hash_file('sha256', $record->definition->file->path),
@@ -554,8 +611,8 @@ final readonly class ChangePlanner
         }
 
         if ($tracked !== null) {
-            $expected = [...$tracking, 'record_hash' => $recordHash, 'payload' => (string)json_encode(array_keys($columns))];
-            if (array_filter($expected, static fn (int|string $value, string $column): bool => (string)$tracked[$column] !== (string)$value, ARRAY_FILTER_USE_BOTH) === []) {
+            $expected = Reference::resolveColumns([...$tracking, 'record_hash' => $recordHash, 'payload' => (string)json_encode(array_keys($columns))], $uids);
+            if ($expected !== null && array_filter($expected, static fn (int|string $value, string $column): bool => (string)$tracked[$column] !== (string)$value, ARRAY_FILTER_USE_BOTH) === []) {
                 return null;
             }
         }

@@ -6,6 +6,7 @@ namespace Xima\XimaTypo3KesearchExtended\Tests\Functional\Configuration;
 
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
+use PHPUnit\Framework\Attributes\TestWith;
 use Symfony\Component\Console\Tester\CommandTester;
 use TYPO3\CMS\Core\Cache\CacheManager;
 use TYPO3\CMS\Core\Core\Environment;
@@ -1048,6 +1049,305 @@ final class FilterSyncTest extends FunctionalTestCase
         } finally {
             $GLOBALS['TYPO3_CONF_VARS']['DB'] = $databaseConfiguration;
         }
+    }
+
+    #[Test]
+    public function replacesAdoptsTheOwnOptionOfTheTargetIfTheTrackedOneIsGone(): void
+    {
+        $this->createSiteWithFile(self::TOPIC);
+        $this->sync();
+        $this->getConnectionPool()->getConnectionForTable(FilterRecords::OPTION_TABLE)->delete(FilterRecords::OPTION_TABLE, ['uid' => $this->options()[0]['uid']]);
+        $this->addOption(20, 'news', 'News');
+        $this->addFilter(7, 'Old', '20');
+        $this->writeFile(str_replace("    title: 'Topic'", "    title: 'Topic'\n    replaces: 7", self::TOPIC));
+
+        $output = $this->sync();
+
+        self::assertStringContainsString('option news@0 (uid 20)', $output);
+        self::assertContains('20', explode(',', array_column($this->filters(), 'options', 'uid')[7]));
+        self::assertStringContainsString('Nothing to change.', $this->sync());
+    }
+
+    #[Test]
+    #[TestWith([true])]
+    #[TestWith([false])]
+    public function optionThatReturnsAfterItsFilterWasReplacedAdoptsTheOneOfTheNewFilter(bool $isRemovedFromDatabase): void
+    {
+        $this->createSiteWithFile(self::TOPIC);
+        $this->sync();
+        $news = $this->options()[0]['uid'];
+        if ($isRemovedFromDatabase) {
+            $this->getConnectionPool()->getConnectionForTable(FilterRecords::OPTION_TABLE)->delete(FilterRecords::OPTION_TABLE, ['uid' => $news]);
+        }
+        $this->addOption(20, 'news', 'News');
+        $this->addFilter(7, 'Old', '20');
+        $this->writeFile("filters:\n  topic:\n    title: 'Topic'\n    replaces: 7\n    options:\n      products: { title: 'Products' }\n");
+        $this->sync();
+
+        $this->writeFile(str_replace("    title: 'Topic'", "    title: 'Topic'\n    replaces: 7", self::TOPIC));
+        $output = $this->sync();
+
+        self::assertStringContainsString('option news@0 (uid 20)', $output);
+        self::assertContains('20', explode(',', array_column($this->filters(), 'options', 'uid')[7]));
+        self::assertSame($isRemovedFromDatabase ? null : 1, array_column($this->options(), 'hidden', 'uid')[$news] ?? null);
+        self::assertStringContainsString('Nothing to change.', $this->sync());
+    }
+
+    /**
+     * @return iterable<string, array{array<string, int>}>
+     */
+    public static function replacedByHandProvider(): iterable
+    {
+        yield 'tracked option deleted' => [['deleted' => 1]];
+        yield 'tracked option only removed from the filter' => [['deleted' => 0]];
+    }
+
+    /**
+     * @param array<string, int> $state
+     */
+    #[Test]
+    #[DataProvider('replacedByHandProvider')]
+    public function optionReplacedByHandIsReportedAsDuplicate(array $state): void
+    {
+        $this->createSiteWithFile(self::TOPIC);
+        $this->sync();
+        [$news, , $products] = array_column($this->options(), 'uid');
+        $this->getConnectionPool()->getConnectionForTable(FilterRecords::OPTION_TABLE)->update(FilterRecords::OPTION_TABLE, $state, ['uid' => $news]);
+        $this->addOption(20, 'news', 'News');
+        $this->getConnectionPool()->getConnectionForTable(FilterRecords::TABLE)->update(FilterRecords::TABLE, ['options' => '20,' . $products], ['uid' => 1]);
+        $tracking = $this->rows(ManagedRecordRepository::TRACKING_TABLE);
+
+        $output = $this->sync(expectedExitCode: 1);
+
+        self::assertStringContainsString('filters.topic.options.news: The tag is already used by the option with uid 20', $output);
+        self::assertSame($tracking, $this->rows(ManagedRecordRepository::TRACKING_TABLE));
+        self::assertSame('20,' . $products, $this->filters()[0]['options']);
+    }
+
+    #[Test]
+    public function optionReplacedByHandIsReportedForARowWithoutRecordedParent(): void
+    {
+        $this->createSiteWithFile(self::TOPIC);
+        $this->sync();
+        [$news, , $products] = array_column($this->options(), 'uid');
+        $this->getConnectionPool()->getConnectionForTable(ManagedRecordRepository::TRACKING_TABLE)->update(ManagedRecordRepository::TRACKING_TABLE, ['parent_uid' => 0], ['record_uid' => $news]);
+        $this->getConnectionPool()->getConnectionForTable(FilterRecords::OPTION_TABLE)->delete(FilterRecords::OPTION_TABLE, ['uid' => $news]);
+        $this->addOption(20, 'news', 'News');
+        $this->getConnectionPool()->getConnectionForTable(FilterRecords::TABLE)->update(FilterRecords::TABLE, ['options' => '20,' . $products], ['uid' => 1]);
+
+        $output = $this->sync(expectedExitCode: 1);
+
+        self::assertStringContainsString('already used by the option with uid 20', $output);
+    }
+
+    #[Test]
+    public function optionMovedByHandAndReplacedIsReportedAsDuplicate(): void
+    {
+        $this->createSiteWithFile(self::TOPIC . "\n  other:\n    title: 'Other'\n");
+        $this->sync();
+        [$news, , $products] = array_column($this->options(), 'uid');
+        $this->addOption(30, 'news', 'By hand');
+        $connection = $this->getConnectionPool()->getConnectionForTable(FilterRecords::TABLE);
+        $connection->update(FilterRecords::TABLE, ['options' => (string)$news], ['title' => 'Other']);
+        $connection->update(FilterRecords::TABLE, ['options' => '30,' . $products], ['title' => 'Topic']);
+        $tracking = $this->rows(ManagedRecordRepository::TRACKING_TABLE);
+
+        $output = $this->sync(expectedExitCode: 1);
+
+        self::assertStringContainsString('filters.topic.options.news: The tag is already used by the option with uid 30', $output);
+        self::assertSame($tracking, $this->rows(ManagedRecordRepository::TRACKING_TABLE));
+    }
+
+    #[Test]
+    public function optionMovedByTheFileGivesWayToTheOwnOptionOfTheFilter(): void
+    {
+        $content = self::TOPIC . "\n  other:\n    title: 'Other'\n";
+        $this->createSiteWithFile($content);
+        $this->sync();
+        $this->addOption(30, 'news', 'By hand');
+        $this->getConnectionPool()->getConnectionForTable(FilterRecords::TABLE)->update(FilterRecords::TABLE, ['options' => '30'], ['title' => 'Other']);
+
+        $this->writeFile("filters:\n  topic:\n    title: 'Topic'\n    options:\n      products: { title: 'Products' }\n  other:\n    title: 'Other'\n    options:\n      news: { title: 'News' }\n");
+        $output = $this->sync();
+
+        self::assertStringContainsString('option news@0 (uid 30)', $output);
+        self::assertSame('30', array_column($this->filters(), 'options', 'title')['Other']);
+    }
+
+    /**
+     * @return iterable<string, array{string}>
+     */
+    public static function replacedTranslationProvider(): iterable
+    {
+        yield 'filter' => [FilterRecords::TABLE];
+        yield 'option' => [FilterRecords::OPTION_TABLE];
+    }
+
+    #[Test]
+    #[DataProvider('replacedTranslationProvider')]
+    public function translationReplacedByHandIsNotRestored(string $table): void
+    {
+        $this->createSiteWithFile(self::FILTERS);
+        $this->sync();
+        $translation = array_column($this->rows($table), null, 'sys_language_uid')[1];
+        $connection = $this->getConnectionPool()->getConnectionForTable($table);
+        $connection->update($table, ['deleted' => 1], ['uid' => $translation['uid']]);
+        $table === FilterRecords::TABLE
+            ? $this->addFilter(40, 'By hand', '', language: 1, parent: $translation['l10n_parent'])
+            : $this->addOption(40, $translation['tag'], 'By hand', language: 1, parent: $translation['l10n_parent']);
+
+        $output = $this->sync(expectedExitCode: 1);
+
+        self::assertStringContainsString('The translation with uid 40 took the place of the deleted uid ' . $translation['uid'], $output);
+        self::assertSame(1, array_column($this->rows($table), 'deleted', 'uid')[$translation['uid']]);
+    }
+
+    #[Test]
+    public function translationReplacedByHandIsReportedWhenItsOptionWasRemovedToo(): void
+    {
+        $this->createSiteWithFile(self::TOPIC);
+        $this->sync();
+        [$news, $translation] = array_column($this->options(), 'uid');
+        $connection = $this->getConnectionPool()->getConnectionForTable(FilterRecords::OPTION_TABLE);
+        $connection->update(FilterRecords::OPTION_TABLE, ['deleted' => 1], ['uid' => $translation]);
+        $this->addOption(40, 'news', 'By hand', language: 1, parent: $news);
+        $connection->delete(FilterRecords::OPTION_TABLE, ['uid' => $news]);
+        $options = $this->options();
+
+        $output = $this->sync(expectedExitCode: 1);
+
+        self::assertStringContainsString('The translation with uid 40 took the place of the deleted uid ' . $translation, $output);
+        self::assertSame($options, $this->options());
+    }
+
+    #[Test]
+    public function optionReplacedByHandIsReportedWhenOnlyTheKeyOfItsFilterChanges(): void
+    {
+        $this->createSiteWithFile(self::TOPIC);
+        $this->sync();
+        [$news, , $products] = array_column($this->options(), 'uid');
+        $this->addOption(30, 'news', 'By hand');
+        $this->getConnectionPool()->getConnectionForTable(FilterRecords::OPTION_TABLE)->delete(FilterRecords::OPTION_TABLE, ['uid' => $news]);
+        $this->getConnectionPool()->getConnectionForTable(FilterRecords::TABLE)->update(FilterRecords::TABLE, ['options' => '30,' . $products], ['title' => 'Topic']);
+        $tracking = $this->rows(ManagedRecordRepository::TRACKING_TABLE);
+
+        $this->writeFile(str_replace('  topic:', '  subject:', self::TOPIC));
+        $output = $this->sync(expectedExitCode: 1);
+
+        self::assertStringContainsString('filters.subject.options.news: The tag is already used by the option with uid 30', $output);
+        self::assertSame($tracking, $this->rows(ManagedRecordRepository::TRACKING_TABLE));
+    }
+
+    #[Test]
+    public function optionMovedByTheFileKeepsItsUidWhenTheCaseOfItsTagChanges(): void
+    {
+        $this->createSiteWithFile(self::TOPIC);
+        $this->sync();
+        $uids = array_column($this->options(), 'uid');
+
+        $this->writeFile("filters:\n  topic:\n    title: 'Topic'\n    options:\n      products: { title: 'Products' }\n  other:\n    title: 'Other'\n    options:\n      News: { title: 'News', translations: { de: { title: 'Neuigkeiten' } } }\n");
+        $this->sync();
+
+        self::assertSame($uids, array_column($this->options(), 'uid'));
+        self::assertSame(['News', 'News', 'products'], array_column($this->options(), 'tag'));
+        self::assertSame((string)$uids[0], array_column($this->filters(), 'options', 'title')['Other']);
+        self::assertStringContainsString('Nothing to change.', $this->sync());
+    }
+
+    #[Test]
+    public function caseChangeKeepsTheManagedOptionRatherThanARetiredOneOfTheSameSpelling(): void
+    {
+        $this->createSiteWithFile(self::TOPIC);
+        $this->sync();
+        $news = $this->options()[0]['uid'];
+        $this->addOption(20, 'News', 'Retired');
+        $this->getConnectionPool()->getConnectionForTable(FilterRecords::OPTION_TABLE)->update(FilterRecords::OPTION_TABLE, ['hidden' => 1], ['uid' => 20]);
+        $this->getConnectionPool()->getConnectionForTable(ManagedRecordRepository::TRACKING_TABLE)->insert(
+            ManagedRecordRepository::TRACKING_TABLE,
+            ['site' => 'main', 'tablename' => FilterRecords::OPTION_TABLE, 'record_uid' => 20, 'identity' => 'News@0', 'source_file' => '']
+        );
+
+        $this->writeFile(str_replace('      news:', '      News:', self::TOPIC));
+        $this->sync();
+
+        $options = array_column($this->options(), null, 'uid');
+        self::assertSame(['News', 0], [$options[$news]['tag'], $options[$news]['hidden']]);
+        self::assertSame(1, $options[20]['hidden']);
+    }
+
+    #[Test]
+    public function returningOptionTakesTheRetiredRecordOfItsOwnSpelling(): void
+    {
+        $this->createSiteWithFile(self::TOPIC);
+        $this->sync();
+        $news = $this->options()[0]['uid'];
+        $this->writeFile(str_replace('      news:', '      events:', self::TOPIC));
+        $this->sync();
+        $this->addOption(20, 'News', 'Retired');
+        $this->getConnectionPool()->getConnectionForTable(FilterRecords::OPTION_TABLE)->update(FilterRecords::OPTION_TABLE, ['hidden' => 1], ['uid' => 20]);
+        $this->getConnectionPool()->getConnectionForTable(ManagedRecordRepository::TRACKING_TABLE)->insert(
+            ManagedRecordRepository::TRACKING_TABLE,
+            ['site' => 'main', 'tablename' => FilterRecords::OPTION_TABLE, 'record_uid' => 20, 'identity' => 'News@0', 'source_file' => '']
+        );
+
+        $this->writeFile(self::TOPIC);
+        $this->sync();
+
+        $options = array_column($this->options(), null, 'uid');
+        self::assertSame(['news', 0], [$options[$news]['tag'], $options[$news]['hidden']]);
+        self::assertSame(1, $options[20]['hidden']);
+    }
+
+    #[Test]
+    #[TestWith(['news'])]
+    #[TestWith(['News'])]
+    public function translationOfARetiredOptionStaysWithIt(string $tag): void
+    {
+        $this->createSiteWithFile(str_replace(", translations: { de: { title: 'Neuigkeiten' } }", '', self::TOPIC));
+        $this->sync();
+        $news = $this->options()[0]['uid'];
+        $this->addOption(20, 'News', 'Retired');
+        $this->addOption(21, 'News', 'Retired translation', language: 1, parent: 20);
+        $this->addOption(30, 'news', 'By hand', language: 1, parent: $news);
+        foreach ([20 => 'News@0', 21 => 'News@1'] as $uid => $identity) {
+            $this->getConnectionPool()->getConnectionForTable(FilterRecords::OPTION_TABLE)->update(FilterRecords::OPTION_TABLE, ['hidden' => 1], ['uid' => $uid]);
+            $this->getConnectionPool()->getConnectionForTable(ManagedRecordRepository::TRACKING_TABLE)->insert(
+                ManagedRecordRepository::TRACKING_TABLE,
+                ['site' => 'main', 'tablename' => FilterRecords::OPTION_TABLE, 'record_uid' => $uid, 'identity' => $identity, 'source_file' => '']
+            );
+        }
+
+        $this->writeFile(str_replace('      news:', '      ' . $tag . ':', self::TOPIC));
+        $this->sync();
+
+        $options = array_column($this->options(), null, 'uid');
+        self::assertSame([20, 1], [$options[21]['l10n_parent'], $options[21]['hidden']]);
+        self::assertSame([$news, 'Neuigkeiten'], [$options[30]['l10n_parent'], $options[30]['title']]);
+        self::assertStringContainsString('Nothing to change.', $this->sync());
+    }
+
+    #[Test]
+    public function translationOfARetiredOptionStaysWithItWhenTheOptionIsRecreated(): void
+    {
+        $this->createSiteWithFile(str_replace(", translations: { de: { title: 'Neuigkeiten' } }", '', self::TOPIC));
+        $this->sync();
+        $news = $this->options()[0]['uid'];
+        $this->addOption(21, 'News', 'Retired translation', language: 1, parent: 20);
+        $connection = $this->getConnectionPool()->getConnectionForTable(FilterRecords::OPTION_TABLE);
+        $connection->update(FilterRecords::OPTION_TABLE, ['hidden' => 1], ['uid' => 21]);
+        $connection->delete(FilterRecords::OPTION_TABLE, ['uid' => $news]);
+        $this->getConnectionPool()->getConnectionForTable(ManagedRecordRepository::TRACKING_TABLE)->insert(
+            ManagedRecordRepository::TRACKING_TABLE,
+            ['site' => 'main', 'tablename' => FilterRecords::OPTION_TABLE, 'record_uid' => 21, 'identity' => 'News@1', 'source_file' => '']
+        );
+
+        $this->writeFile(self::TOPIC);
+        $this->sync();
+
+        $options = array_column($this->options(), null, 'uid');
+        self::assertSame([20, 1], [$options[21]['l10n_parent'], $options[21]['hidden']]);
+        self::assertContains('Neuigkeiten', array_column($options, 'title'));
+        self::assertStringContainsString('Nothing to change.', $this->sync());
     }
 
     /**

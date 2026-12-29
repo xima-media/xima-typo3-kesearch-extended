@@ -14,7 +14,7 @@ final readonly class Change
      * @param string $key table and identity of the record
      * @param int $recordUid 0 for a record to create
      * @param array<string, int|string|Reference> $columns columns to write to the record
-     * @param array<string, int|string> $tracking columns to write to the tracking row, none if empty
+     * @param array<string, int|string|Reference> $tracking columns to write to the tracking row, none if empty
      * @param int $trackingUid 0 for a tracking row to create
      * @param list<int> $pageIds pages whose caches the write affects
      * @param array<string, int|string|Reference> $managedColumns all columns the file manages
