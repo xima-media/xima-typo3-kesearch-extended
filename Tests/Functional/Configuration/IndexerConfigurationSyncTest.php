@@ -488,6 +488,20 @@ final class IndexerConfigurationSyncTest extends FunctionalTestCase
     }
 
     #[Test]
+    public function newFilterOptionOfAProtectedConfigurationDoesNotEndTheProtection(): void
+    {
+        $protected = self::PAGES . "\n    index_content_with_restrictions: true";
+        $this->createSiteWithFile($protected);
+        $this->sync();
+        $this->get(Registry::class)->set('tx_kesearch', 'startTimeOfIndexer', time());
+
+        $this->writeFile($protected . "\n    filteroption: news\nfilters:\n  topic:\n    title: 'Topic'\n    options:\n      news: { title: 'News' }");
+
+        self::assertStringContainsString('updated: indexer configuration pages', $this->sync());
+        self::assertNull($this->get(Registry::class)->get(VocabularyBuilder::REGISTRY_UNPROTECTED_SINCE, '20'));
+    }
+
+    #[Test]
     public function indexerCannotStartWhileTheProtectionEnds(): void
     {
         $this->createSiteWithFile(self::PAGES . "\n    index_content_with_restrictions: true");

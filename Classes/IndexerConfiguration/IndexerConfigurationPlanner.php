@@ -201,7 +201,7 @@ final readonly class IndexerConfigurationPlanner
             $hide === [] ? [] : [(int)($record['pid'] ?? 0)],
             affectsIndex: $isUpdated || $hide !== [],
             payload: $indexer->configuration,
-            unprotectedFolder: $this->unprotectedFolder($tracked, $resolved),
+            unprotectedFolder: $this->unprotectedFolder($tracked, $indexer->configuration),
         );
     }
 
@@ -232,16 +232,16 @@ final readonly class IndexerConfigurationPlanner
 
     /**
      * @param array<string, mixed>|null $tracked
-     * @param array<string, mixed>|null $configuration what replaces the tracked one, null if not known yet
+     * @param array<string, mixed> $configuration what replaces the tracked one
      * @return int folder whose page rows may hold protected content the new configuration no longer marks, 0 if none
      */
-    private function unprotectedFolder(?array $tracked, ?array $configuration): int
+    private function unprotectedFolder(?array $tracked, array $configuration): int
     {
         $payload = (array)json_decode((string)($tracked['payload'] ?? ''), true);
         if (!$this->isProtecting($payload)) {
             return 0;
         }
-        $isStillProtected = $configuration !== null && $this->isProtecting($configuration)
+        $isStillProtected = $this->isProtecting($configuration)
             && (int)$configuration['storagepid'] === (int)$payload['storagepid'];
 
         return $isStillProtected ? 0 : (int)$payload['storagepid'];
