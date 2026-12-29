@@ -1260,6 +1260,24 @@ final class FilterSyncTest extends FunctionalTestCase
     }
 
     #[Test]
+    public function returningTranslationRemovedFromTheDatabaseIsCreatedWithoutASecondTrackingRow(): void
+    {
+        $this->createSiteWithFile(self::TOPIC);
+        $this->sync();
+        $translation = $this->options()[1]['uid'];
+        $identities = array_column($this->rows(ManagedRecordRepository::TRACKING_TABLE), 'identity');
+        $this->writeFile(str_replace(", translations: { de: { title: 'Neuigkeiten' } }", '', self::TOPIC));
+        self::assertStringContainsString('hidden, definition removed: option news@1', $this->sync());
+        $this->getConnectionPool()->getConnectionForTable(FilterRecords::OPTION_TABLE)->delete(FilterRecords::OPTION_TABLE, ['uid' => $translation]);
+
+        $this->writeFile(self::TOPIC);
+        $this->sync();
+
+        self::assertContains('Neuigkeiten', array_column($this->options(), 'title'));
+        self::assertSame($identities, array_column($this->rows(ManagedRecordRepository::TRACKING_TABLE), 'identity'));
+    }
+
+    #[Test]
     #[TestWith([true])]
     #[TestWith([false])]
     public function returningTranslationIsComparedWithTheRetiredOneOfTheSameOption(bool $isRemovedFromDatabase): void
