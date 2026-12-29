@@ -491,6 +491,49 @@ final class IndexerConfigurationSyncTest extends FunctionalTestCase
     }
 
     #[Test]
+    public function editThatIsNotWrittenYetKeepsItsMarkWhenTheProtectionOfAFileEnds(): void
+    {
+        $this->addRecord(6, ['startingpoints_recursive' => '30', 'index_content_with_restrictions' => 'yes']);
+        $this->addPageRow(20);
+        $this->createSiteWithFile(self::PAGES . "\n    index_content_with_restrictions: true");
+        $this->sync();
+        $this->get(PageProtectionRegistry::class)->markAsEdited($this->rows(self::TABLE)[0]);
+
+        $this->writeFile(self::PAGES);
+        $this->sync();
+        $this->update(6, ['hidden' => 1, 'index_content_with_restrictions' => 'no']);
+
+        self::assertSame(0, $this->vocabularyRecordsIndexedAt(time() + 60));
+    }
+
+    #[Test]
+    public function editThatIsNotWrittenYetKeepsItsMarkWhenAnUnusedProtectionEnds(): void
+    {
+        $this->addRecord(5, ['index_content_with_restrictions' => 'yes']);
+        $this->addPageRow(20);
+        $this->createSiteWithFile(self::PAGES . "\n    replaces: 5");
+        $this->sync();
+        $this->writeFile('indexer_configurations: {}');
+        $this->sync();
+        $this->edit(5, ['hidden' => 0], ['hidden' => 1]);
+        // Visible again after the sync found the folder unused, before it holds the lock.
+        $connection = $this->getConnectionPool()->getConnectionForTable(self::TABLE);
+        $connection->executeStatement(
+            'CREATE TRIGGER probe_enable AFTER INSERT ON sys_registry FOR EACH ROW'
+            . ' UPDATE ' . self::TABLE . " SET hidden = 0 WHERE uid = 5 AND NEW.entry_key = 'startTimeOfIndexer'"
+        );
+        try {
+            $this->sync();
+        } finally {
+            $connection->executeStatement('DROP TRIGGER probe_enable');
+        }
+        self::assertSame(0, $this->rows(self::TABLE)[0]['hidden']);
+        $this->update(5, ['hidden' => 1, 'index_content_with_restrictions' => 'no']);
+
+        self::assertSame(0, $this->vocabularyRecordsIndexedAt(time() + 60));
+    }
+
+    #[Test]
     public function restrictedContentEnabledWhileTheSyncIsWritingKeepsWordsOut(): void
     {
         $this->addRecord(5, ['index_content_with_restrictions' => 'yes']);
@@ -928,7 +971,7 @@ final class IndexerConfigurationSyncTest extends FunctionalTestCase
         return new VocabularyBuilder(
             $this->getConnectionPool(),
             $this->get(Vocabulary::class),
-            new PageProtection($this->getConnectionPool(), $this->get(PageProtectionRegistry::class), new IndexerConfigurationService([$provider])),
+            new PageProtection($this->get(PageProtectionRegistry::class), new IndexerConfigurationService([$provider])),
         );
     }
 

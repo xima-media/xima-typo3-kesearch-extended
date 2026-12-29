@@ -5,8 +5,6 @@ declare(strict_types=1);
 namespace Xima\XimaTypo3KesearchExtended\Suggestion;
 
 use Tpwd\KeSearch\Service\IndexerConfigurationService;
-use TYPO3\CMS\Core\Database\ConnectionPool;
-use Xima\XimaTypo3KesearchExtended\IndexerConfiguration\IndexerDefinitions;
 
 /**
  * Tells which storage folders may hold page rows with restricted content.
@@ -18,7 +16,6 @@ use Xima\XimaTypo3KesearchExtended\IndexerConfiguration\IndexerDefinitions;
 final readonly class PageProtection
 {
     public function __construct(
-        private ConnectionPool $connectionPool,
         private PageProtectionRegistry $registry,
         private IndexerConfigurationService $indexerConfigurations,
     ) {
@@ -50,13 +47,13 @@ final readonly class PageProtection
      * An edit is marked before it is written, and a mark is removed together
      * with the end of the protection. Reading in the same order misses neither.
      *
-     * @return array{inUse: array<int, int>, left: array<int, int>, ended: array<int, int>} by storage folder
+     * @return array{inUse: array<int, int>, left: array<int, int|string>, ended: array<int, int>} by storage folder
      */
     private function readFolders(): array
     {
         $inUse = [];
         $unused = [];
-        foreach ($this->findRecords() as $record) {
+        foreach ($this->registry->findRecords() as $record) {
             $folders = array_flip(PageProtectionRegistry::protectedFolders($record));
             if ($record['hidden'] || $record['deleted']) {
                 $unused += $folders;
@@ -72,20 +69,5 @@ final readonly class PageProtection
         $ended = $this->registry->findEnded();
 
         return ['inUse' => $inUse, 'left' => $edited + array_diff_key($unused, $ended), 'ended' => $ended];
-    }
-
-    /**
-     * @return list<array<string, mixed>>
-     */
-    private function findRecords(): array
-    {
-        $queryBuilder = $this->connectionPool->getQueryBuilderForTable(IndexerDefinitions::TABLE);
-        $queryBuilder->getRestrictions()->removeAll();
-
-        return $queryBuilder
-            ->select('type', 'index_content_with_restrictions', 'storagepid', 'hidden', 'deleted')
-            ->from(IndexerDefinitions::TABLE)
-            ->executeQuery()
-            ->fetchAllAssociative();
     }
 }
