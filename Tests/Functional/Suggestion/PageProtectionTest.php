@@ -158,7 +158,8 @@ final class PageProtectionTest extends FunctionalTestCase
         $connection = $this->getConnectionPool()->getConnectionForTable(self::INDEX);
         $connection->executeStatement(
             'CREATE TRIGGER probe_start AFTER INSERT ON sys_registry FOR EACH ROW'
-            . ' UPDATE ' . self::INDEX . " SET tstamp = UNIX_TIMESTAMP() WHERE orig_uid = 99 AND NEW.entry_key = 'startTimeOfIndexer'"
+            . ' UPDATE ' . self::INDEX . " SET tstamp = CAST(SUBSTRING_INDEX(SUBSTRING(NEW.entry_value, 3), ';', 1) AS UNSIGNED)"
+            . " WHERE orig_uid = 99 AND NEW.entry_key = 'startTimeOfIndexer'"
         );
         try {
             $this->index();
@@ -167,6 +168,20 @@ final class PageProtectionTest extends FunctionalTestCase
         }
 
         self::assertContains('Vanishedword', array_column($this->rows(self::INDEX), 'title'));
+        self::assertSame(['lantern', 'notebook'], $this->buildVocabulary());
+    }
+
+    #[Test]
+    public function runThatStartsInTheSecondTheProtectionEndedReturnsTheWords(): void
+    {
+        $this->edit(5, self::UNRESTRICTED);
+        $this->index();
+        // The start of a second leaves the run time to write its rows within it.
+        time_sleep_until(time() + 1);
+        $this->get(PageProtectionRegistry::class)->end([20], time());
+
+        $this->index();
+
         self::assertSame(['lantern', 'notebook'], $this->buildVocabulary());
     }
 

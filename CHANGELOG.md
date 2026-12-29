@@ -26,7 +26,7 @@ All notable changes to this project are documented in this file. The format foll
 
 ### Fixed
 
-- Spelling vocabulary: after an editor switches off restricted content in an indexer configuration, or changes its type or storage folder, the page words of the folder stay out until a full indexing run has replaced the records with restricted content, before they returned at once; the words of a folder whose configuration is hidden or deleted now return after a full indexing run too
+- Spelling vocabulary: after an editor switches off restricted content in an indexer configuration, or changes its type or storage folder, the page words of the folder stay out until a full indexing run has replaced the records with restricted content, before they returned at once; the words of a folder whose configuration is hidden or deleted now return after a full indexing run too. If restricted content was switched off before the update, start a full indexing run and then rebuild the vocabulary with `vendor/bin/typo3 kesearch-extended:vocabulary`
 
 ## [0.6.0] - 2026-12-27
 

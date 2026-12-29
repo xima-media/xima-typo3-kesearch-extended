@@ -30,13 +30,14 @@ final class FollowPageProtection
     /**
      * ke_search calls this at the start of every run, before it writes rows.
      *
-     * Rows of the run before can be as new as this second. Waiting for the next
-     * one tells them from the rows of this run.
+     * Stale rows can be as new as this second. Waiting for the next one tells
+     * them from the rows of this run.
      */
     public function registerAdditionalFields(): void
     {
         $this->protectedFolders = [];
-        if ($this->pageProtection->findFoldersToEnd() !== []) {
+        $protection = $this->pageProtection->read();
+        if ($protection['folders'] !== [] || max([0, ...$protection['unprotectedSince']]) >= time()) {
             time_sleep_until(time() + 1);
         }
     }
