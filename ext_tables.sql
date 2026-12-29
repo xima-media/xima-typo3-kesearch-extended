@@ -52,6 +52,7 @@ create table tx_ximatypo3kesearchextended_managed (
 	tablename varchar(64) default '' not null,
 	record_uid int(11) unsigned default '0' not null,
 	identity varchar(255) default '' not null,
+	parent varchar(255) default '' not null,
 	language int(11) default '0' not null,
 	source_file text,
 	file_hash char(64) default '' not null,

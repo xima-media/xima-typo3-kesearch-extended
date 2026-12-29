@@ -115,7 +115,7 @@ final readonly class ChangePlanner
             // by "replaces", or what belongs to a parent that changed.
             if ($tracked !== null && (
                 ($record->replaces > 0 && (int)($current['uid'] ?? 0) !== $record->replaces)
-                || ($parent !== null && $this->isDisplaced($record, $current, $parent, isset($relinked[$record->parent]), $trackedUids[FilterRecords::TABLE] ?? [], $isFree))
+                || ($parent !== null && $this->isDisplaced($record, $current, $parent, (string)$tracked['parent'], isset($relinked[$record->parent]), $isFree))
             )) {
                 $changes[] = $this->hide('hidden, replaced', $tracked, '', ['identity' => '']);
                 $replaced[$table][(int)$tracked['record_uid']] = $tracked;
@@ -399,10 +399,10 @@ final readonly class ChangePlanner
      *
      * @param array<string, mixed>|null $current null if the record was removed from the database
      * @param array<string, mixed> $parent
-     * @param array<int, bool> $ownedFilters uids of the filters that files own or owned
+     * @param string $syncedParent definition of the parent at the last synchronisation
      * @param \Closure(int): bool $isFree
      */
-    private function isDisplaced(ManagedRecord $record, ?array $current, array $parent, bool $isParentRelinked, array $ownedFilters, \Closure $isFree): bool
+    private function isDisplaced(ManagedRecord $record, ?array $current, array $parent, string $syncedParent, bool $isParentRelinked, \Closure $isFree): bool
     {
         if ($record->language > 0 && $record->parent !== '') {
             return $isParentRelinked && (int)($current['l10n_parent'] ?? 0) !== (int)$parent['uid'];
@@ -416,7 +416,7 @@ final readonly class ChangePlanner
         }
         // An option moves along with its definition, unless the filter has one with its tag.
         // Without such a move the other option was added by hand, which is a conflict.
-        if (!$isParentRelinked && ($current === null || !$this->isListedByOwnedFilter((int)$current['uid'], $ownedFilters))) {
+        if (!$isParentRelinked && $syncedParent === $record->parent) {
             return false;
         }
 
@@ -426,17 +426,6 @@ final readonly class ChangePlanner
                 && (int)$row['pid'] === (int)$record->value('pid')
                 && (int)$row['sys_language_uid'] === 0
                 && strcasecmp((string)$row['tag'], $record->value('tag')) === 0
-        ) !== [];
-    }
-
-    /**
-     * @param array<int, bool> $ownedFilters
-     */
-    private function isListedByOwnedFilter(int $optionUid, array $ownedFilters): bool
-    {
-        return array_filter(
-            $this->repository->findRecordsListing(FilterRecords::TABLE, 'options', $optionUid),
-            static fn (array $filter): bool => isset($ownedFilters[(int)$filter['uid']]) && (int)$filter['sys_language_uid'] === 0
         ) !== [];
     }
 
@@ -573,6 +562,7 @@ final readonly class ChangePlanner
         $tracking = [
             'site' => $site,
             'identity' => $record->identity,
+            'parent' => $record->parent,
             'language' => $record->language,
             'source_file' => $record->definition->file->name,
             'file_hash' => (string)hash_file('sha256', $record->definition->file->path),

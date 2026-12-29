@@ -1099,6 +1099,24 @@ final class FilterSyncTest extends FunctionalTestCase
     }
 
     #[Test]
+    public function optionMovedByHandAndReplacedIsReportedAsDuplicate(): void
+    {
+        $this->createSiteWithFile(self::TOPIC . "\n  other:\n    title: 'Other'\n");
+        $this->sync();
+        [$news, , $products] = array_column($this->options(), 'uid');
+        $this->addOption(30, 'news', 'By hand');
+        $connection = $this->getConnectionPool()->getConnectionForTable(FilterRecords::TABLE);
+        $connection->update(FilterRecords::TABLE, ['options' => (string)$news], ['title' => 'Other']);
+        $connection->update(FilterRecords::TABLE, ['options' => '30,' . $products], ['title' => 'Topic']);
+        $tracking = $this->rows(ManagedRecordRepository::TRACKING_TABLE);
+
+        $output = $this->sync(expectedExitCode: 1);
+
+        self::assertStringContainsString('filters.topic.options.news: The tag is already used by the option with uid 30', $output);
+        self::assertSame($tracking, $this->rows(ManagedRecordRepository::TRACKING_TABLE));
+    }
+
+    #[Test]
     public function optionMovedByTheFileGivesWayToTheOwnOptionOfTheFilter(): void
     {
         $content = self::TOPIC . "\n  other:\n    title: 'Other'\n";
