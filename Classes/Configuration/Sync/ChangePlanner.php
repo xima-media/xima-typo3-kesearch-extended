@@ -26,6 +26,7 @@ final readonly class ChangePlanner
      */
     public function plan(string $site, array $records, array $types, array $disabled, array $releasedSites): array
     {
+        $existingOptions = new FilterOptions($this->repository);
         $defined = [];
         $reserved = [];
         $optionKeys = [];
@@ -135,7 +136,7 @@ final readonly class ChangePlanner
             // by "replaces", or what belongs to a parent that changed.
             if ($tracked !== null && (
                 ($record->replaces > 0 && (int)($current['uid'] ?? 0) !== $record->replaces)
-                || ($parent !== null && $this->isDisplaced($record, $current, $parent, $keepsParent, isset($relinked[$record->parent]), $isFree))
+                || ($parent !== null && $this->isDisplaced($record, $current, $parent, $keepsParent, isset($relinked[$record->parent]), $isFree, $existingOptions))
             )) {
                 $changes[] = $this->hide('hidden, replaced', $tracked, '', ['identity' => '']);
                 $replaced[$table][(int)$tracked['record_uid']] = $tracked;
@@ -165,7 +166,7 @@ final readonly class ChangePlanner
                     $adopted[$key] = true;
                 }
             } else {
-                $current = $this->findAdoptable($record, $parent, $types, $isFree, $collides);
+                $current = $this->findAdoptable($record, $parent, $types, $isFree, $collides, $existingOptions);
                 if ($current instanceof ConfigurationError) {
                     $errors[] = $current;
                     $unresolved[$key] = true;
@@ -196,7 +197,7 @@ final readonly class ChangePlanner
             if (isset($unresolved[$key])) {
                 continue;
             }
-            $conflict = $types[$record->table]->findConflict($record, $rows[$record->parent] ?? null, $rows[$key] ?? null, $collides);
+            $conflict = $types[$record->table]->findConflict($record, $rows[$record->parent] ?? null, $rows[$key] ?? null, $collides, $existingOptions);
             if ($conflict instanceof ConfigurationError) {
                 $errors[] = $conflict;
             }
@@ -392,11 +393,11 @@ final readonly class ChangePlanner
      * @param \Closure(string, array<string, mixed>): bool $collides
      * @return array<string, mixed>|ConfigurationError|null
      */
-    private function findAdoptable(ManagedRecord $record, ?array $parent, array $types, \Closure $isFree, \Closure $collides): array|ConfigurationError|null
+    private function findAdoptable(ManagedRecord $record, ?array $parent, array $types, \Closure $isFree, \Closure $collides, FilterOptions $existingOptions): array|ConfigurationError|null
     {
         // Translations are recognised by their default record, everything else by its type.
         if ($record->language <= 0 || $record->parent === '') {
-            return $types[$record->table]->findAdoptable($record, $parent, $isFree, $collides);
+            return $types[$record->table]->findAdoptable($record, $parent, $isFree, $collides, $existingOptions);
         }
         if ($parent === null) {
             return null;
@@ -422,7 +423,7 @@ final readonly class ChangePlanner
      * @param bool $keepsParent whether the parent is the record it was at the last synchronisation
      * @param \Closure(int): bool $isFree
      */
-    private function isDisplaced(ManagedRecord $record, ?array $current, array $parent, bool $keepsParent, bool $isParentRelinked, \Closure $isFree): bool
+    private function isDisplaced(ManagedRecord $record, ?array $current, array $parent, bool $keepsParent, bool $isParentRelinked, \Closure $isFree, FilterOptions $existingOptions): bool
     {
         if ($record->language > 0 && $record->parent !== '') {
             return $isParentRelinked && (int)($current['l10n_parent'] ?? 0) !== (int)$parent['uid'];
@@ -441,11 +442,8 @@ final readonly class ChangePlanner
         }
 
         return array_filter(
-            $this->repository->findRecordsByUids($record->table, $attached),
-            static fn (array $row): bool => $isFree((int)$row['uid'])
-                && (int)$row['pid'] === (int)$record->value('pid')
-                && (int)$row['sys_language_uid'] === 0
-                && strcasecmp((string)$row['tag'], $record->value('tag')) === 0
+            $existingOptions->findInFolder((int)$record->value('pid'), 0, $record->value('tag')),
+            static fn (array $row): bool => $isFree((int)$row['uid']) && in_array((int)$row['uid'], $attached, true)
         ) !== [];
     }
 

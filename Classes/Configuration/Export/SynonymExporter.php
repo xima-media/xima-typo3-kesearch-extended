@@ -7,6 +7,7 @@ namespace Xima\XimaTypo3KesearchExtended\Configuration\Export;
 use Xima\XimaTypo3KesearchExtended\Configuration\Sync\ConfigurationError;
 use Xima\XimaTypo3KesearchExtended\Configuration\Sync\ConfigurationFile;
 use Xima\XimaTypo3KesearchExtended\Configuration\Sync\Definition;
+use Xima\XimaTypo3KesearchExtended\Configuration\Sync\FilterOptions;
 use Xima\XimaTypo3KesearchExtended\Configuration\Sync\ManagedRecordRepository;
 use Xima\XimaTypo3KesearchExtended\Configuration\Sync\SynonymRecords;
 use Xima\XimaTypo3KesearchExtended\Synonym\SynonymGroup;
@@ -81,7 +82,7 @@ final readonly class SynonymExporter implements RecordExporter
         [$records] = $this->synonymRecords->build([$definition], $context->site, $context->storagePid);
         $isFree = static fn (int $uid): bool => !$context->isLinked(SynonymRepository::TABLE, $uid);
         foreach ($records as $record) {
-            $found = $this->synonymRecords->findAdoptable($record, null, $isFree, static fn (): bool => false);
+            $found = $this->synonymRecords->findAdoptable($record, null, $isFree, static fn (): bool => false, new FilterOptions($this->repository));
             if ($found instanceof ConfigurationError) {
                 return $found;
             }

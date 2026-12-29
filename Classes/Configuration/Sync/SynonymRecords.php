@@ -91,7 +91,7 @@ final readonly class SynonymRecords implements RecordType
         return [$records, $errors, $warnings];
     }
 
-    public function findAdoptable(ManagedRecord $record, ?array $parent, \Closure $isFree, \Closure $collides): array|ConfigurationError|null
+    public function findAdoptable(ManagedRecord $record, ?array $parent, \Closure $isFree, \Closure $collides, FilterOptions $existingOptions): array|ConfigurationError|null
     {
         // A group holds the same set of terms, in any order and case.
         $terms = $this->comparableTerms($record->value('terms'));
@@ -108,7 +108,7 @@ final readonly class SynonymRecords implements RecordType
         return $candidates[0] ?? null;
     }
 
-    public function findConflict(ManagedRecord $record, ?array $parent, ?array $current, \Closure $collides): ?ConfigurationError
+    public function findConflict(ManagedRecord $record, ?array $parent, ?array $current, \Closure $collides, FilterOptions $existingOptions): ?ConfigurationError
     {
         return null;
     }

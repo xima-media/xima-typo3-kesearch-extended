@@ -188,14 +188,15 @@ final readonly class FilterRecords implements RecordType
 
         return $missing;
     }
-    public function findAdoptable(ManagedRecord $record, ?array $parent, \Closure $isFree, \Closure $collides): array|ConfigurationError|null
+
+    public function findAdoptable(ManagedRecord $record, ?array $parent, \Closure $isFree, \Closure $collides, FilterOptions $existingOptions): array|ConfigurationError|null
     {
         return $record->table === self::TABLE
             ? $this->findAdoptableFilter($record, $isFree)
-            : $this->findAdoptableOption($record, $parent, $isFree, $collides);
+            : $this->findAdoptableOption($record, $parent, $isFree, $collides, $existingOptions);
     }
 
-    public function findConflict(ManagedRecord $record, ?array $parent, ?array $current, \Closure $collides): ?ConfigurationError
+    public function findConflict(ManagedRecord $record, ?array $parent, ?array $current, \Closure $collides, FilterOptions $existingOptions): ?ConfigurationError
     {
         if ($record->table !== self::OPTION_TABLE || $record->language !== 0) {
             return null;
@@ -205,30 +206,17 @@ final readonly class FilterRecords implements RecordType
         $storagePid = (int)$record->value('pid');
         $tag = $record->value('tag');
         $foreign = $parent === null ? [] : array_filter(
-            $this->foreignOptions($parent, $storagePid),
-            static fn (array $row): bool => (int)$row['uid'] !== (int)($current['uid'] ?? 0) && strcasecmp((string)$row['tag'], $tag) === 0
+            $existingOptions->findOfFilter($parent, $tag),
+            static fn (array $row): bool => (int)$row['pid'] !== $storagePid && (int)$row['uid'] !== (int)($current['uid'] ?? 0)
         );
         // Options for all languages cannot be adopted, wherever they are assigned.
-        $inFolder = [...$this->findOptionsByTag($record), ...$this->findOptionsByTag($record, -1)];
+        $inFolder = [...$existingOptions->findInFolder($storagePid, 0, $tag), ...$existingOptions->findInFolder($storagePid, -1, $tag)];
         $candidates = [
             ...array_filter($inFolder, static fn (array $row): bool => $collides(self::OPTION_TABLE, $row)),
             ...$foreign,
         ];
 
         return $candidates === [] ? null : $this->tagConflict($record, $candidates);
-    }
-
-    /**
-     * @return list<array<string, mixed>> options of the storage folder with the tag of the record
-     */
-    private function findOptionsByTag(ManagedRecord $record, int $languageId = 0): array
-    {
-        $tag = $record->value('tag');
-
-        return array_values(array_filter(
-            $this->repository->findRecords(self::OPTION_TABLE, (int)$record->value('pid'), $languageId),
-            static fn (array $row): bool => strcasecmp((string)$row['tag'], $tag) === 0
-        ));
     }
 
     /**
@@ -268,7 +256,7 @@ final readonly class FilterRecords implements RecordType
             if (!$isFree((int)$row['uid'])) {
                 continue;
             }
-            $optionRows = $this->repository->findRecordsByUids(self::OPTION_TABLE, $this->uids((string)$row['options']));
+            $optionRows = $this->repository->findRecordsByUids(self::OPTION_TABLE, self::uids((string)$row['options']));
             // An option of another folder cannot be adopted, so neither can its filter.
             if ($this->comparableTags(array_map(strval(...), array_column($optionRows, 'tag'))) !== $tags
                 || $this->comparableTags(array_map(strval(...), array_column($this->foreignOptions($row, $storagePid), 'tag'))) !== []
@@ -297,7 +285,7 @@ final readonly class FilterRecords implements RecordType
     private function foreignOptions(array $filter, int $storagePid): array
     {
         return array_values(array_filter(
-            $this->repository->findRecordsByUids(self::OPTION_TABLE, $this->uids((string)$filter['options'])),
+            $this->repository->findRecordsByUids(self::OPTION_TABLE, self::uids((string)$filter['options'])),
             static fn (array $option): bool => (int)$option['pid'] !== $storagePid
         ));
     }
@@ -308,16 +296,16 @@ final readonly class FilterRecords implements RecordType
      * @param \Closure(string, array<string, mixed>): bool $collides
      * @return array<string, mixed>|ConfigurationError|null
      */
-    private function findAdoptableOption(ManagedRecord $record, ?array $filter, \Closure $isFree, \Closure $collides): array|ConfigurationError|null
+    private function findAdoptableOption(ManagedRecord $record, ?array $filter, \Closure $isFree, \Closure $collides, FilterOptions $existingOptions): array|ConfigurationError|null
     {
         $candidates = array_values(array_filter(
-            $this->findOptionsByTag($record),
+            $existingOptions->findInFolder((int)$record->value('pid'), 0, $record->value('tag')),
             static fn (array $row): bool => $isFree((int)$row['uid'])
         ));
         if ($candidates === []) {
             return null;
         }
-        $attached = $filter === null ? [] : $this->uids((string)$filter['options']);
+        $attached = $filter === null ? [] : self::uids((string)$filter['options']);
         $isAttached = static fn (array $row): bool => in_array((int)$row['uid'], $attached, true);
         if (array_filter($candidates, $isAttached) !== []) {
             $candidates = array_values(array_filter($candidates, static fn (array $row): bool => $isAttached($row) || $collides(self::OPTION_TABLE, $row)));
@@ -515,7 +503,7 @@ final readonly class FilterRecords implements RecordType
     /**
      * @return list<int>
      */
-    private function uids(string $list): array
+    public static function uids(string $list): array
     {
         return array_values(array_filter(array_map(intval(...), explode(',', $list))));
     }

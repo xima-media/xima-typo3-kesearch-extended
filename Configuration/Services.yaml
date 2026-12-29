@@ -17,7 +17,7 @@ services:
       - '../Classes/Backend/ZeroResults/{KeywordPrefill,ReportRow}.php'
       - '../Classes/IndexerConfiguration/IndexerDefinition.php'
       - '../Classes/Configuration/Export/{ExportContext,ExportResult}.php'
-      - '../Classes/Configuration/Sync/{Change,ConfigurationError,ConfigurationFile,Definition,LanguageCodes,ManagedRecord,Reference,SiteResult}.php'
+      - '../Classes/Configuration/Sync/{Change,ConfigurationError,ConfigurationFile,Definition,FilterOptions,LanguageCodes,ManagedRecord,Reference,SiteResult}.php'
       - '../Classes/Integration/External/{ExternalDocument,ExternalSourceIndexerHook,ExternalSourceReport,FailedDocument,InvalidSourceConfigurationException,SourceConfiguration,SourceUnavailableException}.php'
       - '../Classes/Integration/External/Sitemap/{CssSelector,HtmlPage,UrlFailedException,UrlRejectedException}.php'
       - '../Classes/Query/GlobalRequest.php'

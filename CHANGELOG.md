@@ -8,6 +8,7 @@ All notable changes to this project are documented in this file. The format foll
 
 ### Added
 
+- Synchronising many filter options stays fast: the existing options are read a fixed number of times per site instead of for every option in the files
 - Options of custom indexers in YAML files keep their type, `1.0` stays a float
 - Page words of a storage folder return to the spelling vocabulary with the full indexing run after a file replaced a backend indexer configuration with restricted content or ended its protection; replacing one by an unrestricted definition waits until the indexer is idle, a new filter option on a protected definition does not
 - Changes by hand to filter options from files: a second option with the same tag and a translation created in place of a deleted one are reported instead of being written, `replaces` adopts the option of its filter if the file's own option was removed from the database, an option keeps its record when only the case of its tag changes, and the records of a removed site stay taken until their release succeeds

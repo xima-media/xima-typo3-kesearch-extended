@@ -7,6 +7,7 @@ namespace Xima\XimaTypo3KesearchExtended\Configuration\Export;
 use Tpwd\KeSearch\Lib\SearchHelper;
 use Xima\XimaTypo3KesearchExtended\Configuration\Sync\ConfigurationFile;
 use Xima\XimaTypo3KesearchExtended\Configuration\Sync\Definition;
+use Xima\XimaTypo3KesearchExtended\Configuration\Sync\FilterOptions;
 use Xima\XimaTypo3KesearchExtended\Configuration\Sync\FilterRecords;
 use Xima\XimaTypo3KesearchExtended\Configuration\Sync\ManagedRecordRepository;
 
@@ -262,7 +263,7 @@ final readonly class FilterExporter implements RecordExporter
         $definition = new Definition($this->filterRecords->section(), 'export', $values, new ConfigurationFile('', 'export', true));
         [$records] = $this->filterRecords->build([$definition], $context->site, $context->storagePid);
         $isFree = static fn (int $candidate): bool => !$context->isLinked(self::TABLE, $candidate);
-        $found = isset($records[0]) ? $this->filterRecords->findAdoptable($records[0], null, $isFree, static fn (): bool => false) : null;
+        $found = isset($records[0]) ? $this->filterRecords->findAdoptable($records[0], null, $isFree, static fn (): bool => false, new FilterOptions($this->repository)) : null;
 
         return is_array($found) && (int)$found['uid'] === $uid;
     }
