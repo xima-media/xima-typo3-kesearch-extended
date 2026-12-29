@@ -11,6 +11,8 @@ use Xima\XimaTypo3KesearchExtended\IndexerConfiguration\IndexerConfigurationPlan
 use Xima\XimaTypo3KesearchExtended\IndexerConfiguration\IndexerDefinitions;
 use Xima\XimaTypo3KesearchExtended\IndexerConfiguration\IndexerLock;
 use Xima\XimaTypo3KesearchExtended\Ranking\PageRankingPlanner;
+use Xima\XimaTypo3KesearchExtended\Suggestion\PageProtection;
+use Xima\XimaTypo3KesearchExtended\Suggestion\ProtectionCutoffs;
 
 /**
  * Brings the records in line with the files, site by site. A site with an error
@@ -18,6 +20,8 @@ use Xima\XimaTypo3KesearchExtended\Ranking\PageRankingPlanner;
  */
 final readonly class ConfigurationSynchronizer
 {
+    private const INDEXER_IS_RUNNING = 'The protection of page content cannot end while the indexer is running, try again afterwards.';
+
     public function __construct(
         private ConfigurationFiles $files,
         private ConfigurationReader $reader,
@@ -31,6 +35,8 @@ final readonly class ConfigurationSynchronizer
         private ManagedRecordRepository $repository,
         private SiteFinder $siteFinder,
         private FeatureSettings $featureSettings,
+        private PageProtection $pageProtection,
+        private ProtectionCutoffs $protectionCutoffs,
     ) {
     }
 
@@ -50,7 +56,8 @@ final readonly class ConfigurationSynchronizer
             }
         }
 
-        $results = [];
+        // Before the sites, as they may drop the links to the changed records.
+        $results = $this->endProtectionOfRecordsChangedByHand($dryRun);
         $trackedSites = $this->repository->findTrackedSites();
         // Sites without files come first: their records are free to adopt, for
         // example by a site that was renamed or took over the files.
@@ -94,6 +101,35 @@ final readonly class ConfigurationSynchronizer
         array_push($results, ...array_values($siteResults));
 
         return $results;
+    }
+
+    /**
+     * A backend configuration a file took the place of may have been edited and
+     * indexed since then, which belongs to no site and no change of a file.
+     *
+     * @return list<SiteResult>
+     */
+    private function endProtectionOfRecordsChangedByHand(bool $dryRun): array
+    {
+        $name = 'page protection';
+        try {
+            $linkedUids = array_map(intval(...), array_column($this->repository->findTracking(IndexerDefinitions::TABLE), 'record_uid'));
+            $folders = $this->pageProtection->findFoldersChangedByHand($linkedUids);
+            if ($folders === []) {
+                return [];
+            }
+            $isIdle = $dryRun
+                ? !$this->indexerLock->isHeld()
+                : $this->indexerLock->runWhileIdle(fn () => $this->protectionCutoffs->set($folders));
+            if (!$isIdle) {
+                return [new SiteResult($name, errors: [new ConfigurationError('', '', self::INDEXER_IS_RUNNING, true)])];
+            }
+
+            return [new SiteResult($name, warnings: ['A replaced indexer configuration was edited in the backend. The page words of storage folder ' . implode(', ', $folders) . ' return to the spelling vocabulary with the next full indexing run.'])];
+        } catch (\Throwable $exception) {
+            // Typically the database schema is not updated yet during a deployment.
+            return [new SiteResult($name, errors: [new ConfigurationError('', '', $exception->getMessage(), true)])];
+        }
     }
 
     /**
@@ -178,7 +214,7 @@ final readonly class ConfigurationSynchronizer
             array_push($changes, ...$rankingChanges);
             $this->repository->assertOneConnection($changes);
             if (!$this->apply($changes, $uids, $dryRun)) {
-                return new SiteResult($identifier, [], [new ConfigurationError('', 'site ' . $identifier, 'The protection of page content cannot end while the indexer is running, try again afterwards.', true)], $warnings);
+                return new SiteResult($identifier, [], [new ConfigurationError('', 'site ' . $identifier, self::INDEXER_IS_RUNNING, true)], $warnings);
             }
 
             return new SiteResult($identifier, $changes, [], $warnings);

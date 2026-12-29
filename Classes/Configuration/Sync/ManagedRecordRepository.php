@@ -10,10 +10,9 @@ use TYPO3\CMS\Core\Database\Connection;
 use TYPO3\CMS\Core\Database\ConnectionPool;
 use TYPO3\CMS\Core\Database\Query\QueryBuilder;
 use TYPO3\CMS\Core\Database\ReferenceIndex;
-use TYPO3\CMS\Core\Registry;
 use Xima\XimaTypo3KesearchExtended\IndexerConfiguration\IndexerDefinitions;
 use Xima\XimaTypo3KesearchExtended\Ranking\RankingField;
-use Xima\XimaTypo3KesearchExtended\Suggestion\VocabularyBuilder;
+use Xima\XimaTypo3KesearchExtended\Suggestion\ProtectionCutoffs;
 use Xima\XimaTypo3KesearchExtended\Synonym\SynonymRepository;
 
 /**
@@ -30,7 +29,7 @@ final readonly class ManagedRecordRepository
         private ConnectionPool $connectionPool,
         private ReferenceIndex $referenceIndex,
         private CacheManager $cacheManager,
-        private Registry $registry,
+        private ProtectionCutoffs $protectionCutoffs,
     ) {
     }
 
@@ -264,20 +263,19 @@ final readonly class ManagedRecordRepository
         $connection = $this->connectionPool->getConnectionForTable(self::TRACKING_TABLE);
         $tags = [];
         $connection->transactional(function () use ($changes, $uids, $connection, &$tags): void {
-            $now = time();
             // New records first, so that every reference between records can be resolved.
             $created = [];
             foreach ($changes as $index => $change) {
                 if ($change->recordUid === 0 && $change->columns !== []) {
                     $columns = array_filter($change->columns, static fn (mixed $value): bool => !$value instanceof Reference);
-                    $connection->insert($change->table, [...$columns, 'crdate' => $now, 'tstamp' => $now]);
+                    $connection->insert($change->table, [...$columns, 'crdate' => time(), 'tstamp' => time()]);
                     $uids[$change->key] = $created[$index] = (int)$connection->lastInsertId();
                 }
             }
             foreach ($changes as $index => $change) {
                 $recordUid = $created[$index] ?? $change->recordUid;
                 if ($change->columns !== []) {
-                    $columns = ['tstamp' => $now, ...(array)Reference::resolveColumns($change->columns, $uids)];
+                    $columns = ['tstamp' => time(), ...(array)Reference::resolveColumns($change->columns, $uids)];
                     $connection->update($change->table, $columns, ['uid' => $recordUid]);
                     // Only new options get a slug: filter URLs of existing ones stay.
                     if (isset($created[$index]) && $change->table === FilterRecords::OPTION_TABLE) {
@@ -290,13 +288,13 @@ final readonly class ManagedRecordRepository
                         $tags[] = 'pageId_' . $pageId;
                     }
                 }
-                foreach ($change->unprotectedFolders as $folder) {
-                    $this->registry->set(VocabularyBuilder::REGISTRY_UNPROTECTED_SINCE, (string)$folder, $now);
+                if ($change->unprotectedFolders !== []) {
+                    $this->protectionCutoffs->set($change->unprotectedFolders);
                 }
                 if ($change->tracking === []) {
                     continue;
                 }
-                $tracking = [...(array)Reference::resolveColumns($change->tracking, $uids), 'record_uid' => $recordUid, 'tstamp' => $now];
+                $tracking = [...(array)Reference::resolveColumns($change->tracking, $uids), 'record_uid' => $recordUid, 'tstamp' => time()];
                 if ($change->payload !== []) {
                     $tracking['payload'] = json_encode(Reference::resolveColumns($change->payload, $uids), JSON_THROW_ON_ERROR | JSON_PRESERVE_ZERO_FRACTION);
                 }
