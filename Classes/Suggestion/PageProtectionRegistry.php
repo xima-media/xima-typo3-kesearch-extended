@@ -106,17 +106,23 @@ final readonly class PageProtectionRegistry
 
     /**
      * Until the save is finished, the protection of its folders does not end:
-     * nobody else can see yet that the record is about to protect them.
+     * nobody else can see yet that the record is about to protect them. The new
+     * marks replace those of finished saves.
      *
      * @param list<int> $folders
      * @return list<string> marks to finish the save with
      */
     public function startSave(array $folders): array
     {
+        // Read before the own marks are set, so that two saves never replace each other's.
+        $edited = $this->findEdited();
         $marks = [];
         foreach ($folders as $folder) {
             $marks[] = $mark = $folder . ':' . StringUtility::getUniqueId();
             $this->registry->set(self::EDITED, $mark, time() + self::SECONDS_TO_SAVE);
+            foreach (array_keys($edited[$folder] ?? [], 0, true) as $finishedMark) {
+                $this->registry->remove(self::EDITED, (string)$finishedMark);
+            }
         }
 
         return $marks;

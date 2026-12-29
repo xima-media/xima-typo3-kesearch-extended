@@ -624,6 +624,18 @@ final class IndexerConfigurationSyncTest extends FunctionalTestCase
     }
 
     #[Test]
+    public function repeatedSavesOfAConfigurationInUseLeaveOneMark(): void
+    {
+        $this->addRecord(5, ['index_content_with_restrictions' => 'yes', 'startingpoints_recursive' => '30']);
+        $this->createSiteWithFile(self::PAGES);
+        $this->sync();
+
+        $this->edit(5, ['title' => 'First'], ['title' => 'Second'], ['title' => 'Second']);
+
+        self::assertCount(1, $this->get(PageProtectionRegistry::class)->findEdited()[20]);
+    }
+
+    #[Test]
     public function unfinishedSaveKeepsItsMarkWhenTheProtectionOfAFileEnds(): void
     {
         $this->addPageRow(20);
