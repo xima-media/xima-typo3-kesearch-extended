@@ -238,11 +238,14 @@ successful import and shows them with its "YAML" badge in the backend module
 "Search (ke_search)". A broken file therefore never removes a configuration from
 an indexing run, which would delete its index records.
 
-A change that ends ``index_content_with_restrictions`` for a storage folder is
-an error while the indexer is running: the running indexer would still write
-protected content. Synchronise again afterwards. An indexer that starts while
-such a change is written waits for it. The page words of that folder stay out of
-the :ref:`spelling vocabulary <spelling-vocabulary>` until it is indexed again.
+A change that ends ``index_content_with_restrictions`` for a storage folder,
+also by replacing a backend configuration that has it, is an error while the
+indexer is running: the running indexer would still write protected content.
+Synchronise again afterwards. An indexer that starts while such a change is
+written waits for it. The page words of that folder stay out of the
+:ref:`spelling vocabulary <spelling-vocabulary>` until it is indexed again. If
+the replaced configuration is edited or deleted in the backend later, they stay
+out until the next synchronisation and a full indexing run after it.
 
 Fields of this extension
 ------------------------

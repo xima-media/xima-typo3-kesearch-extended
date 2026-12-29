@@ -199,7 +199,7 @@ final readonly class ConfigurationSynchronizer
      */
     private function apply(array $changes, array $uids, bool $dryRun): bool
     {
-        $endsProtection = array_filter($changes, static fn (Change $change): bool => $change->unprotectedFolder > 0) !== [];
+        $endsProtection = array_filter($changes, static fn (Change $change): bool => $change->unprotectedFolders !== []) !== [];
         if ($dryRun) {
             return !$endsProtection || !$this->indexerLock->isHeld();
         }

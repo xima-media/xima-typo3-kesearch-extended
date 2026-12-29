@@ -186,7 +186,11 @@ final readonly class IndexerConfigurationPlanner
             $hide !== [] => 'repaired',
             default => '',
         };
-        if ($action === '' && (int)($tracked['record_uid'] ?? 0) === $uid && array_intersect_assoc($tracking, array_map(strval(...), $tracked)) == $tracking) {
+        $unprotectedFolders = array_values(array_unique([
+            ...$this->unprotectedFolders((array)json_decode((string)($tracked['payload'] ?? ''), true), $indexer->configuration),
+            ...$this->unprotectedFolders($this->findRecordIndexedMeanwhile($record, $tracked), $indexer->configuration),
+        ]));
+        if ($action === '' && $unprotectedFolders === [] && (int)($tracked['record_uid'] ?? 0) === $uid && array_intersect_assoc($tracking, array_map(strval(...), $tracked)) == $tracking) {
             return null;
         }
 
@@ -201,7 +205,7 @@ final readonly class IndexerConfigurationPlanner
             $hide === [] ? [] : [(int)($record['pid'] ?? 0)],
             affectsIndex: $isUpdated || $hide !== [],
             payload: $indexer->configuration,
-            unprotectedFolder: $this->unprotectedFolder($tracked, $indexer->configuration),
+            unprotectedFolders: $unprotectedFolders,
         );
     }
 
@@ -226,25 +230,43 @@ final readonly class IndexerConfigurationPlanner
             ['source_file' => $sourceFile, 'payload' => ''],
             (int)$row['uid'],
             affectsIndex: (string)$row['payload'] !== '',
-            unprotectedFolder: $this->unprotectedFolder($row, []),
+            unprotectedFolders: $this->unprotectedFolders((array)json_decode((string)$row['payload'], true), []),
         );
     }
 
     /**
+     * A record that was visible or changed since the last synchronisation may
+     * have been indexed, also if it is hidden or deleted again.
+     *
+     * @param array<string, mixed>|null $record the record the file takes the place of
      * @param array<string, mixed>|null $tracked
-     * @param array<string, mixed> $configuration what replaces the tracked one
-     * @return int folder whose page rows may hold protected content the new configuration no longer marks, 0 if none
+     * @return array<string, mixed> empty if there is none
      */
-    private function unprotectedFolder(?array $tracked, array $configuration): int
+    private function findRecordIndexedMeanwhile(?array $record, ?array $tracked): array
     {
-        $payload = (array)json_decode((string)($tracked['payload'] ?? ''), true);
-        if (!$this->isProtecting($payload)) {
-            return 0;
+        $linkedUid = (int)($tracked['record_uid'] ?? 0);
+        if ($record !== null && (!$record['hidden'] || (int)$record['uid'] !== $linkedUid)) {
+            return $record;
         }
-        $isStillProtected = $this->isProtecting($configuration)
-            && (int)$configuration['storagepid'] === (int)$payload['storagepid'];
+        if ($tracked === null || $linkedUid === 0) {
+            return [];
+        }
+        $linked = $record ?? $this->repository->findRecord(IndexerDefinitions::TABLE, $linkedUid);
 
-        return $isStillProtected ? 0 : (int)$payload['storagepid'];
+        return $linked !== null && (int)$linked['tstamp'] > (int)$tracked['tstamp'] ? $linked : [];
+    }
+
+    /**
+     * @param array<mixed> $former configuration that may have been indexed
+     * @param array<string, mixed> $configuration what replaces it
+     * @return list<int> folders whose page rows may hold protected content the new configuration no longer marks
+     */
+    private function unprotectedFolders(array $former, array $configuration): array
+    {
+        $isStillProtected = $this->isProtecting($configuration)
+            && (int)$configuration['storagepid'] === (int)($former['storagepid'] ?? 0);
+
+        return $this->isProtecting($former) && !$isStillProtected ? [(int)$former['storagepid']] : [];
     }
 
     /**

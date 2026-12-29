@@ -244,7 +244,7 @@ final readonly class ManagedRecordRepository
         foreach ($changes as $change) {
             $tables = $change->columns === [] ? [] : [$change->table];
             // The cutoff of an ending protection is kept in the registry.
-            if ($change->unprotectedFolder > 0) {
+            if ($change->unprotectedFolders !== []) {
                 $tables[] = 'sys_registry';
             }
             foreach ($tables as $table) {
@@ -289,8 +289,8 @@ final readonly class ManagedRecordRepository
                         $tags[] = 'pageId_' . $pageId;
                     }
                 }
-                if ($change->unprotectedFolder > 0) {
-                    $this->registry->set(VocabularyBuilder::REGISTRY_UNPROTECTED_SINCE, (string)$change->unprotectedFolder, time());
+                foreach ($change->unprotectedFolders as $folder) {
+                    $this->registry->set(VocabularyBuilder::REGISTRY_UNPROTECTED_SINCE, (string)$folder, time());
                 }
                 if ($change->tracking === []) {
                     continue;

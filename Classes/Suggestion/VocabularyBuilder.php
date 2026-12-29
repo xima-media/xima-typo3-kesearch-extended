@@ -104,7 +104,7 @@ final readonly class VocabularyBuilder
      */
     private function readProtection(): array
     {
-        $folders = $this->findFoldersWithProtectedPageContent();
+        $protectedFolders = $this->findFoldersWithProtectedPageContent();
 
         $queryBuilder = $this->connectionPool->getQueryBuilderForTable('sys_registry');
         $entries = $queryBuilder
@@ -118,6 +118,12 @@ final readonly class VocabularyBuilder
         foreach ($entries as $folder => $value) {
             $unprotectedSince[(int)$folder] = (int)unserialize((string)$value, ['allowed_classes' => false]);
         }
+
+        $folders = array_keys(array_filter(
+            $protectedFolders,
+            static fn (int $changedAt, int $folder): bool => $changedAt > ($unprotectedSince[$folder] ?? -1),
+            ARRAY_FILTER_USE_BOTH
+        ));
 
         return ['folders' => $folders, 'unprotectedSince' => $unprotectedSince];
     }
@@ -155,32 +161,41 @@ final readonly class VocabularyBuilder
 
     /**
      * Includes hidden and deleted configurations, because the rows they wrote
-     * stay in the index until a full indexing run.
+     * stay in the index until a full indexing run. One that did not change since
+     * the protection of its folder ended has written no rows after that.
      *
-     * @return list<int>
+     * @return array<int, int> by storage folder, the last change of its configurations, PHP_INT_MAX if one is in use
      */
     private function findFoldersWithProtectedPageContent(): array
     {
         $queryBuilder = $this->connectionPool->getQueryBuilderForTable(self::INDEXER_CONFIGURATION_TABLE);
         $queryBuilder->getRestrictions()->removeAll();
-        $storageFolders = $queryBuilder
-            ->select('storagepid')
+        $records = $queryBuilder
+            ->select('storagepid', 'hidden', 'deleted', 'tstamp')
             ->from(self::INDEXER_CONFIGURATION_TABLE)
             ->where(
                 $queryBuilder->expr()->eq('type', $queryBuilder->createNamedParameter('page')),
                 $queryBuilder->expr()->eq('index_content_with_restrictions', $queryBuilder->createNamedParameter('yes')),
             )
             ->executeQuery()
-            ->fetchFirstColumn();
+            ->fetchAllAssociative();
+        $folders = [];
+        foreach ($records as $record) {
+            $changedAt = $record['hidden'] || $record['deleted'] ? (int)$record['tstamp'] : PHP_INT_MAX;
+            foreach (GeneralUtility::intExplode(',', (string)$record['storagepid'], true) as $folder) {
+                $folders[$folder] = max($folders[$folder] ?? 0, $changedAt);
+            }
+        }
         // Configurations from files have no record.
         foreach ($this->indexerConfigurations->getConfigurations() as $configuration) {
             if ($configuration['type'] === 'page' && ($configuration['index_content_with_restrictions'] ?? '') === 'yes') {
-                $storageFolders[] = $configuration['storagepid'];
+                foreach (GeneralUtility::intExplode(',', (string)$configuration['storagepid'], true) as $folder) {
+                    $folders[$folder] = PHP_INT_MAX;
+                }
             }
         }
 
-        $folders = array_values(array_unique(GeneralUtility::intExplode(',', implode(',', $storageFolders), true)));
-        sort($folders);
+        ksort($folders);
 
         return $folders;
     }

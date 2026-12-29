@@ -325,6 +325,92 @@ final class IndexerConfigurationSyncTest extends FunctionalTestCase
         self::assertSame(1, $this->get(VocabularyBuilder::class)->build()['records']);
     }
 
+    /**
+     * @return array<string, array{list<string>}>
+     */
+    public static function takeoverOfAProtectedRecordProvider(): array
+    {
+        $unrestricted = self::PAGES . "\n    replaces: 5";
+
+        return [
+            'by an unrestricted definition' => [[$unrestricted]],
+            'by a protected definition that is switched off later' => [[self::PAGES . "\n    index_content_with_restrictions: true", self::PAGES]],
+            'by a protected definition that is removed later' => [[self::PAGES . "\n    index_content_with_restrictions: true", 'indexer_configurations: {}']],
+        ];
+    }
+
+    /**
+     * @param list<string> $contents of the file, one after another
+     */
+    #[Test]
+    #[DataProvider('takeoverOfAProtectedRecordProvider')]
+    public function wordsOfAFolderReturnOnceItIsIndexedAfterTheTakeoverOfAProtectedRecord(array $contents): void
+    {
+        $this->addRecord(5, ['index_content_with_restrictions' => 'yes']);
+        $this->insert('tx_kesearch_index', ['pid' => 20, 'type' => 'page', 'title' => 'Secretword', 'fe_group' => '']);
+        $this->createSiteWithFile('');
+        foreach ($contents as $content) {
+            $this->writeFile($content);
+            $this->sync();
+        }
+
+        $since = $this->unprotectedSince();
+        self::assertSame(0, $this->vocabularyRecordsIndexedAt($since));
+        self::assertSame(1, $this->vocabularyRecordsIndexedAt($since + 1));
+    }
+
+    #[Test]
+    public function protectedRecordCannotBeReplacedByAnUnrestrictedDefinitionWhileTheIndexerRuns(): void
+    {
+        $this->addRecord(5, ['index_content_with_restrictions' => 'yes']);
+        $this->createSiteWithFile(self::PAGES . "\n    replaces: 5");
+        $this->get(Registry::class)->set('tx_kesearch', 'startTimeOfIndexer', time());
+
+        self::assertStringContainsString('the indexer is running', $this->sync(expectedExitCode: 1));
+        self::assertSame(0, $this->rows(self::TABLE)[0]['hidden']);
+    }
+
+    /**
+     * @return array<string, array{array<string, int>, string}>
+     */
+    public static function changeOfAReplacedRecordProvider(): array
+    {
+        $replacing = self::PAGES . "\n    replaces: 5";
+
+        return [
+            'visible' => [['hidden' => 0], $replacing],
+            'visible for a while' => [['hidden' => 1], $replacing],
+            'visible for a while, then deleted' => [['hidden' => 0, 'deleted' => 1], self::PAGES],
+        ];
+    }
+
+    /**
+     * @param array<string, int> $columns
+     */
+    #[Test]
+    #[DataProvider('changeOfAReplacedRecordProvider')]
+    public function replacedProtectedRecordChangedByHandKeepsWordsOutUntilTheNextSyncAndIndexing(array $columns, string $content): void
+    {
+        $this->addRecord(5, ['index_content_with_restrictions' => 'yes']);
+        $this->insert('tx_kesearch_index', ['pid' => 20, 'type' => 'page', 'title' => 'Secretword', 'fe_group' => '']);
+        $this->createSiteWithFile(self::PAGES . "\n    replaces: 5");
+        $this->sync();
+        $takeover = time() - 100;
+        $connection = $this->getConnectionPool()->getConnectionForTable('sys_registry');
+        $connection->update('sys_registry', ['entry_value' => serialize($takeover)], ['entry_namespace' => VocabularyBuilder::REGISTRY_UNPROTECTED_SINCE]);
+        $connection->update(ManagedRecordRepository::TRACKING_TABLE, ['tstamp' => $takeover], ['record_uid' => 5]);
+
+        $this->update(5, ['tstamp' => $takeover + 50, ...$columns]);
+        self::assertSame(0, $this->vocabularyRecordsIndexedAt($takeover + 60));
+
+        $this->writeFile($content);
+        $this->sync();
+        $since = $this->unprotectedSince();
+        self::assertSame(0, $this->vocabularyRecordsIndexedAt($since));
+        self::assertSame(1, $this->vocabularyRecordsIndexedAt($since + 1));
+        self::assertStringContainsString('Nothing to change.', $this->sync());
+    }
+
     #[Test]
     public function returningDefinitionKeepsItsOwnTrackingRow(): void
     {
@@ -818,6 +904,20 @@ final class IndexerConfigurationSyncTest extends FunctionalTestCase
         self::assertSame($expectedExitCode, $exitCode, $command->getDisplay());
 
         return $command->getDisplay();
+    }
+
+    private function unprotectedSince(): int
+    {
+        $entries = array_column($this->rows('sys_registry'), 'entry_value', 'entry_namespace');
+
+        return (int)unserialize((string)($entries[VocabularyBuilder::REGISTRY_UNPROTECTED_SINCE] ?? serialize(0)), ['allowed_classes' => false]);
+    }
+
+    private function vocabularyRecordsIndexedAt(int $time): int
+    {
+        $this->getConnectionPool()->getConnectionForTable('tx_kesearch_index')->update('tx_kesearch_index', ['tstamp' => $time], ['pid' => 20]);
+
+        return $this->get(VocabularyBuilder::class)->build()['records'];
     }
 
     private function index(): void
