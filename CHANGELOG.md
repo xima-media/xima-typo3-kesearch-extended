@@ -24,6 +24,10 @@ All notable changes to this project are documented in this file. The format foll
 - Filters and filter options from the same YAML files, in the section `filters` with translations, automated tagging and `replaces: <uid>`: filters whose option tags match exactly are taken over with their uid, existing option slugs stay, and options generated from categories are never changed; a translated filter lists translated options, created with the default title where the file has none
 - Synonym groups from YAML files in `config/sites/<site>/kesearch/` and in `Configuration/Sets/<Set>/kesearch/` of active site sets, stored in the folder of the new site setting `kesearchExtended.storagePid`: a changed file or a cache flush imports them on the next request, matching groups created by hand are taken over, groups from removed definitions are hidden, and the command `kesearch-extended:config:sync [--dry-run]` reports changes and errors; adds the table `tx_ximatypo3kesearchextended_managed`, so run `vendor/bin/typo3 extension:setup` after the update
 
+### Fixed
+
+- Spelling vocabulary: after an editor switches off restricted content in an indexer configuration, or changes its type or storage folder, the page words of the folder stay out until a full indexing run has replaced the records with restricted content, before they returned at once; the words of a folder whose configuration is hidden or deleted now return after a full indexing run too. If one of these changes was made before the update, start a full indexing run and then rebuild the vocabulary with `vendor/bin/typo3 kesearch-extended:vocabulary`
+
 ## [0.6.0] - 2026-12-27
 
 ### Added

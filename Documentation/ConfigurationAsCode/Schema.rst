@@ -245,10 +245,7 @@ Synchronise again afterwards. An indexer that starts while such a change is
 written waits for it. The page words of that folder stay out of the
 :ref:`spelling vocabulary <spelling-vocabulary>` until it is indexed again. If
 an editor uses such a configuration in the backend again and then hides, changes
-or deletes it, they stay out until the next synchronisation and a full indexing
-run after it. That synchronisation names the storage folder, and it is an error
-while the indexer is running as well. After a save that was aborted it takes up
-to an hour until a synchronisation does this.
+or deletes it, they stay out until a full indexing run.
 
 Fields of this extension
 ------------------------
