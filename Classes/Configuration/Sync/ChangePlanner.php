@@ -122,7 +122,7 @@ final readonly class ChangePlanner
             $parentUid = (int)($parent['uid'] ?? $own[$record->parent]['record_uid'] ?? 0);
             // A retired translation can belong to another option of the same tag.
             if ($tracked !== null && $record->parent !== '' && $record->language > 0 && $tracked['source_file'] === ''
-                && (int)($current['l10n_parent'] ?? $tracked['parent_uid']) !== $parentUid
+                && (int)($current['l10n_parent'] ?? 0) !== $parentUid
             ) {
                 $uid = (int)$tracked['record_uid'];
                 $removed[$table][$uid] = $tracked;
@@ -146,13 +146,15 @@ final readonly class ChangePlanner
             }
 
             // Restoring a deleted translation next to the one that took its place would leave two.
-            if ($tracked !== null && $parentUid > 0 && $record->language > 0 && ($current['deleted'] ?? 1)) {
+            if ($parentUid > 0 && $record->language > 0 && ($current['deleted'] ?? 1)) {
                 $successors = array_filter(
                     $this->repository->findTranslations($table, $parentUid, $record->language),
-                    static fn (array $row): bool => $isFree((int)$row['uid'])
+                    static fn (array $row): bool => $isFree((int)$row['uid']) && ($tracked !== null || !isset($trackedUids[$table][(int)$row['uid']]))
                 );
-                if ($successors !== []) {
-                    $errors[] = $this->replacedByHand($record, array_column($successors, 'uid'), (int)$tracked['record_uid']);
+                $deletedUid = $successors === [] ? null : $tracked['record_uid'] ?? $this->findDeletedTranslation($tracking, $site, $record, $parentUid);
+                if ($deletedUid !== null) {
+                    $message = 'The translation with uid ' . implode(', ', array_column($successors, 'uid')) . ' took the place of the deleted uid ' . $deletedUid . ', delete it to get the managed translation back.';
+                    $errors[] = $record->definition->error($message, retryable: true);
                     $unresolved[$key] = true;
                     continue;
                 }
@@ -166,10 +168,6 @@ final readonly class ChangePlanner
                 }
             } else {
                 $current = $this->findAdoptable($record, $parent, $types, $isFree, $collides, $existingOptions);
-                if (is_array($current) && $record->language > 0 && $parentUid > 0 && !isset($trackedUids[$table][(int)$current['uid']])) {
-                    $deletedUid = $this->findDeletedTranslation($tracking, $site, $record, $parentUid);
-                    $current = $deletedUid === null ? $current : $this->replacedByHand($record, [$current['uid']], $deletedUid);
-                }
                 if ($current instanceof ConfigurationError) {
                     $errors[] = $current;
                     $unresolved[$key] = true;
@@ -436,16 +434,6 @@ final readonly class ChangePlanner
         }
 
         return null;
-    }
-
-    /**
-     * @param array<mixed> $uids
-     */
-    private function replacedByHand(ManagedRecord $record, array $uids, int $deletedUid): ConfigurationError
-    {
-        $message = 'The translation with uid ' . implode(', ', $uids) . ' took the place of the deleted uid ' . $deletedUid . ', delete it to get the managed translation back.';
-
-        return $record->definition->error($message, retryable: true);
     }
 
     /**

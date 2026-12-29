@@ -1375,6 +1375,30 @@ final class FilterSyncTest extends FunctionalTestCase
     }
 
     #[Test]
+    #[TestWith([true])]
+    #[TestWith([false])]
+    public function returningTranslationIsReportedWhenItsRenamedFilterWasRemovedToo(bool $isRemovedFromDatabase): void
+    {
+        $this->createSiteWithFile(str_replace("    title: 'Topic'", "    title: 'Topic'\n    translations: { de: { title: 'Thema' } }", self::TOPIC));
+        $this->sync();
+        [$filter, $translation] = array_column($this->filters(), 'uid');
+        $renamed = str_replace('  topic:', '  subject:', self::TOPIC);
+        $this->writeFile($renamed);
+        $this->sync();
+        $connection = $this->getConnectionPool()->getConnectionForTable(FilterRecords::TABLE);
+        $isRemovedFromDatabase
+            ? $connection->delete(FilterRecords::TABLE, ['uid' => $translation])
+            : $connection->update(FilterRecords::TABLE, ['deleted' => 1], ['uid' => $translation]);
+        $this->addFilter(40, 'By hand', '', language: 1, parent: $filter);
+        $connection->delete(FilterRecords::TABLE, ['uid' => $filter]);
+
+        $this->writeFile(str_replace("    title: 'Topic'", "    title: 'Topic'\n    translations: { de: { title: 'Thema' } }", $renamed));
+        $output = $this->sync(expectedExitCode: 1);
+
+        self::assertStringContainsString('The translation with uid 40 took the place of the deleted uid ' . $translation, $output);
+    }
+
+    #[Test]
     public function optionReplacedByHandIsReportedWhenOnlyTheKeyOfItsFilterChanges(): void
     {
         $this->createSiteWithFile(self::TOPIC);
