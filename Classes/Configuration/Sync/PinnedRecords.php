@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Xima\XimaTypo3KesearchExtended\Configuration\Sync;
 
 use TYPO3\CMS\Core\Site\Entity\Site;
-use Xima\XimaTypo3KesearchExtended\Pinned\PinnedRecordType;
 use Xima\XimaTypo3KesearchExtended\Pinned\PinnedResultRepository;
 use Xima\XimaTypo3KesearchExtended\Synonym\SynonymGroup;
 
@@ -21,7 +20,7 @@ final readonly class PinnedRecords implements RecordType
 
     public function __construct(
         private ManagedRecordRepository $repository,
-        private PageReferences $pages,
+        private RecordReferences $records,
     ) {
     }
 
@@ -116,17 +115,7 @@ final readonly class PinnedRecords implements RecordType
         }
         $records = [];
         foreach ($results as $result) {
-            if (!is_string($result) || preg_match('/^(\w+)_(\d+)$/D', $result, $matches) !== 1) {
-                $records[] = PinnedRecordType::Page->value . '_' . $this->pages->resolve($definition, $result, 'results', $site, $storagePid, $errors);
-                continue;
-            }
-            [, $table, $uid] = $matches;
-            if (!in_array($table, PinnedRecordType::availableTables(), true)) {
-                $errors[] = $definition->error('Records of "' . $table . '" cannot be pinned, only ' . implode(', ', PinnedRecordType::availableTables()) . '.', 'results');
-            } elseif ($this->repository->findRecordsByUids($table, [(int)$uid]) === []) {
-                $errors[] = $definition->error('The record ' . $result . ' does not exist.', 'results', true);
-            }
-            $records[] = $table . '_' . (int)$uid;
+            $records[] = $this->records->resolve($definition, $result, 'results', $site, $storagePid, $errors);
         }
 
         return array_values(array_unique($records));

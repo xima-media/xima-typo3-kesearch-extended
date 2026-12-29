@@ -34,6 +34,7 @@ Extends [ke_search](https://extensions.typo3.org/extension/ke_search), the facet
 * **Word parts:** find search words inside words as well, "burg" finds "Hamburg".
 * **JSON search:** return the results and facets of a ke_search plugin to headless frontends.
 * **External sources:** export the public index records of a site, and index those of another installation or the pages of a sitemap.
+* **Search expectations:** name the page a search has to find, or must not find, and check it from the command line in CI and deployments.
 * **Search reports:** list the phrases that found nothing in a backend module, and show the most searched pages in a content element.
 
 ## Requirements

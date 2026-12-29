@@ -334,6 +334,16 @@ site configuration module, category :guilabel:`ke_search extended`.
     ranking and the pages showing it are built again. Values below 60 count as
     60.
 
+..  confval:: kesearchExtended.expectations.startingPoints
+    :name: setting-expectations-starting-points
+    :type: string
+    :default: ''
+
+    Label :guilabel:`Search expectations: starting points`. Comma-separated IDs
+    of the pages that hold the search index of the site. Only pages inside the
+    site count. Without one, a :ref:`search expectation <expectations>` searches
+    the folder it is stored in.
+
 The settings editor writes the changed values to the ``settings.yaml`` of the
 site, which can also be edited directly:
 
@@ -476,6 +486,8 @@ visitors are protected by this extension:
 *   AiM adds no system prompt to embedding requests.
 *   At a limit, without AiM or when the provider fails, the search answers with
     the keyword search alone.
+*   The command that checks :ref:`search expectations <expectations>` does not
+    count against the limits, but a limit of ``0`` stops its requests too.
 
 Listeners of AiM's own events receive the search words; check that such
 listeners log no request content.

@@ -267,6 +267,14 @@
                 <source>Seconds until the ranking and the pages showing it are built again, at least 60.</source>
                 <target>Sekunden, bis die Rangfolge und die Seiten, die sie zeigen, neu erstellt werden, mindestens 60.</target>
             </trans-unit>
+            <trans-unit id="settings.kesearchExtended.expectations.startingPoints">
+                <source>Search expectations: starting points</source>
+                <target>Erwartungen an die Suche: Startpunkte</target>
+            </trans-unit>
+            <trans-unit id="settings.description.kesearchExtended.expectations.startingPoints">
+                <source>Comma-separated IDs of the pages that hold the search index of the site. Only pages inside the site count. Empty searches the folder that stores the expectation.</source>
+                <target>Kommagetrennte IDs der Seiten mit dem Suchindex der Website. Nur Seiten innerhalb der Website zählen. Leer durchsucht den Ordner, in dem die Erwartung liegt.</target>
+            </trans-unit>
             <trans-unit id="settings.kesearchExtended.storagePid">
                 <source>Storage folder of the search</source>
                 <target>Speicherordner der Suche</target>

@@ -106,6 +106,10 @@ INSERT INTO tx_ximatypo3kesearchextended_synonym (uid, pid, sys_language_uid, l1
 (3, 20, -1, 0, 'pc\nlaptop', 'one_way'),
 (4, 60, 0, 0, 'repair\nservice', 'equivalent');
 
+INSERT INTO tx_ximatypo3kesearchextended_expectation (uid, pid, sys_language_uid, phrase, record, max_position) VALUES
+(1, 60, 0, 'notebook service', 'pages_52', 1),
+(2, 60, 1, 'Straßenbahn', 'pages_54', 1);
+
 -- Searches without results on several days, for the module "Searches without results"
 INSERT INTO tx_kesearch_stat_search (pid, searchphrase, tstamp, hits, tagsagainst, language) VALUES
 (20, 'docking station', UNIX_TIMESTAMP() - 86400 * 2, 0, '', 0),

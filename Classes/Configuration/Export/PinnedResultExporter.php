@@ -11,7 +11,6 @@ use Xima\XimaTypo3KesearchExtended\Configuration\Sync\FilterOptions;
 use Xima\XimaTypo3KesearchExtended\Configuration\Sync\LanguageCodes;
 use Xima\XimaTypo3KesearchExtended\Configuration\Sync\ManagedRecordRepository;
 use Xima\XimaTypo3KesearchExtended\Configuration\Sync\PinnedRecords;
-use Xima\XimaTypo3KesearchExtended\Pinned\PinnedRecordType;
 use Xima\XimaTypo3KesearchExtended\Pinned\PinnedResult;
 use Xima\XimaTypo3KesearchExtended\Pinned\PinnedResultRepository;
 
@@ -46,7 +45,7 @@ final readonly class PinnedResultExporter implements RecordExporter
             }
             $values = [
                 'phrases' => $pinnedResult->phrases,
-                'results' => array_map(static fn (string $record): int|string => self::result($record, $context), $pinnedResult->records),
+                'results' => array_map($context->record(...), $pinnedResult->records),
             ];
             foreach (['starttime', 'endtime'] as $field) {
                 if ((int)$row[$field] > 0) {
@@ -78,13 +77,6 @@ final readonly class PinnedResultExporter implements RecordExporter
         }
 
         return $definitions;
-    }
-
-    private static function result(string $record, ExportContext $context): int|string
-    {
-        $prefix = PinnedRecordType::Page->value . '_';
-
-        return str_starts_with($record, $prefix) ? $context->page((int)substr($record, strlen($prefix))) : $record;
     }
 
     /**

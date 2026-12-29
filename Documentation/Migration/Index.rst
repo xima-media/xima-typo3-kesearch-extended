@@ -153,8 +153,8 @@ Uninstalling
         ``tx_ximatypo3kesearchextended`` or
         ``zzz_deleted_tx_ximatypo3kesearchextended``. The first run deletes
         the indexes and renames the columns and tables, the second one deletes
-        them. This deletes the ranking factors, synonym groups and pinned
-        results: export them first if you may come back.
+        them. This deletes the ranking factors, synonym groups, pinned
+        results and search expectations: export them first if you may come back.
 
     ke_search works with the index as it is, a new indexing run is not
     needed.

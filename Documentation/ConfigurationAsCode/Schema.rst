@@ -4,15 +4,16 @@
 Schema reference
 ================
 
-A file is a mapping of up to five sections: ``synonyms``, ``pinned_results``,
-``filters``, ``indexer_configurations`` and ``ranking``. Unknown sections and unknown fields
-are errors, so a typo never passes silently. The one exception are the fields of
+A file is a mapping of up to six sections: ``synonyms``, ``pinned_results``,
+``expectations``, ``filters``, ``indexer_configurations`` and ``ranking``.
+Unknown sections and unknown fields are errors, so a typo never passes
+silently. The one exception are the fields of
 :ref:`indexer configurations <configuration-as-code-indexer-options>`.
-The five sections cover every configuration record of this extension and of
+The six sections cover every configuration record of this extension and of
 ke_search, see :ref:`what is not configuration <configuration-as-code>`.
 A record with ``disabled: true`` is not validated further: values such as the
 options of a filter or the fields of an indexer configuration are ignored.
-Unknown fields of a synonym group, pinned result or filter itself are still errors.
+Unknown fields of a synonym group, pinned result, expectation or filter itself are still errors.
 
 Columns such as ``uid``, ``pid``, ``sorting``, ``slug``, ``hidden`` or
 ``deleted`` cannot be set: they follow from the key, the nesting, the order and
@@ -125,6 +126,76 @@ The key, here ``jobs``, identifies the :ref:`pinned result <pinned-results>`.
     :default: ``false``
 
     ``true`` hides the pinned result. Example: ``disabled: true``
+
+..  _configuration-as-code-expectations:
+
+Expectations
+============
+
+..  code-block:: yaml
+
+    expectations:
+      jobs:
+        phrase: jobs
+        result: 42
+        within: 3
+      internal-jobs:
+        phrase: 'internal jobs'
+        result: 43
+        absent: true
+
+The key, here ``jobs``, identifies the :ref:`search expectation <expectations>`.
+
+..  confval:: phrase
+    :name: file-expectation-phrase
+    :type: string
+    :required: true
+
+    The search phrase. Quote a number. Example: ``'job application'``
+
+..  confval:: result
+    :name: file-expectation-result
+    :type: page or record
+    :required: true
+
+    A page, or table and uid of a content element, news record or address.
+    Example: ``42`` or ``tt_content_7``
+
+..  confval:: within
+    :name: file-expectation-within
+    :type: integer
+    :default: 10
+
+    The lowest position the result may have. Example: ``within: 3``
+
+..  confval:: absent
+    :name: file-expectation-absent
+    :type: boolean
+    :default: ``false``
+
+    ``true`` if the search must not find the result at any position. Cannot be
+    combined with ``within``. Example: ``absent: true``
+
+..  confval:: user_groups
+    :name: file-expectation-user-groups
+    :type: list of uids
+    :default: none, an anonymous visitor
+
+    Frontend user groups of the visitor. Example: ``[1, 4]``
+
+..  confval:: languages
+    :name: file-expectation-languages
+    :type: list of language codes
+    :default: all languages
+
+    As for synonym groups. Example: ``[en, de-CH]``
+
+..  confval:: disabled
+    :name: file-expectation-disabled
+    :type: boolean
+    :default: ``false``
+
+    ``true`` hides the expectation. Example: ``disabled: true``
 
 ..  _configuration-as-code-filters:
 

@@ -12,6 +12,7 @@ use TYPO3\CMS\Core\Package\PackageManager;
 use TYPO3\TestingFramework\Core\Functional\FunctionalTestCase;
 use Xima\XimaTypo3KesearchExtended\Pinned\PinnedResultRepository;
 use Xima\XimaTypo3KesearchExtended\Popular\MostSearchedPagesProcessor;
+use Xima\XimaTypo3KesearchExtended\Quality\ExpectationRepository;
 use Xima\XimaTypo3KesearchExtended\Ranking\RankingField;
 use Xima\XimaTypo3KesearchExtended\Synonym\SynonymRepository;
 
@@ -26,12 +27,14 @@ final class ConfigurationCoverageTest extends FunctionalTestCase
         'tx_kesearch_indexerconfig' => [RankingField::FACTOR, RankingField::APPLY_TO_FILES],
         SynonymRepository::TABLE => ['terms', 'mode', 'sys_language_uid', 'hidden'],
         PinnedResultRepository::TABLE => ['phrases', 'records', 'sys_language_uid', 'hidden', 'starttime', 'endtime'],
+        ExpectationRepository::TABLE => ['phrase', 'record', 'absent', 'max_position', 'user_groups', 'sys_language_uid', 'hidden'],
     ];
 
     private const RUNTIME_OR_CONTENT = [
         // Origin of an AI proposal, and a pointer files do not need: a group lists its languages.
         SynonymRepository::TABLE => ['source_phrase', 'ai_model', 'l10n_parent'],
         PinnedResultRepository::TABLE => ['l10n_parent'],
+        ExpectationRepository::TABLE => ['l10n_parent'],
         // Content element
         'tt_content' => [MostSearchedPagesProcessor::EDITORIAL_PAGES_FIELD, MostSearchedPagesProcessor::LIMIT_FIELD],
     ];
@@ -45,7 +48,7 @@ final class ConfigurationCoverageTest extends FunctionalTestCase
     public function everyTcaTableIsClassified(): void
     {
         self::assertSame(
-            [PinnedResultRepository::TABLE, SynonymRepository::TABLE],
+            [ExpectationRepository::TABLE, PinnedResultRepository::TABLE, SynonymRepository::TABLE],
             array_keys(array_diff_key($GLOBALS['TCA'], $this->tcaWithoutThisExtension())),
             'Make a new table manageable by the configuration files, or list it as runtime data or content.'
         );

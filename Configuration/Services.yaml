@@ -21,6 +21,7 @@ services:
       - '../Classes/Integration/External/{ExternalDocument,ExternalSourceIndexerHook,ExternalSourceReport,FailedDocument,InvalidSourceConfigurationException,SourceConfiguration,SourceUnavailableException}.php'
       - '../Classes/Integration/External/Sitemap/{CssSelector,HtmlPage,UrlFailedException,UrlRejectedException}.php'
       - '../Classes/Pinned/{PhraseMatcher,PinnedRecordType,PinnedResult}.php'
+      - '../Classes/Quality/{Expectation,ExpectationResult}.php'
       - '../Classes/Query/{GlobalRequest,KeywordMatch}.php'
       - '../Classes/Ranking/FreshnessRule.php'
       - '../Classes/Statistics/ZeroResultPhrase.php'

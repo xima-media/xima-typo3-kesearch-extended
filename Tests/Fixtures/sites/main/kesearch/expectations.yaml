@@ -1,0 +1,34 @@
+expectations:
+  # Words, synonyms and the ranking factor of the products
+  notebook:
+    phrase: notebook
+    result: 4
+    within: 3
+    languages: [en]
+  portable-computer:
+    phrase: 'portable computer'
+    result: 5
+    languages: [en]
+  # The pinned result
+  opening-hours:
+    phrase: 'opening hours'
+    result: 12
+    within: 1
+    languages: [en]
+  library:
+    phrase: Stadtbibliothek
+    result: 9
+    within: 1
+    languages: [de]
+  # A page for members only
+  member-prices-public:
+    phrase: discount
+    result: 10
+    absent: true
+    languages: [en]
+  member-prices-members:
+    phrase: discount
+    result: 10
+    within: 1
+    user_groups: [1]
+    languages: [en]

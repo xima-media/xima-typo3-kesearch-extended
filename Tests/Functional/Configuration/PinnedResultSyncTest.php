@@ -89,7 +89,7 @@ final class PinnedResultSyncTest extends FunctionalTestCase
             'no results' => ['{ phrases: [jobs] }', 'jobs.results: Expected a list of pages and records.'],
             'missing page' => ['{ phrases: [jobs], results: [999] }', 'jobs.results: '],
             'missing record' => ['{ phrases: [jobs], results: [tt_content_999] }', 'jobs.results: The record tt_content_999 does not exist.'],
-            'other table' => ['{ phrases: [jobs], results: [be_users_1] }', 'jobs.results: Records of "be_users" cannot be pinned'],
+            'other table' => ['{ phrases: [jobs], results: [be_users_1] }', 'jobs.results: Records of "be_users" are not supported'],
             'date without quotes' => ['{ phrases: [jobs], results: [1], starttime: 2027-01-31 }', 'jobs.starttime: Expected a date in quotes'],
             'impossible date' => ["{ phrases: [jobs], results: [1], endtime: '2027-02-31' }", 'jobs.endtime: Expected a date in quotes'],
             'unknown field' => ['{ phrases: [jobs], results: [1], result: 1 }', 'jobs.result: Unknown field.'],

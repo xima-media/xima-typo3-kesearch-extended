@@ -46,6 +46,9 @@ stops the deployment:
     vendor/bin/typo3 kesearch-extended:config:sync &&
     vendor/bin/typo3 ke_search:indexing
 
+To stop a deployment also when an important search got worse, check the
+:ref:`search expectations <expectations-ci>` afterwards.
+
 An earlier command may already have imported the files, then ``:sync`` reports
 "Nothing to change."
 

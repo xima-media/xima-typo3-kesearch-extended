@@ -30,6 +30,12 @@ Rebuild the index after changing pages or indexer configurations:
 ddev exec vendor/bin/typo3 ke_search:indexing
 ```
 
+Check that the demo searches still find the expected pages, like the CI. The expectations are in `Tests/Fixtures/`, in `sites/main/kesearch/expectations.yaml` and `demo.sql`:
+
+```bash
+ddev exec vendor/bin/typo3 kesearch-extended:expectations
+```
+
 ## Code analysis and linters
 
 ```bash

@@ -57,6 +57,39 @@
             <trans-unit id="tx_ximatypo3kesearchextended_pinned_result.records.description">
                 <source>Shown first, in this order, and marked as recommended. Choose records of the default language, their translations are found by themselves. A record has to be in the search index, and visitors only see what they may find in the search.</source>
             </trans-unit>
+            <trans-unit id="tx_ximatypo3kesearchextended_expectation">
+                <source>Search expectation</source>
+            </trans-unit>
+            <trans-unit id="tx_ximatypo3kesearchextended_expectation.phrase">
+                <source>Search phrase</source>
+            </trans-unit>
+            <trans-unit id="tx_ximatypo3kesearchextended_expectation.phrase.description">
+                <source>What a visitor types. The command "kesearch-extended:expectations" searches for it and fails if the result differs from this record.</source>
+            </trans-unit>
+            <trans-unit id="tx_ximatypo3kesearchextended_expectation.record">
+                <source>Result</source>
+            </trans-unit>
+            <trans-unit id="tx_ximatypo3kesearchextended_expectation.record.description">
+                <source>The page or record the search has to find. Choose the record of the default language, its translations are found by themselves.</source>
+            </trans-unit>
+            <trans-unit id="tx_ximatypo3kesearchextended_expectation.absent">
+                <source>Must not be found</source>
+            </trans-unit>
+            <trans-unit id="tx_ximatypo3kesearchextended_expectation.absent.description">
+                <source>The search must not list the result at any position.</source>
+            </trans-unit>
+            <trans-unit id="tx_ximatypo3kesearchextended_expectation.max_position">
+                <source>Within the first results</source>
+            </trans-unit>
+            <trans-unit id="tx_ximatypo3kesearchextended_expectation.max_position.description">
+                <source>The lowest position the result may have. 1 stands for the top.</source>
+            </trans-unit>
+            <trans-unit id="tx_ximatypo3kesearchextended_expectation.user_groups">
+                <source>User groups</source>
+            </trans-unit>
+            <trans-unit id="tx_ximatypo3kesearchextended_expectation.user_groups.description">
+                <source>Searches as a visitor who is logged in with these groups. Without a group, as an anonymous visitor.</source>
+            </trans-unit>
             <trans-unit id="tt_content.CType.most_searched">
                 <source>Most searched pages</source>
             </trans-unit>

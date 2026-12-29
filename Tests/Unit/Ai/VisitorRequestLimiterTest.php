@@ -74,6 +74,19 @@ final class VisitorRequestLimiterTest extends UnitTestCase
     }
 
     #[Test]
+    public function uncountedRequestsUseUpNoLimitButRespectTheSwitch(): void
+    {
+        $limiter = $this->limiter(['visitorRequestsPerMinute' => '1', 'visitorRequestsPerDay' => '1']);
+        $request = $this->request('203.0.113.7');
+        $uncounted = $request->withAttribute(VisitorRequestLimiter::UNCOUNTED, true);
+
+        self::assertTrue($limiter->accept($uncounted));
+        self::assertTrue($limiter->accept($uncounted));
+        self::assertTrue($limiter->accept($request));
+        self::assertFalse($this->limiter(['visitorRequestsPerDay' => '0'])->accept($uncounted));
+    }
+
+    #[Test]
     public function countsAnIpv6NetworkAsOneAddress(): void
     {
         $limiter = $this->limiter(['visitorRequestsPerMinute' => '1']);

@@ -201,6 +201,12 @@
             <trans-unit id="settings.description.kesearchExtended.mostSearched.cacheLifetime">
                 <source>Seconds until the ranking and the pages showing it are built again, at least 60.</source>
             </trans-unit>
+            <trans-unit id="settings.kesearchExtended.expectations.startingPoints">
+                <source>Search expectations: starting points</source>
+            </trans-unit>
+            <trans-unit id="settings.description.kesearchExtended.expectations.startingPoints">
+                <source>Comma-separated IDs of the pages that hold the search index of the site. Only pages inside the site count. Empty searches the folder that stores the expectation.</source>
+            </trans-unit>
             <trans-unit id="settings.kesearchExtended.storagePid">
                 <source>Storage folder of the search</source>
             </trans-unit>
