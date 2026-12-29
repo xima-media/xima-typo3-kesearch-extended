@@ -1192,6 +1192,27 @@ final class FilterSyncTest extends FunctionalTestCase
         self::assertStringContainsString('Nothing to change.', $this->sync());
     }
 
+    #[Test]
+    public function caseChangeKeepsTheManagedOptionRatherThanARetiredOneOfTheSameSpelling(): void
+    {
+        $this->createSiteWithFile(self::TOPIC);
+        $this->sync();
+        $news = $this->options()[0]['uid'];
+        $this->addOption(20, 'News', 'Retired');
+        $this->getConnectionPool()->getConnectionForTable(FilterRecords::OPTION_TABLE)->update(FilterRecords::OPTION_TABLE, ['hidden' => 1], ['uid' => 20]);
+        $this->getConnectionPool()->getConnectionForTable(ManagedRecordRepository::TRACKING_TABLE)->insert(
+            ManagedRecordRepository::TRACKING_TABLE,
+            ['site' => 'main', 'tablename' => FilterRecords::OPTION_TABLE, 'record_uid' => 20, 'identity' => 'News@0', 'source_file' => '']
+        );
+
+        $this->writeFile(str_replace('      news:', '      News:', self::TOPIC));
+        $this->sync();
+
+        $options = array_column($this->options(), null, 'uid');
+        self::assertSame(['News', 0], [$options[$news]['tag'], $options[$news]['hidden']]);
+        self::assertSame(1, $options[20]['hidden']);
+    }
+
     /**
      * @param list<array<string, mixed>> $languages
      */

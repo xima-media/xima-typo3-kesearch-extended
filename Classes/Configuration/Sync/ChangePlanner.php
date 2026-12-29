@@ -49,10 +49,14 @@ final readonly class ChangePlanner
         $released = [];
         $trackedUids = [];
         $tracking = $this->repository->findTracking();
-        $ownKeys = [];
+        // Tags are unique regardless of their case, so an option keeps its record when only the case changes.
+        $spell = static fn (string $key): string => $optionKeys[strtolower($key)] ?? $key;
+        // One row speaks for a definition, a managed one before a retired one.
+        $claims = [];
         foreach ($tracking as $row) {
-            if ($row['site'] === $site) {
-                $ownKeys[$row['tablename'] . '|' . $row['identity']] = true;
+            $key = $spell($row['tablename'] . '|' . $row['identity']);
+            if ($row['site'] === $site && ($claims[$key]['source_file'] ?? '') === '') {
+                $claims[$key] = $row;
             }
         }
         foreach ($tracking as $row) {
@@ -61,13 +65,11 @@ final readonly class ChangePlanner
             $key = $table . '|' . $row['identity'];
             $uid = (int)$row['record_uid'];
             $trackedUids[$table][$uid] = true;
-            // Tags are unique regardless of their case, so an option keeps its record when only the case changes.
-            $spelling = $optionKeys[strtolower($key)] ?? $key;
-            if ($isOwn && !isset($ownKeys[$spelling])) {
-                $key = $spelling;
-                $ownKeys[$key] = true;
+            $isClaim = $isOwn && $claims[$spell($key)]['uid'] === $row['uid'];
+            if ($isClaim) {
+                $key = $spell($key);
             }
-            if ($isOwn && (isset($defined[$key]) || isset($disabled[explode('@', $key)[0]]))) {
+            if ($isClaim && (isset($defined[$key]) || isset($disabled[explode('@', $key)[0]]))) {
                 $own[$key] = $row;
                 $linked[$table][$uid] = true;
             } elseif ($isOwn && $row['source_file'] !== '') {
