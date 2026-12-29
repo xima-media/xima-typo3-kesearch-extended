@@ -747,6 +747,31 @@ final class IndexerConfigurationSyncTest extends FunctionalTestCase
         self::assertSame(['before'], array_values(array_unique(array_column($this->rows(ManagedRecordRepository::TRACKING_TABLE), 'site'))));
     }
 
+    /**
+     * @param array<string, bool> $input
+     */
+    #[Test]
+    #[DataProvider('failedReleaseProvider')]
+    public function indexerRecordOfASiteThatCannotBeReleasedCannotBeReplaced(array $input): void
+    {
+        $archive = "\n  archive: { title: A, type: page, startingpoints_recursive: 30, replaces: 5 }";
+        $this->addRecord(5, ['startingpoints_recursive' => '30']);
+        $this->createSite('before', 1, ['kesearchExtended.storagePid' => 20]);
+        GeneralUtility::mkdir_deep(Environment::getConfigPath() . '/sites/before/kesearch');
+        file_put_contents(Environment::getConfigPath() . '/sites/before/kesearch/search.yaml', self::PAGES . "\n    index_content_with_restrictions: true" . $archive);
+        $this->sync();
+        GeneralUtility::rmdir(Environment::getConfigPath() . '/sites/before', true);
+        $this->get(CacheManager::class)->flushCaches();
+        $this->get(Registry::class)->set('tx_kesearch', 'startTimeOfIndexer', time());
+        $this->createSiteWithFile('indexer_configurations:' . $archive);
+
+        $output = $this->sync($input, 1);
+
+        self::assertStringContainsString('the indexer is running', $output);
+        self::assertStringContainsString('There is no indexer configuration with uid 5', $output);
+        self::assertSame(['before.archive', 'before.pages'], array_column($this->configurations('yaml'), 'identifier'));
+    }
+
     private function createSiteWithFile(string $content): void
     {
         $this->createSite('main', 1, ['kesearchExtended.storagePid' => 20]);
