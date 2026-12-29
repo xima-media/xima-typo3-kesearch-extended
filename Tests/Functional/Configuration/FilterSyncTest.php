@@ -1212,19 +1212,21 @@ final class FilterSyncTest extends FunctionalTestCase
     }
 
     /**
-     * @return iterable<string, array{string, bool}>
+     * @return iterable<string, array{string, bool, string}>
      */
     public static function returningTranslationProvider(): iterable
     {
-        yield 'filter, marked as deleted' => [FilterRecords::TABLE, false];
-        yield 'filter, removed from the database' => [FilterRecords::TABLE, true];
-        yield 'option, marked as deleted' => [FilterRecords::OPTION_TABLE, false];
-        yield 'option, removed from the database' => [FilterRecords::OPTION_TABLE, true];
+        yield 'filter, marked as deleted' => [FilterRecords::TABLE, false, 'topic'];
+        yield 'filter, removed from the database' => [FilterRecords::TABLE, true, 'topic'];
+        yield 'filter with another key in between, marked as deleted' => [FilterRecords::TABLE, false, 'subject'];
+        yield 'filter with another key in between, removed from the database' => [FilterRecords::TABLE, true, 'subject'];
+        yield 'option, marked as deleted' => [FilterRecords::OPTION_TABLE, false, 'topic'];
+        yield 'option, removed from the database' => [FilterRecords::OPTION_TABLE, true, 'topic'];
     }
 
     #[Test]
     #[DataProvider('returningTranslationProvider')]
-    public function returningTranslationDoesNotOverwriteTheOneCreatedByHand(string $table, bool $isRemovedFromDatabase): void
+    public function returningTranslationDoesNotOverwriteTheOneCreatedByHand(string $table, bool $isRemovedFromDatabase, string $filterKeyInBetween): void
     {
         [$content, $withoutTranslation] = $table === FilterRecords::TABLE
             ? [str_replace("    title: 'Topic'", "    title: 'Topic'\n    translations: { de: { title: 'Thema' } }", self::TOPIC), self::TOPIC]
@@ -1232,7 +1234,7 @@ final class FilterSyncTest extends FunctionalTestCase
         $this->createSiteWithFile($content);
         $this->sync();
         $translation = array_column($this->rows($table), null, 'sys_language_uid')[1];
-        $this->writeFile($withoutTranslation);
+        $this->writeFile(str_replace('  topic:', '  ' . $filterKeyInBetween . ':', $withoutTranslation));
         $this->sync();
         $connection = $this->getConnectionPool()->getConnectionForTable($table);
         $isRemovedFromDatabase

@@ -426,7 +426,7 @@ final readonly class ChangePlanner
     private function isDisplaced(ManagedRecord $record, ?array $current, array $parent, bool $keepsParent, bool $isParentRelinked, \Closure $isFree, FilterOptions $existingOptions): bool
     {
         if ($record->language > 0 && $record->parent !== '') {
-            return $isParentRelinked && (int)($current['l10n_parent'] ?? 0) !== (int)$parent['uid'];
+            return $isParentRelinked && ($current === null ? !$keepsParent : (int)$current['l10n_parent'] !== (int)$parent['uid']);
         }
         if ($record->parent === '') {
             return false;
