@@ -13,9 +13,6 @@ use Xima\XimaTypo3KesearchExtended\Suggestion\PageProtectionRegistry;
  * editor changes or deletes it, as the record does not tell them afterwards.
  * The folders it protects after the change are remembered as well: another save
  * that has read the record before may already be about to hide it.
- *
- * Only where files manage indexer configurations: their synchronisation ends
- * the protection of these folders.
  */
 final class PageProtectionHook
 {
@@ -63,9 +60,6 @@ final class PageProtectionHook
      */
     private function findFolders(string|int $id, array $changedFields = []): array
     {
-        if ($this->repository->findTracking(IndexerDefinitions::TABLE) === []) {
-            return [];
-        }
         $record = $this->repository->findRecord(IndexerDefinitions::TABLE, (int)$id) ?? ['hidden' => 0, 'deleted' => 0];
         $inUse = array_filter(
             [$record, [...$record, ...$changedFields]],

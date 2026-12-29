@@ -22,6 +22,7 @@ use TYPO3\TestingFramework\Core\Functional\FunctionalTestCase;
 use Xima\XimaTypo3KesearchExtended\Command\SynchroniseConfigurationCommand;
 use Xima\XimaTypo3KesearchExtended\Configuration\Sync\ManagedRecordRepository;
 use Xima\XimaTypo3KesearchExtended\IndexerConfiguration\IndexerLock;
+use Xima\XimaTypo3KesearchExtended\Indexing\FollowPageProtection;
 use Xima\XimaTypo3KesearchExtended\Integration\External\SourceConfiguration;
 use Xima\XimaTypo3KesearchExtended\Ranking\RankingField;
 use Xima\XimaTypo3KesearchExtended\Suggestion\PageProtection;
@@ -415,7 +416,7 @@ final class IndexerConfigurationSyncTest extends FunctionalTestCase
      */
     #[Test]
     #[DataProvider('changeOfAReplacedRecordProvider')]
-    public function replacedProtectedRecordChangedByHandKeepsWordsOutUntilTheNextSyncAndIndexing(array $edits, string $content): void
+    public function replacedProtectedRecordChangedByHandKeepsWordsOutUntilTheNextFullRun(array $edits, string $content): void
     {
         $this->addRecord(5, ['index_content_with_restrictions' => 'yes']);
         $this->addRecord(6, ['startingpoints_recursive' => '30']);
@@ -429,6 +430,7 @@ final class IndexerConfigurationSyncTest extends FunctionalTestCase
 
         $this->writeFile($content);
         $this->sync();
+        $this->finishFullRun();
         $since = $this->unprotectedSince();
         self::assertSame(0, $this->vocabularyRecordsIndexedAt($since));
         self::assertSame(1, $this->vocabularyRecordsIndexedAt($since + 1));
@@ -472,7 +474,7 @@ final class IndexerConfigurationSyncTest extends FunctionalTestCase
         );
         self::assertSame(0, $this->vocabularyRecordsIndexedAt($indexedAt));
 
-        self::assertStringContainsString('Storage folder 20, 30 has no', $this->sync());
+        $this->finishFullRun();
         self::assertSame(2, $this->vocabularyRecordsIndexedAt($indexedAt));
     }
 
@@ -498,38 +500,11 @@ final class IndexerConfigurationSyncTest extends FunctionalTestCase
         $this->addPageRow(20);
         $this->createSiteWithFile(self::PAGES . "\n    index_content_with_restrictions: true");
         $this->sync();
-        $this->get(PageProtectionRegistry::class)->markAsEdited($this->rows(self::TABLE)[0]);
+        $this->get(PageProtectionRegistry::class)->markFolders($this->rows(self::TABLE)[0]);
 
         $this->writeFile(self::PAGES);
         $this->sync();
         $this->update(6, ['hidden' => 1, 'index_content_with_restrictions' => 'no']);
-
-        self::assertSame(0, $this->vocabularyRecordsIndexedAt(time() + 60));
-    }
-
-    #[Test]
-    public function editThatIsNotWrittenYetKeepsItsMarkWhenAnUnusedProtectionEnds(): void
-    {
-        $this->addRecord(5, ['index_content_with_restrictions' => 'yes']);
-        $this->addPageRow(20);
-        $this->createSiteWithFile(self::PAGES . "\n    replaces: 5");
-        $this->sync();
-        $this->writeFile('indexer_configurations: {}');
-        $this->sync();
-        $this->edit(5, ['hidden' => 0], ['hidden' => 1]);
-        // Visible again after the sync found the folder unused, before it holds the lock.
-        $connection = $this->getConnectionPool()->getConnectionForTable(self::TABLE);
-        $connection->executeStatement(
-            'CREATE TRIGGER probe_enable AFTER INSERT ON sys_registry FOR EACH ROW'
-            . ' UPDATE ' . self::TABLE . " SET hidden = 0 WHERE uid = 5 AND NEW.entry_key = 'startTimeOfIndexer'"
-        );
-        try {
-            self::assertStringNotContainsString('Storage folder 20', $this->sync());
-        } finally {
-            $connection->executeStatement('DROP TRIGGER probe_enable');
-        }
-        self::assertSame(0, $this->rows(self::TABLE)[0]['hidden']);
-        $this->update(5, ['hidden' => 1, 'index_content_with_restrictions' => 'no']);
 
         self::assertSame(0, $this->vocabularyRecordsIndexedAt(time() + 60));
     }
@@ -576,7 +551,7 @@ final class IndexerConfigurationSyncTest extends FunctionalTestCase
 
         $this->editWithOverlap(
             ['storagepid' => '30'],
-            fn () => $this->sync(),
+            fn () => $this->finishFullRun(),
             function () use (&$records): void {
                 // Another editor who has read the record before the move.
                 $this->update(5, ['hidden' => 1, 'index_content_with_restrictions' => 'no']);
@@ -586,7 +561,7 @@ final class IndexerConfigurationSyncTest extends FunctionalTestCase
         self::assertSame(0, $records);
         self::assertSame(0, $this->vocabularyRecordsIndexedAt(time() + 60));
 
-        self::assertStringContainsString('Storage folder 20, 30 has no', $this->sync());
+        $this->finishFullRun();
         self::assertSame(1, $this->vocabularyRecordsIndexedAt(time() + 60));
     }
 
@@ -601,11 +576,12 @@ final class IndexerConfigurationSyncTest extends FunctionalTestCase
         $this->editWithOverlap(['storagepid' => '30'], function (): void {
             OverlappingSaveHook::$beforeWrite = null;
             $this->edit(5, ['storagepid' => '30'], ['hidden' => 1]);
-            self::assertStringNotContainsString('30', $this->sync());
+            $this->finishFullRun();
+            self::assertArrayNotHasKey(30, $this->get(PageProtectionRegistry::class)->findEnded());
         });
         self::assertSame(0, $this->vocabularyRecordsIndexedAt(time() + 60));
 
-        self::assertStringContainsString('Storage folder 20, 30 has no', $this->sync());
+        $this->finishFullRun();
         self::assertSame(1, $this->vocabularyRecordsIndexedAt(time() + 60));
     }
 
@@ -650,7 +626,7 @@ final class IndexerConfigurationSyncTest extends FunctionalTestCase
 
         $registry->finishSave($save);
         self::assertSame(0, $this->vocabularyRecordsIndexedAt(time() + 60));
-        $this->sync();
+        $this->finishFullRun();
         self::assertSame(1, $this->vocabularyRecordsIndexedAt(time() + 60));
     }
 
@@ -662,7 +638,7 @@ final class IndexerConfigurationSyncTest extends FunctionalTestCase
         $this->sync();
         $this->get(PageProtectionRegistry::class)->startSave([20]);
 
-        self::assertStringContainsString('Nothing to change.', $this->sync());
+        $this->finishFullRun();
         self::assertSame(0, $this->vocabularyRecordsIndexedAt(time() + 60));
 
         $this->getConnectionPool()->getConnectionForTable('sys_registry')->update(
@@ -671,7 +647,7 @@ final class IndexerConfigurationSyncTest extends FunctionalTestCase
             ['entry_namespace' => PageProtectionRegistry::EDITED]
         );
         self::assertSame(0, $this->vocabularyRecordsIndexedAt(time() + 60));
-        self::assertStringContainsString('Storage folder 20 has no', $this->sync());
+        $this->finishFullRun();
         self::assertSame(1, $this->vocabularyRecordsIndexedAt(time() + 60));
     }
 
@@ -698,37 +674,6 @@ final class IndexerConfigurationSyncTest extends FunctionalTestCase
         }
 
         self::assertSame(1, $this->rows(self::TABLE)[0]['hidden']);
-        self::assertSame(0, $this->vocabularyRecordsIndexedAt(time() + 60));
-    }
-
-    /**
-     * @param array<string, bool> $input
-     */
-    #[Test]
-    #[DataProvider('failedReleaseProvider')]
-    public function changeOfAReplacedProtectedRecordIsNotSettledWhileTheIndexerRuns(array $input): void
-    {
-        $this->addRecord(5, ['index_content_with_restrictions' => 'yes']);
-        $this->addPageRow(20);
-        $this->createSiteWithFile(self::PAGES . "\n    replaces: 5");
-        $this->sync();
-        $this->edit(5, ['hidden' => 0], ['hidden' => 1]);
-        $this->get(Registry::class)->set('tx_kesearch', 'startTimeOfIndexer', time());
-
-        self::assertStringContainsString('the indexer is running', $this->sync($input, 1));
-        self::assertSame(0, $this->vocabularyRecordsIndexedAt(time() + 60));
-    }
-
-    #[Test]
-    public function dryRunReportsTheChangeOfAReplacedProtectedRecordWithoutSettlingIt(): void
-    {
-        $this->addRecord(5, ['index_content_with_restrictions' => 'yes']);
-        $this->addPageRow(20);
-        $this->createSiteWithFile(self::PAGES . "\n    replaces: 5");
-        $this->sync();
-        $this->edit(5, ['hidden' => 0], ['hidden' => 1]);
-
-        self::assertStringContainsString('Storage folder 20 has no', $this->sync(['--dry-run' => true]));
         self::assertSame(0, $this->vocabularyRecordsIndexedAt(time() + 60));
     }
 
@@ -1300,6 +1245,16 @@ final class IndexerConfigurationSyncTest extends FunctionalTestCase
             OverlappingSaveHook::$beforeWrite = null;
             OverlappingSaveHook::$afterWrite = null;
         }
+    }
+
+    /**
+     * The end of a full indexing run that wrote no page rows.
+     */
+    private function finishFullRun(): void
+    {
+        $runner = $this->get(IndexerRunner::class);
+        $runner->startTime = time();
+        $this->get(FollowPageProtection::class)->cleanup('', $runner);
     }
 
     private function index(): void

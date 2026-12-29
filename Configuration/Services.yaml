@@ -105,6 +105,12 @@ services:
       - name: event.listener
         identifier: 'ximaTypo3KesearchExtendedStoreKeywords'
 
+  Xima\XimaTypo3KesearchExtended\Indexing\FollowPageProtection:
+    public: true
+    tags:
+      - name: event.listener
+        identifier: 'ximaTypo3KesearchExtendedFollowPageProtection'
+
   Xima\XimaTypo3KesearchExtended\EventListener\AddKeywordsToMatchColumns:
     tags:
       - name: event.listener

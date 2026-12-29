@@ -21,9 +21,9 @@ final readonly class PageProtectionRegistry
     public const ENDED = 'tx_ximatypo3kesearchextended_unprotected';
 
     /**
-     * By storage folder and save, the edits of a configuration in use. The
-     * value is the time until which the save may still have to write the
-     * record, or 0 once it did.
+     * By storage folder and save, the edits of a configuration in use, and the
+     * indexing runs that wrote restricted content. The value is the time until
+     * which the save may still have to write the record, or 0 once it did.
      */
     public const EDITED = 'tx_ximatypo3kesearchextended_protection_edited';
 
@@ -99,7 +99,7 @@ final readonly class PageProtectionRegistry
     /**
      * @param array<string, mixed> $configuration
      */
-    public function markAsEdited(array $configuration): void
+    public function markFolders(array $configuration): void
     {
         $this->finishSave($this->startSave(self::protectedFolders($configuration)));
     }
@@ -139,14 +139,16 @@ final readonly class PageProtectionRegistry
     }
 
     /**
-     * Only while the indexer is idle: a running one still writes protected rows.
+     * Only while the indexer is idle, or at the end of its run: a running one
+     * still writes protected rows.
      *
      * The marks of a folder stay while a save is not finished or a record
      * protects it, as the indexer can still run with that record.
      *
      * @param list<int> $folders
+     * @param int $unprotectedSince page rows up to this time are stale
      */
-    public function end(array $folders): void
+    public function end(array $folders, int $unprotectedSince): void
     {
         if ($folders === []) {
             return;
@@ -159,7 +161,7 @@ final readonly class PageProtectionRegistry
             }
         }
         foreach ($folders as $folder) {
-            $this->registry->set(self::ENDED, (string)$folder, time());
+            $this->registry->set(self::ENDED, (string)$folder, $unprotectedSince);
             foreach (array_keys($edited[$folder] ?? []) as $mark) {
                 $this->registry->remove(self::EDITED, (string)$mark);
             }

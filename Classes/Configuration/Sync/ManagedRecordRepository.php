@@ -279,7 +279,7 @@ final readonly class ManagedRecordRepository
                     $connection->update($change->table, $columns, ['uid' => $recordUid]);
                     // An editor may have enabled the restricted content after the plan was made.
                     if ($change->table === IndexerDefinitions::TABLE) {
-                        $this->pageProtectionRegistry->markAsEdited((array)$this->findRecord($change->table, $recordUid));
+                        $this->pageProtectionRegistry->markFolders((array)$this->findRecord($change->table, $recordUid));
                     }
                     // Only new options get a slug: filter URLs of existing ones stay.
                     if (isset($created[$index]) && $change->table === FilterRecords::OPTION_TABLE) {
@@ -312,7 +312,7 @@ final readonly class ManagedRecordRepository
             }
             // After all replaced configurations are hidden.
             foreach ($changes as $change) {
-                $this->pageProtectionRegistry->end($change->unprotectedFolders);
+                $this->pageProtectionRegistry->end($change->unprotectedFolders, time());
             }
         });
         if ($tags !== []) {

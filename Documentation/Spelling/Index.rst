@@ -70,14 +70,12 @@ therefore only takes records an anonymous visitor may find at that moment:
     elements to the public record of the page (option
     :guilabel:`Index content elements with restrictions?`). Page records in the
     storage folder of such an indexer configuration are left out completely,
-    because the index does not tell which configuration wrote a record. Hidden
-    and deleted configurations count too, because their records stay in the
-    index until a full indexing run. When a
-    :ref:`file <configuration-as-code-indexers>` ends the protection of the
-    folder, its words return with the next full indexing run. Known limit: if
-    several saves of the same indexer configuration overlap while an indexing
-    run starts, the protected words of its folder can still be stored. Another
-    full indexing run and a rebuild of the vocabulary remove them.
+    because the index does not tell which configuration wrote a record. When
+    the last such configuration of a folder is switched off, changed, hidden or
+    deleted, in the backend or in a
+    :ref:`file <configuration-as-code-indexers>`, its records are still in the
+    index. The words of the folder return once a full indexing run has replaced
+    them and the vocabulary is rebuilt, an incremental run is not enough.
 
 ..  _spelling-matching:
 
