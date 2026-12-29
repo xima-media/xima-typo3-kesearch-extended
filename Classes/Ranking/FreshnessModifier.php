@@ -73,13 +73,14 @@ final class FreshnessModifier implements ScoreModifierInterface
 
     private function caseFor(FreshnessRule $rule): string
     {
+        $connection = $this->connectionPool->getConnectionForTable(IndexSearch::TABLE);
         $type = IndexSearch::TABLE . '.type';
 
         return sprintf(
-            'WHEN %1$s = %2$s THEN IF(%3$s <> 0, GREATEST(%4$F, POW(0.5, GREATEST(0, %5$d - CAST(%3$s AS SIGNED)) / %6$d)), 1)',
+            'WHEN %1$s = %2$s THEN IF(%3$s <> 0, GREATEST(%4$s, POW(0.5, GREATEST(0, %5$d - CAST(%3$s AS SIGNED)) / %6$d)), 1)',
             $rule->isForSubtype() ? $type : 'SUBSTRING_INDEX(' . $type . ", ':', 1)",
-            $this->connectionPool->getConnectionForTable(IndexSearch::TABLE)->quote($rule->type),
-            IndexSearch::TABLE . '.' . $rule->dateColumn,
+            $connection->quote($rule->type),
+            IndexSearch::TABLE . '.' . $connection->quoteIdentifier($rule->dateColumn),
             $rule->minimum,
             (int)$this->context->getPropertyFromAspect('date', 'timestamp'),
             $rule->halfLifeInDays * self::SECONDS_PER_DAY,

@@ -153,6 +153,20 @@ final class FreshnessTest extends FunctionalTestCase
     }
 
     #[Test]
+    public function dateColumnOfAnotherExtensionCanBeUsed(): void
+    {
+        $connection = $this->getConnectionPool()->getConnectionForTable(self::INDEX);
+        $connection->executeStatement('ALTER TABLE ' . self::INDEX . ' ADD `event-start` INT DEFAULT 0 NOT NULL');
+        try {
+            $connection->executeStatement('UPDATE ' . self::INDEX . ' SET `event-start` = ? WHERE uid = 1', [$this->now() - 30 * self::DAY]);
+
+            self::assertEqualsWithDelta(0.5, $this->factorOf('Notebook fair', ['page half-life=30 date=event-start']), 0.0001);
+        } finally {
+            $connection->executeStatement('ALTER TABLE ' . self::INDEX . ' DROP COLUMN `event-start`');
+        }
+    }
+
+    #[Test]
     public function entriesThatCannotBeUsedAreSkippedAndLoggedOnce(): void
     {
         $this->useFreshness(['page half-life=soon', 'page half-life=30 date=event_date', 'page half-life=30 date=title', 'page half-life=60']);

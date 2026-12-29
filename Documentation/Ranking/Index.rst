@@ -119,9 +119,9 @@ With other features
     stay above those found inside words. Both groups are sorted by freshness.
 *   With :ref:`semantic results <hybrid>`, the factor weights both lists before
     they are merged.
-*   No result is removed, so the number of results and the facets stay the same.
-    Only the semantic results can be others, because the nearest records are
-    chosen by their weighted similarity.
+*   The keyword search finds the same results, so their number and the facets stay
+    the same. With semantic results both can change, because the nearest records
+    are chosen by their weighted similarity.
 
 An entry with an unknown option, a value out of range or a column that does not
 exist is skipped, and a warning is logged. The change of a setting takes effect
