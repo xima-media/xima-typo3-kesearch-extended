@@ -11,6 +11,7 @@ use TYPO3\CMS\Core\Database\ConnectionPool;
 use TYPO3\CMS\Core\Database\Query\QueryBuilder;
 use TYPO3\CMS\Core\Database\ReferenceIndex;
 use Xima\XimaTypo3KesearchExtended\IndexerConfiguration\IndexerDefinitions;
+use Xima\XimaTypo3KesearchExtended\Pinned\PinnedResultRepository;
 use Xima\XimaTypo3KesearchExtended\Ranking\RankingField;
 use Xima\XimaTypo3KesearchExtended\Suggestion\PageProtectionRegistry;
 use Xima\XimaTypo3KesearchExtended\Synonym\SynonymRepository;
@@ -23,7 +24,7 @@ final readonly class ManagedRecordRepository
 {
     public const TRACKING_TABLE = 'tx_ximatypo3kesearchextended_managed';
 
-    private const TABLES = [SynonymRepository::TABLE, FilterRecords::TABLE, FilterRecords::OPTION_TABLE];
+    private const TABLES = [SynonymRepository::TABLE, PinnedResultRepository::TABLE, FilterRecords::TABLE, FilterRecords::OPTION_TABLE];
 
     public function __construct(
         private ConnectionPool $connectionPool,

@@ -8,6 +8,13 @@ synonyms:
   cycling:
     disabled: true
 
+pinned_results:
+  opening-hours:
+    phrases: ['opening hours', 'phone number']
+    results: [42]
+    languages: [en]
+    endtime: '2027-12-31'
+
 indexer_configurations:
   # Replaces the configuration of the set, so it names every field again.
   pages:

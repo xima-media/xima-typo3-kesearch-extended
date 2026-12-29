@@ -21,6 +21,7 @@ use Xima\XimaTypo3KesearchExtended\Command\SynchroniseConfigurationCommand;
 use Xima\XimaTypo3KesearchExtended\Configuration\Sync\ConfigurationFiles;
 use Xima\XimaTypo3KesearchExtended\Configuration\Sync\FilterRecords;
 use Xima\XimaTypo3KesearchExtended\Configuration\Sync\ManagedRecordRepository;
+use Xima\XimaTypo3KesearchExtended\Pinned\PinnedResultRepository;
 use Xima\XimaTypo3KesearchExtended\Ranking\RankingField;
 use Xima\XimaTypo3KesearchExtended\Synonym\SynonymRepository;
 
@@ -66,6 +67,33 @@ final class ConfigurationExportTest extends FunctionalTestCase
             'fahrraeder' => ['terms' => ['Fahrräder', 'bicycle'], 'mode' => 'one_way'],
         ]], $this->exportedFile('synonyms'));
         $this->assertSyncAdopts(SynonymRepository::TABLE, [1, 2, 3]);
+    }
+
+    #[Test]
+    public function pinnedResultsAreExportedAndAdopted(): void
+    {
+        $this->insert('tt_content', ['uid' => 7, 'pid' => 1]);
+        $columns = ['pid' => 20, 'phrases' => "Opening hours\nopen", 'records' => 'pages_1,tt_content_7'];
+        $this->insert(PinnedResultRepository::TABLE, ['uid' => 1, 'sys_language_uid' => 0, 'starttime' => 1800000000] + $columns);
+        $this->insert(PinnedResultRepository::TABLE, ['uid' => 2, 'sys_language_uid' => 1, 'starttime' => 1800000000] + $columns);
+        $this->insert(PinnedResultRepository::TABLE, ['uid' => 3, 'sys_language_uid' => -1, 'phrases' => 'jobs', 'records' => 'pages_1'] + $columns);
+        $this->insert(PinnedResultRepository::TABLE, ['uid' => 4, 'sys_language_uid' => -1, 'phrases' => 'jobs', 'records' => 'pages_30'] + $columns);
+        $this->insert(PinnedResultRepository::TABLE, ['uid' => 5, 'hidden' => 1, 'phrases' => 'hidden'] + $columns);
+        $this->insert(PinnedResultRepository::TABLE, ['uid' => 6, 'phrases' => 'gone', 'records' => 'pages_999'] + $columns);
+
+        $output = $this->export();
+
+        self::assertStringContainsString('pinned result 6 skipped', $output);
+        self::assertStringContainsString('pinned result 3 skipped: Several pinned results have these phrases', $output);
+        self::assertSame(['pinned_results' => [
+            'opening-hours' => [
+                'phrases' => ['Opening hours', 'open'],
+                'results' => ['@root', 'tt_content_7'],
+                'starttime' => date(\DateTimeInterface::ATOM, 1800000000),
+                'languages' => ['en', 'de'],
+            ],
+        ]], $this->exportedFile('pinned_results'));
+        $this->assertSyncAdopts(PinnedResultRepository::TABLE, [1, 2]);
     }
 
     #[Test]

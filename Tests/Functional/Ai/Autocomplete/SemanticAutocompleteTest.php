@@ -112,10 +112,10 @@ final class SemanticAutocompleteTest extends FunctionalTestCase
 
         self::assertSame(
             [
-                ['title' => 'Notebook bag', 'type' => 'page', 'url' => self::BASE . 'bag'],
-                ['title' => 'Notebook fair', 'type' => 'page', 'url' => self::BASE . 'fair'],
-                ['title' => 'Travel notebook', 'type' => 'page', 'url' => self::BASE . 'travel-notebook'],
-                ['title' => 'Notebook guide', 'type' => 'page', 'url' => self::BASE . 'guide'],
+                ['title' => 'Notebook bag', 'type' => 'page', 'url' => self::BASE . 'bag', 'pinned' => false],
+                ['title' => 'Notebook fair', 'type' => 'page', 'url' => self::BASE . 'fair', 'pinned' => false],
+                ['title' => 'Travel notebook', 'type' => 'page', 'url' => self::BASE . 'travel-notebook', 'pinned' => false],
+                ['title' => 'Notebook guide', 'type' => 'page', 'url' => self::BASE . 'guide', 'pinned' => false],
             ],
             $this->suggest(self::BASE, 'laptop'),
         );

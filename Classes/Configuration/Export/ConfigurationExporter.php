@@ -18,6 +18,7 @@ use Xima\XimaTypo3KesearchExtended\Configuration\Sync\ConfigurationSynchronizer;
 use Xima\XimaTypo3KesearchExtended\Configuration\Sync\Definition;
 use Xima\XimaTypo3KesearchExtended\Configuration\Sync\FilterRecords;
 use Xima\XimaTypo3KesearchExtended\Configuration\Sync\ManagedRecordRepository;
+use Xima\XimaTypo3KesearchExtended\Configuration\Sync\PinnedRecords;
 use Xima\XimaTypo3KesearchExtended\Configuration\Sync\SiteResult;
 use Xima\XimaTypo3KesearchExtended\Configuration\Sync\SynonymRecords;
 use Xima\XimaTypo3KesearchExtended\IndexerConfiguration\IndexerDefinitions;
@@ -31,7 +32,7 @@ use Xima\XimaTypo3KesearchExtended\Ranking\PageRankingPlanner;
 final readonly class ConfigurationExporter
 {
     /** Filters come before the indexer configurations, which refer to their options. */
-    public const TYPES = ['synonyms', 'filters', 'indexer_configurations', 'ranking'];
+    public const TYPES = ['synonyms', 'pinned_results', 'filters', 'indexer_configurations', 'ranking'];
 
     /** Tables whose tracking rows keep their configuration, not a record, while in use. */
     private const PAYLOAD_TABLES = [IndexerDefinitions::TABLE, 'pages'];
@@ -47,6 +48,8 @@ final readonly class ConfigurationExporter
         private ConfigurationSynchronizer $synchronizer,
         private SynonymRecords $synonymRecords,
         private SynonymExporter $synonymExporter,
+        private PinnedRecords $pinnedRecords,
+        private PinnedResultExporter $pinnedResultExporter,
         private FilterExporter $filterExporter,
         private IndexerConfigurationExporter $indexerConfigurationExporter,
         private PageRankingExporter $pageRankingExporter,
@@ -192,6 +195,7 @@ final readonly class ConfigurationExporter
         foreach ($definitions as $definition) {
             $table = match ($definition->section) {
                 $this->synonymRecords->section() => $this->synonymRecords->table(),
+                $this->pinnedRecords->section() => $this->pinnedRecords->table(),
                 $this->filterRecords->section() => $this->filterRecords->table(),
                 IndexerDefinitions::SECTION => IndexerDefinitions::TABLE,
                 default => null,
@@ -390,6 +394,7 @@ final readonly class ConfigurationExporter
     {
         return match ($type) {
             'synonyms' => $this->synonymExporter,
+            'pinned_results' => $this->pinnedResultExporter,
             'filters' => $this->filterExporter,
             'indexer_configurations' => $this->indexerConfigurationExporter,
             default => $this->pageRankingExporter,

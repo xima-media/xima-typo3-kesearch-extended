@@ -5,9 +5,9 @@ What happens to the records
 ===========================
 
 *   A new key creates a record, and changed fields under a key update it.
-*   A renamed synonym group or filter keeps its record if it is
-    :ref:`recognised <configuration-as-code-adoption>`, by the same terms or
-    option tags. Otherwise the old record is hidden and a new one is created, so
+*   A renamed synonym group, pinned result or filter keeps its record if it is
+    :ref:`recognised <configuration-as-code-adoption>`, by the same terms,
+    phrases or option tags. Otherwise the old record is hidden and a new one is created, so
     search plugins still select the old filter. A changed option key is a new tag
     and therefore a new option, unless only its case changed.
 *   A renamed indexer configuration has a new identifier. The records of an
@@ -36,6 +36,10 @@ it is in the storage folder, no file owns it yet and it is recognised:
 Synonym group
     Same language and the same terms, in any order and case. The mode of the
     file is written. Two such groups are an error: delete one of them.
+
+Pinned result
+    Same language and the same phrases, in any order and case. The results and
+    times of the file are written. Two such records are an error.
 
 Filter
     Its options have exactly the tags of the file. It keeps its uid, so search
@@ -132,7 +136,7 @@ write to pages.
 
 Translations of filters and options are records of the site languages the files
 name, connected to the default record. Fields that are not translated, such as
-``automated_tagging``, are copied from it. Synonym groups have no translations:
+``automated_tagging``, are copied from it. Synonym groups and pinned results have no translations:
 each group lists its ``languages``.
 
 Limits

@@ -19,6 +19,7 @@ use TYPO3\CMS\Core\Utility\GeneralUtility;
 use Xima\XimaTypo3KesearchExtended\Ai\Answer\SourceRecordAccess;
 use Xima\XimaTypo3KesearchExtended\Configuration\FeatureSettings;
 use Xima\XimaTypo3KesearchExtended\Configuration\SiteStartingPoints;
+use Xima\XimaTypo3KesearchExtended\Pinned\PinnedResultRepository;
 use Xima\XimaTypo3KesearchExtended\Query\IndexSearch;
 use Xima\XimaTypo3KesearchExtended\Statistics\FrequentPhraseQuery;
 
@@ -53,6 +54,7 @@ final readonly class MostSearchedPages
         private Context $context,
         private ConnectionPool $connectionPool,
         private FrontendInterface $mostSearchedCache,
+        private PinnedResultRepository $pinnedResultRepository,
     ) {
     }
 
@@ -74,11 +76,14 @@ final readonly class MostSearchedPages
         if (!is_array($ranking)) {
             [$winners, $dependencies] = $this->rank($site, $languageId, $startingPoints, $now - $days * self::SECONDS_PER_DAY, $minDays, $request);
             $lifetime = $this->lifetime($dependencies, $languageId, $this->featureSettings->getMostSearchedCacheLifetime($site), $now);
-            $nextIndexChange = $this->findNextIndexChange($startingPoints, $languageId, $now);
-            if ($nextIndexChange !== null) {
-                $lifetime = min($lifetime, max(1, $nextIndexChange - $now));
+            $nextChanges = array_filter([
+                $this->findNextIndexChange($startingPoints, $languageId, $now),
+                $this->pinnedResultRepository->findNextChange($startingPoints, $languageId, $now),
+            ], is_int(...));
+            foreach ($nextChanges as $nextChange) {
+                $lifetime = min($lifetime, max(1, $nextChange - $now));
             }
-            $tags = $this->sourceRecordAccess->findPageCacheTags($dependencies, $languageId);
+            $tags = [...$this->sourceRecordAccess->findPageCacheTags($dependencies, $languageId), PinnedResultRepository::TABLE];
             $ranking = ['pageIds' => array_slice($winners, 0, self::MAX_PAGES), 'tags' => $tags, 'expires' => $now + $lifetime];
             $this->mostSearchedCache->set($identifier, $ranking, $tags, $lifetime);
         }
@@ -270,6 +275,7 @@ final readonly class MostSearchedPages
             $startingPoints,
             $days,
             $minDays,
+            $this->featureSettings->isPinnedResultsEnabled($site),
             $groupIds,
             (int)$this->context->getPropertyFromAspect('workspace', 'id', 0),
             (bool)$this->context->getPropertyFromAspect('visibility', 'includeHiddenPages', false),

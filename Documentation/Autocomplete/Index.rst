@@ -100,12 +100,14 @@ The answer is JSON:
             {
                 "title": "Notebook fair",
                 "type": "page",
-                "url": "https://example.com/news/fair"
+                "url": "https://example.com/news/fair",
+                "pinned": false
             },
             {
                 "title": "Travel notebook",
                 "type": "page",
-                "url": "https://example.com/products/notebook"
+                "url": "https://example.com/products/notebook",
+                "pinned": false
             }
         ],
         "phrases": []
@@ -113,7 +115,8 @@ The answer is JSON:
 
 The URL of the page decides the site and the language. ``type`` is the type of
 the index record, for example ``page``, ``news`` or ``file:pdf``. ``url`` is
-the link of the result list of ke_search. ``phrases`` lists
+the link of the result list of ke_search. ``pinned`` is ``true`` for a
+:ref:`pinned result <pinned-results>`. ``phrases`` lists
 :ref:`frequent search phrases <autocomplete-phrases>` and stays empty while
 they are switched off.
 
@@ -128,6 +131,8 @@ Which titles are suggested
 
 A title is suggested if it starts with the typed text, or if the text follows a
 space in the title. Shorter titles come first, and a title appears only once.
+If the typed text is a phrase with :ref:`pinned results <pinned-results>`, they
+come before all others, marked as recommended.
 
 Suggestions follow the same rules as the search of ke_search: only index
 records in the starting points and in the language of the request or in all

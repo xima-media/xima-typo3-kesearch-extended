@@ -67,7 +67,8 @@ The answer is JSON:
                 "url": "https://example.com/products/office-notebook",
                 "type": "page",
                 "teaser": "A notebook for the office desk",
-                "date": "2026-04-15T14:00:00+02:00"
+                "date": "2026-04-15T14:00:00+02:00",
+                "pinned": false
             }
         ],
         "facets": [
@@ -99,7 +100,8 @@ The answer is JSON:
     link of the result list, or ``null`` for a record without one. ``type`` is
     the type of the index record without its file extension, for example
     ``page``, ``news`` or ``file``. ``date`` is the sorting date in ISO 8601,
-    or ``null``. No other column of the index is sent.
+    or ``null``. ``pinned`` is ``true`` for a
+    :ref:`pinned result <pinned-results>`. No other column of the index is sent.
 
 ``facets``
     The filters the plugin shows, without its hidden filters, with the options
@@ -144,5 +146,5 @@ plugin and in the language of the request or in all languages, only while they
 are within their start and end time, and records for a user group only for
 logged-in members of that group.
 
-The features of this extension, for example synonyms, keywords, the ranking
-factor and the semantic results, apply as in the plugin.
+The features of this extension, for example synonyms, pinned results, keywords,
+the ranking factor and the semantic results, apply as in the plugin.

@@ -54,5 +54,12 @@ page {
       htmlSpecialChars = 1
       noTrimWrap = | data-label-records="|"|
     }
+
+    70 = TEXT
+    70 {
+      data = LLL:EXT:xima_typo3_kesearch_extended/Resources/Private/Language/locallang_pinned.xlf:recommended
+      htmlSpecialChars = 1
+      noTrimWrap = | data-label-pinned="|"|
+    }
   }
 }

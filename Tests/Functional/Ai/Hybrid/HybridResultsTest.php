@@ -19,6 +19,7 @@ use Xima\XimaTypo3KesearchExtended\Ai\Embedding;
 use Xima\XimaTypo3KesearchExtended\Ai\Index\EmbeddingRepository;
 use Xima\XimaTypo3KesearchExtended\Ai\Index\EmbeddingSchema;
 use Xima\XimaTypo3KesearchExtended\Configuration\FeatureSettings;
+use Xima\XimaTypo3KesearchExtended\Pinned\PinnedResultRepository;
 use Xima\XimaTypo3KesearchExtended\Tests\Functional\Ai\Index\EmbeddingIndexTrait;
 use Xima\XimaTypo3KesearchExtended\Tests\Functional\Configuration\SiteTrait;
 use Xima\XimaTypo3KesearchExtended\Tests\Functional\Fixtures\RecordingEmbeddingProvider;
@@ -139,6 +140,27 @@ final class HybridResultsTest extends FunctionalTestCase
             ['Notebook fair', 'Portable computer', 'Notebook sleeve', 'Travel guide'],
             array_keys($this->searchResults(self::SEARCH_WORD)),
         );
+    }
+
+    #[Test]
+    public function pinnedResultsComeBeforeKeywordAndSemanticResults(): void
+    {
+        $this->storeVectors();
+        $this->enableHybrid();
+        $index = $this->getConnectionPool()->getConnectionForTable('tx_kesearch_index');
+        foreach ([4, 5, 14] as $uid) {
+            $index->update('tx_kesearch_index', ['targetpid' => 100 + $uid], ['uid' => $uid]);
+        }
+        $this->getConnectionPool()->getConnectionForTable(PinnedResultRepository::TABLE)
+            ->insert(PinnedResultRepository::TABLE, ['pid' => 20, 'phrases' => self::SEARCH_WORD, 'records' => 'pages_114,pages_105,pages_104']);
+
+        $result = $this->get(SearchService::class)->search($this->request());
+
+        self::assertSame(
+            ['Garden', 'Travel guide', 'Notebook fair', 'Portable computer', 'Notebook sleeve'],
+            array_column($result->getResults(), 'title'),
+        );
+        self::assertSame(5, $result->getTotalCount());
     }
 
     #[Test]

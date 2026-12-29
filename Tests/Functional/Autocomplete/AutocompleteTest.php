@@ -12,6 +12,7 @@ use TYPO3\TestingFramework\Core\Functional\Framework\Frontend\InternalRequestCon
 use TYPO3\TestingFramework\Core\Functional\FunctionalTestCase;
 use Xima\XimaTypo3KesearchExtended\Autocomplete\AutocompleteMiddleware;
 use Xima\XimaTypo3KesearchExtended\Configuration\FeatureSettings;
+use Xima\XimaTypo3KesearchExtended\Pinned\PinnedResultRepository;
 
 final class AutocompleteTest extends FunctionalTestCase
 {
@@ -67,11 +68,11 @@ final class AutocompleteTest extends FunctionalTestCase
 
         self::assertSame(
             [
-                ['title' => 'Notebook bag', 'type' => 'page', 'url' => self::BASE . 'bag'],
-                ['title' => 'Notebook fair', 'type' => 'page', 'url' => self::BASE . 'fair'],
-                ['title' => 'Notebook guide', 'type' => 'page', 'url' => self::BASE . 'guide'],
-                ['title' => 'Notebook stand', 'type' => 'page', 'url' => self::BASE . 'stand'],
-                ['title' => 'Travel notebook', 'type' => 'page', 'url' => self::BASE . 'travel-notebook'],
+                ['title' => 'Notebook bag', 'type' => 'page', 'url' => self::BASE . 'bag', 'pinned' => false],
+                ['title' => 'Notebook fair', 'type' => 'page', 'url' => self::BASE . 'fair', 'pinned' => false],
+                ['title' => 'Notebook guide', 'type' => 'page', 'url' => self::BASE . 'guide', 'pinned' => false],
+                ['title' => 'Notebook stand', 'type' => 'page', 'url' => self::BASE . 'stand', 'pinned' => false],
+                ['title' => 'Travel notebook', 'type' => 'page', 'url' => self::BASE . 'travel-notebook', 'pinned' => false],
             ],
             $this->suggest(self::BASE . 'search', 'note')
         );
@@ -85,11 +86,35 @@ final class AutocompleteTest extends FunctionalTestCase
 
         self::assertSame(
             [
-                ['title' => 'Notebook-Messe', 'type' => 'page', 'url' => self::BASE . 'de/notebook-messe'],
-                ['title' => 'Notebook guide', 'type' => 'page', 'url' => self::BASE . 'de/notebook-ratgeber'],
+                ['title' => 'Notebook-Messe', 'type' => 'page', 'url' => self::BASE . 'de/notebook-messe', 'pinned' => false],
+                ['title' => 'Notebook guide', 'type' => 'page', 'url' => self::BASE . 'de/notebook-ratgeber', 'pinned' => false],
             ],
             $this->suggest(self::BASE . 'de/suche', 'note')
         );
+    }
+
+    #[Test]
+    public function suggestsPinnedResultsFirstAndOnce(): void
+    {
+        $this->writeSite('autocomplete', 1, self::BASE, self::ENABLED);
+        $index = $this->getConnectionPool()->getConnectionForTable('tx_kesearch_index');
+        $pages = array_map(
+            static fn (string $title): string => 'pages_' . $index->select(['targetpid'], 'tx_kesearch_index', ['title' => $title])->fetchOne(),
+            ['Travel notebook', 'Notebook members']
+        );
+        $this->getConnectionPool()->getConnectionForTable(PinnedResultRepository::TABLE)
+            ->insert(PinnedResultRepository::TABLE, ['pid' => 20, 'phrases' => 'note', 'records' => implode(',', $pages)]);
+
+        $suggestions = $this->suggest(self::BASE, 'Note');
+
+        self::assertSame(
+            ['title' => 'Travel notebook', 'type' => 'page', 'url' => self::BASE . 'travel-notebook', 'pinned' => true],
+            $suggestions[0]
+        );
+        $titles = array_column($suggestions, 'title');
+        self::assertSame(array_unique($titles), $titles);
+        self::assertNotContains('Notebook members', $titles);
+        self::assertSame([true], array_values(array_filter(array_column($suggestions, 'pinned'))));
     }
 
     #[Test]

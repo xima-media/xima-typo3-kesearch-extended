@@ -16,8 +16,6 @@ final readonly class SynonymRecords implements RecordType
 {
     private const FIELDS = ['terms', 'mode', 'languages', 'disabled'];
 
-    private const ALL_LANGUAGES = -1;
-
     public function __construct(
         private ManagedRecordRepository $repository,
     ) {
@@ -59,23 +57,13 @@ final readonly class SynonymRecords implements RecordType
                 $errors[] = $definition->error('Expected "equivalent" or "one_way".', 'mode');
                 continue;
             }
-            $terms = $values['terms'] ?? null;
-            $group = $this->isListOfLines($terms) ? SynonymGroup::fromRecord(implode("\n", $terms), $mode) : null;
+            $terms = $definition->lines('terms');
+            $group = $terms === null ? null : SynonymGroup::fromRecord(implode("\n", $terms), $mode);
             if (!$group instanceof SynonymGroup) {
                 $errors[] = $definition->error('Expected a list of at least two different terms.', 'terms');
                 continue;
             }
-            $languages = [self::ALL_LANGUAGES];
-            if (array_key_exists('languages', $values)) {
-                if (!$this->isListOfLines($values['languages']) || $values['languages'] === []) {
-                    $errors[] = $definition->error('Expected a list of language codes.', 'languages');
-                    continue;
-                }
-                [$languages, $unknown] = $this->resolveLanguages($values['languages'], $site);
-                foreach ($unknown as $code) {
-                    $warnings[] = (string)$definition->error('The site has no language "' . $code . '", skipped.', 'languages');
-                }
-            }
+            $languages = LanguageCodes::ofDefinition($definition, $site, $errors, $warnings);
             foreach ($languages as $language) {
                 $records[] = new ManagedRecord(SynonymRepository::TABLE, $definition->key . '@' . $language, $language, [
                     'pid' => $storagePid,
@@ -122,33 +110,5 @@ final readonly class SynonymRecords implements RecordType
         sort($comparable, SORT_STRING);
 
         return $comparable;
-    }
-
-    /**
-     * @phpstan-assert-if-true list<string> $value
-     */
-    private function isListOfLines(mixed $value): bool
-    {
-        return is_array($value) && array_is_list($value)
-            && array_filter($value, static fn (mixed $entry): bool => !is_string($entry) || preg_match('/\R/u', $entry) !== 0) === [];
-    }
-
-    /**
-     * @param list<string> $codes
-     * @return array{list<int>, list<string>} language IDs and unknown codes
-     */
-    private function resolveLanguages(array $codes, Site $site): array
-    {
-        $languageIds = [];
-        $unknown = [];
-        foreach ($codes as $code) {
-            $found = LanguageCodes::resolve($code, $site);
-            if ($found === []) {
-                $unknown[] = $code;
-            }
-            array_push($languageIds, ...$found);
-        }
-
-        return [array_values(array_unique($languageIds)), $unknown];
     }
 }

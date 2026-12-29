@@ -42,6 +42,21 @@
             <trans-unit id="tx_ximatypo3kesearchextended_synonym.mode.one_way">
                 <source>One-way: only the first term also finds the other terms</source>
             </trans-unit>
+            <trans-unit id="tx_ximatypo3kesearchextended_pinned_result">
+                <source>Pinned result</source>
+            </trans-unit>
+            <trans-unit id="tx_ximatypo3kesearchextended_pinned_result.phrases">
+                <source>Search phrases</source>
+            </trans-unit>
+            <trans-unit id="tx_ximatypo3kesearchextended_pinned_result.phrases.description">
+                <source>One phrase per line. A search has to match a whole phrase, regardless of case, or with a term of a synonym group in place of another. Applies to searches whose starting points contain this page, in the language of this record.</source>
+            </trans-unit>
+            <trans-unit id="tx_ximatypo3kesearchextended_pinned_result.records">
+                <source>Results</source>
+            </trans-unit>
+            <trans-unit id="tx_ximatypo3kesearchextended_pinned_result.records.description">
+                <source>Shown first, in this order, and marked as recommended. Choose records of the default language, their translations are found by themselves. A record has to be in the search index, and visitors only see what they may find in the search.</source>
+            </trans-unit>
             <trans-unit id="tt_content.CType.most_searched">
                 <source>Most searched pages</source>
             </trans-unit>

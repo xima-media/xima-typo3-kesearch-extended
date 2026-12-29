@@ -18,6 +18,7 @@ final class FeatureSettings
 {
     public const RANKING_FACTOR = 'kesearchExtended.rankingFactor.enabled';
     public const SYNONYMS = 'kesearchExtended.synonyms.enabled';
+    public const PINNED_RESULTS = 'kesearchExtended.pinnedResults.enabled';
     public const BOOST_KEYWORDS = 'kesearchExtended.boostKeywords.enabled';
     public const BOOST_KEYWORDS_WEIGHT = 'kesearchExtended.boostKeywords.weight';
     public const AUTOCOMPLETE = 'kesearchExtended.autocomplete.enabled';
@@ -52,6 +53,7 @@ final class FeatureSettings
     private const DEFAULTS = [
         self::RANKING_FACTOR => true,
         self::SYNONYMS => true,
+        self::PINNED_RESULTS => true,
         self::BOOST_KEYWORDS => false,
         self::BOOST_KEYWORDS_WEIGHT => 2.0,
         self::AUTOCOMPLETE => false,
@@ -91,6 +93,11 @@ final class FeatureSettings
     public function isSynonymsEnabled(?Site $site = null): bool
     {
         return (bool)$this->get(self::SYNONYMS, $site);
+    }
+
+    public function isPinnedResultsEnabled(?Site $site = null): bool
+    {
+        return (bool)$this->get(self::PINNED_RESULTS, $site);
     }
 
     public function isBoostKeywordsEnabled(?Site $site = null): bool

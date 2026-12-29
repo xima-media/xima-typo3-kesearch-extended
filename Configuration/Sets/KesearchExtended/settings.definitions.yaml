@@ -12,6 +12,11 @@ settings:
     default: true
     category: kesearchExtended
 
+  kesearchExtended.pinnedResults.enabled:
+    type: bool
+    default: true
+    category: kesearchExtended
+
   kesearchExtended.boostKeywords.enabled:
     type: bool
     default: false

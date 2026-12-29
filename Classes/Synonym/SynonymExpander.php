@@ -98,6 +98,19 @@ final readonly class SynonymExpander
     }
 
     /**
+     * @return list<list<string>> for every word or term of the search the terms that find it, itself included
+     */
+    public function findAlternatives(string $typedSearchWord): array
+    {
+        preg_match_all(self::TOKEN_PATTERN, $typedSearchWord, $matches);
+
+        return array_map(
+            static fn (string|array $segment): array => is_string($segment) ? [$segment] : $segment['terms'],
+            $this->segment($matches[0]),
+        );
+    }
+
+    /**
      * Splits the tokens into ke_search tokens and synonym groups. A group can
      * match a quoted phrase or a run of unquoted words; the longest term wins.
      *

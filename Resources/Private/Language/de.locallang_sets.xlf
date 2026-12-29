@@ -27,6 +27,14 @@
                 <source>Also finds the other terms of a synonym group stored with the search index.</source>
                 <target>Findet auch die anderen Begriffe einer Synonymgruppe, die beim Suchindex gespeichert ist.</target>
             </trans-unit>
+            <trans-unit id="settings.kesearchExtended.pinnedResults.enabled">
+                <source>Pinned results</source>
+                <target>Angeheftete Treffer</target>
+            </trans-unit>
+            <trans-unit id="settings.description.kesearchExtended.pinnedResults.enabled">
+                <source>Shows the records first that editors pinned for a search phrase.</source>
+                <target>Zeigt die Datensätze zuerst, die die Redaktion für eine Suchphrase angeheftet hat.</target>
+            </trans-unit>
             <trans-unit id="settings.kesearchExtended.boostKeywords.enabled">
                 <source>Keywords</source>
                 <target>Stichwörter</target>
