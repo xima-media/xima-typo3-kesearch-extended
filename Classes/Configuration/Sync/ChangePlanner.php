@@ -206,7 +206,7 @@ final readonly class ChangePlanner
             return [[], [], $errors];
         }
 
-        $desired = $this->completeColumns($records, $rows, $uids);
+        $desired = $this->completeColumns($records, $rows, $uids, $existingOptions);
         foreach ($records as $record) {
             $key = $record->key();
             $changes[] = $this->change(
@@ -456,7 +456,7 @@ final readonly class ChangePlanner
      * @param array<string, int> $uids
      * @return array<string, array<string, int|string|Reference>>
      */
-    private function completeColumns(array $records, array $rows, array $uids): array
+    private function completeColumns(array $records, array $rows, array $uids, FilterOptions $existingOptions): array
     {
         $defined = array_flip(array_map(static fn (ManagedRecord $record): string => $record->key(), $records));
         $managedUids = [];
@@ -489,7 +489,7 @@ final readonly class ChangePlanner
                             array_filter(array_map(intval(...), explode(',', (string)$rows[$key][$column]))),
                             $managedUids[$value->table] ?? []
                         );
-                        $others = array_intersect($others, array_column($this->repository->findRecordsByUids($value->table, array_values($others)), 'uid'));
+                        $others = array_intersect($others, array_column($existingOptions->findAllOfFilter($rows[$key]), 'uid'));
                         $columns[$column] = new Reference($value->table, [...$value->entries, ...array_values($others)], true);
                     }
                 }

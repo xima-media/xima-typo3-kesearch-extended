@@ -1393,7 +1393,8 @@ final class FilterSyncTest extends FunctionalTestCase
         $content = "filters:\n";
         for ($i = 1; $i <= $count; ++$i) {
             $this->addOption($i, 'tag' . $i, 'Tag ' . $i);
-            $this->addFilter($i, 'Filter ' . $i, (string)$i);
+            $this->addOption(100 + $i, 'syscat' . $i, 'Category ' . $i);
+            $this->addFilter($i, 'Filter ' . $i, $i . ',' . (100 + $i));
             $content .= '  filter' . $i . ":\n    title: 'Filter " . $i . "'\n    options:\n      tag" . $i . ": { title: 'Tag " . $i . "' }\n";
         }
         $this->createSiteWithFile($content);
@@ -1401,6 +1402,7 @@ final class FilterSyncTest extends FunctionalTestCase
         self::assertStringContainsString('filter filter10@0 (uid 10)', $this->sync());
         // The folder is read for the default language and for all languages.
         self::assertLessThanOrEqual($count + 2, $this->countOptionListReads());
+        self::assertSame('10,110', array_column($this->filters(), 'options', 'uid')[10]);
     }
 
     #[Test]
