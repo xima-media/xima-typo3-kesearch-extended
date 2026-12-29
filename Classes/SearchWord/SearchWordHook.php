@@ -51,7 +51,7 @@ final readonly class SearchWordHook
             $this->addSynonyms($searchWordInformation, $typedSearchWord, $searchphrase, $pageIds, $languageId);
         }
         if (($searchWordInformation['wordsAgainst'] ?? '') === '') {
-            $this->keepShortPinnedPhrase($searchWordInformation, $typedSearchWord, $searchContext, $pageIds, $languageId);
+            $this->keepShortPinnedPhrase($searchWordInformation, $typedSearchWord, $searchContext, $languageId);
         }
     }
 
@@ -82,13 +82,13 @@ final readonly class SearchWordHook
 
     /**
      * Without search words ke_search lists every record. If something is pinned
-     * for the short words it removed, they are searched as a phrase instead.
+     * for the short words it removed, the search shows only that.
      *
      * @param array<string, mixed> $searchWordInformation
      */
-    private function keepShortPinnedPhrase(array &$searchWordInformation, string $typedSearchWord, SearchContextInterface $searchContext, string $pageIds, int $languageId): void
+    private function keepShortPinnedPhrase(array &$searchWordInformation, string $typedSearchWord, SearchContextInterface $searchContext, int $languageId): void
     {
-        if ($this->pinnedResults->find($typedSearchWord, GeneralUtility::intExplode(',', $pageIds, true), $languageId) === []) {
+        if ($this->pinnedResults->findForSearch($typedSearchWord, $searchContext, $languageId) === []) {
             return;
         }
         $phrase = trim((string)preg_replace('/["\s]+/u', ' ', $typedSearchWord));
@@ -97,5 +97,6 @@ final readonly class SearchWordHook
         $searchWordInformation['sword'] = $phrase;
         $searchWordInformation['swords'] = explode(' ', $phrase);
         $searchContext->setHasTooShortWords(false);
+        $this->pinnedResults->makeExclusive($searchContext);
     }
 }

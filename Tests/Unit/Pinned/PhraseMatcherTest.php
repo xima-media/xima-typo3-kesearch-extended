@@ -23,6 +23,8 @@ final class PhraseMatcherTest extends TestCase
             'whitespace' => ["  Öffnungszeiten \t Büro ", true],
             'quotes' => ['"Öffnungszeiten Büro"', true],
             'operators' => ['+Öffnungszeiten +Büro*', true],
+            'operator before quotes' => ['+"Öffnungszeiten Büro"', true],
+            'operator after quotes' => ['"Öffnungszeiten Büro"*', true],
             'part of the phrase' => ['Öffnungszeiten', false],
             'more words' => ['Öffnungszeiten Büro Berlin', false],
             'other order' => ['Büro Öffnungszeiten', false],
@@ -47,6 +49,9 @@ final class PhraseMatcherTest extends TestCase
         return [
             'one term' => ['notebook', 'laptop', true],
             'term in a phrase' => ['buy Notebook now', 'buy laptop now', true],
+            'quoted phrase' => ['"buy notebook now"', 'buy laptop now', true],
+            'tab after the term' => ["notebook\tbag", 'laptop', false],
+            'tab between the words' => ["notebook\tbag", 'laptop bag', true],
             'term with several words' => ['buy portable computer now', 'buy laptop now', true],
             'several words in the phrase' => ['buy laptop now', 'buy portable computer now', true],
             'two groups' => ['notebook bike', 'laptop bicycle', true],

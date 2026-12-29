@@ -4,9 +4,11 @@ declare(strict_types=1);
 
 namespace Xima\XimaTypo3KesearchExtended\Pinned;
 
+use Tpwd\KeSearch\Domain\Search\SearchContextInterface;
 use TYPO3\CMS\Core\Database\Connection;
 use TYPO3\CMS\Core\Database\ConnectionPool;
 use TYPO3\CMS\Core\Site\Entity\Site;
+use TYPO3\CMS\Core\Utility\GeneralUtility;
 use Xima\XimaTypo3KesearchExtended\Autocomplete\RecordSuggestionFinder;
 use Xima\XimaTypo3KesearchExtended\Configuration\FeatureSettings;
 use Xima\XimaTypo3KesearchExtended\Query\IndexSearch;
@@ -17,6 +19,9 @@ use Xima\XimaTypo3KesearchExtended\Synonym\SynonymRepository;
  */
 final readonly class PinnedResults
 {
+    /** @var \WeakMap<SearchContextInterface, true> searches that show nothing but pinned results */
+    private \WeakMap $exclusiveSearches;
+
     public function __construct(
         private FeatureSettings $featureSettings,
         private PinnedResultRepository $pinnedResultRepository,
@@ -24,6 +29,34 @@ final readonly class PinnedResults
         private RecordSuggestionFinder $recordSuggestionFinder,
         private ConnectionPool $connectionPool,
     ) {
+        $this->exclusiveSearches = new \WeakMap();
+    }
+
+    public function makeExclusive(SearchContextInterface $searchContext): void
+    {
+        $this->exclusiveSearches[$searchContext] = true;
+    }
+
+    public function isExclusive(SearchContextInterface $searchContext): bool
+    {
+        return isset($this->exclusiveSearches[$searchContext]);
+    }
+
+    /**
+     * @param string|null $condition see find()
+     * @return list<int>
+     */
+    public function findForSearch(string $searchWord, SearchContextInterface $searchContext, int $languageId, ?string $condition = null): array
+    {
+        $site = $searchContext->getRequest()?->getAttribute('site');
+
+        return $this->find(
+            $searchWord,
+            GeneralUtility::intExplode(',', $searchContext->pi_getPidList($searchContext->getStartingPoints()), true),
+            $languageId,
+            $condition,
+            $site instanceof Site ? $site : null,
+        );
     }
 
     /**

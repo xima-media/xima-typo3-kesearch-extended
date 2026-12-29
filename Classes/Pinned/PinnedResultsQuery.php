@@ -8,7 +8,6 @@ use Psr\Log\LoggerInterface;
 use Tpwd\KeSearch\Lib\Db;
 use TYPO3\CMS\Core\Context\Context;
 use TYPO3\CMS\Core\Database\ConnectionPool;
-use TYPO3\CMS\Core\Utility\GeneralUtility;
 use Xima\XimaTypo3KesearchExtended\Query\IndexSearch;
 use Xima\XimaTypo3KesearchExtended\Query\KeywordMatch;
 
@@ -37,6 +36,11 @@ final class PinnedResultsQuery
     ) {
     }
 
+    public function isExclusive(Db $db): bool
+    {
+        return $this->pinnedResults->isExclusive($db->searchContext);
+    }
+
     /**
      * @param array<string, mixed> $queryParts
      * @param string $scoreExpression the score of ke_search
@@ -59,23 +63,24 @@ final class PinnedResultsQuery
             }
             $where = substr_replace($where, '1=1', $position, strlen($keywordMatch));
         }
-        $pinned = $this->pinnedResults->find(
+        $pinned = $this->pinnedResults->findForSearch(
             $searchWord,
-            GeneralUtility::intExplode(',', $db->searchContext->pi_getPidList($db->searchContext->getStartingPoints()), true),
+            $db->searchContext,
             (int)$this->context->getPropertyFromAspect('language', 'id', 0),
             $where,
         );
+        $isExclusive = $this->isExclusive($db);
         if ($pinned === []) {
-            return $queryParts;
+            return $isExclusive ? ['WHERE' => '1 = 0'] + $queryParts : $queryParts;
         }
 
         // An OR with the pinned uids would keep MySQL from using the FULLTEXT index.
-        $found = array_map(intval(...), $this->connectionPool->getConnectionForTable(self::TABLE)
+        $found = $isExclusive ? [] : array_map(intval(...), $this->connectionPool->getConnectionForTable(self::TABLE)
             ->executeQuery(sprintf('SELECT %1$s.uid FROM %1$s WHERE %2$s', self::TABLE, $queryParts['WHERE']))
             ->fetchFirstColumn());
         $missing = array_diff($pinned, $found);
         if ($missing !== []) {
-            $queryParts['WHERE'] = sprintf('%s.uid IN (%s)', self::TABLE, implode(',', [...$found, ...$missing]));
+            $queryParts['WHERE'] = sprintf('(%s) AND %s.uid IN (%s)', $where, self::TABLE, implode(',', [...$found, ...$missing]));
         }
 
         $queryParts['SELECT'] .= sprintf(', FIELD(%s.uid, %s) AS %s', self::TABLE, implode(',', array_reverse($pinned)), self::COLUMN);

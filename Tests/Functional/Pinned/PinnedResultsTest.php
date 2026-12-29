@@ -11,9 +11,11 @@ use Tpwd\KeSearch\Service\SearchService;
 use TYPO3\CMS\Core\Context\Context;
 use TYPO3\CMS\Core\Context\LanguageAspect;
 use TYPO3\CMS\Core\Context\UserAspect;
+use TYPO3\CMS\Core\Http\ServerRequest;
 use TYPO3\TestingFramework\Core\Functional\FunctionalTestCase;
 use Xima\XimaTypo3KesearchExtended\Configuration\FeatureSettings;
 use Xima\XimaTypo3KesearchExtended\Pinned\PinnedResultRepository;
+use Xima\XimaTypo3KesearchExtended\Pinned\PinnedResultsQuery;
 use Xima\XimaTypo3KesearchExtended\Tests\Functional\Configuration\SiteTrait;
 use Xima\XimaTypo3KesearchExtended\Tests\Functional\Query\SearchIndexTrait;
 use Xima\XimaTypo3KesearchExtended\Tests\Functional\WordParts\WordPartsTrait;
@@ -55,7 +57,7 @@ final class PinnedResultsTest extends FunctionalTestCase
 
     protected function tearDown(): void
     {
-        unset($GLOBALS['TYPO3_REQUEST']);
+        unset($GLOBALS['TYPO3_REQUEST'], $GLOBALS['TYPO3_CONF_VARS']['EXTENSIONS']['ke_search']['searchWordLength']);
         $context = $this->get(Context::class);
         $context->setAspect('frontend.user', new UserAspect());
         $context->setAspect('language', new LanguageAspect());
@@ -273,6 +275,53 @@ final class PinnedResultsTest extends FunctionalTestCase
 
         self::assertSame(['Kitchen'], array_keys($this->searchResults('HR')));
         self::assertSame($this->withoutExtension(fn (): array => array_keys($this->searchResults('it'))), array_keys($this->searchResults('it')));
+    }
+
+    #[Test]
+    public function shortPhraseDoesNotAddItsKeywordResults(): void
+    {
+        $GLOBALS['TYPO3_CONF_VARS']['EXTENSIONS']['ke_search']['searchWordLength'] = 9;
+        $this->pin('notebook', [self::KITCHEN]);
+
+        self::assertSame(['Kitchen'], array_keys($this->searchResults('notebook')));
+        self::assertSame(1, array_sum(array_intersect_key($this->tagCounts('notebook'), ['product' => 0, 'event' => 0])));
+        self::assertSame([], $this->searchResults('notebook', [self::TYPE_FILTER => 'event']));
+    }
+
+    #[Test]
+    public function finalQueryKeepsTheAccessConditions(): void
+    {
+        $this->pin('notebook', [self::KITCHEN]);
+        $searchService = $this->get(SearchService::class);
+        [$context, $db] = $this->callPrivate($searchService, 'buildContextAndDb', $this->searchRequest('notebook'));
+        $this->callPrivate($searchService, 'buildSearchPhrase', $context);
+        $where = $db->getQueryParts()['WHERE'];
+        $index = $this->getConnectionPool()->getConnectionForTable(self::INDEX);
+        $query = 'SELECT uid FROM ' . self::INDEX . ' WHERE ' . $where;
+        self::assertContains(14, array_map(intval(...), $index->executeQuery($query)->fetchFirstColumn()));
+
+        $index->update(self::INDEX, ['fe_group' => '1'], ['uid' => 14]);
+
+        self::assertNotContains(14, array_map(intval(...), $index->executeQuery($query)->fetchFirstColumn()));
+    }
+
+    #[Test]
+    public function settingsOfTheSiteOfTheSearchApply(): void
+    {
+        $this->pin('notebook', [self::KITCHEN]);
+        $this->pin('hr', [self::KITCHEN]);
+        $site = $this->createSite('pinned-off', 1, [FeatureSettings::PINNED_RESULTS => false]);
+        $request = (new ServerRequest('https://example.com/'))->withAttribute('site', $site);
+
+        foreach (['notebook', 'hr'] as $searchWord) {
+            $searchRequest = SearchRequest::fromArray([
+                'searchWord' => $searchWord,
+                'startingPoints' => '20',
+                'request' => $request,
+                'conf' => ['resultsPerPage' => 50, 'filters' => '', 'hiddenfilters' => '', 'sortByAdmin' => 'score desc', 'sortWithoutSearchword' => 'sortdate desc'],
+            ]);
+            self::assertArrayNotHasKey(PinnedResultsQuery::COLUMN, $this->get(SearchService::class)->search($searchRequest)->getResults()[0]);
+        }
     }
 
     /**

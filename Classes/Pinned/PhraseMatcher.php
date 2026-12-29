@@ -28,7 +28,7 @@ final readonly class PhraseMatcher
         $excludesWord = preg_match('/(?<!\S)-[^\s-]/u', $searchWord) === 1;
         $this->alternatives = $synonymGroups === [] || $excludesWord ? [] : array_map(
             fn (array $terms): array => array_map($this->normalize(...), $terms),
-            (new SynonymExpander($synonymGroups))->findAlternatives($searchWord),
+            (new SynonymExpander($synonymGroups))->findAlternatives($this->search),
         );
     }
 
@@ -80,8 +80,8 @@ final readonly class PhraseMatcher
 
     private function normalize(string $text): string
     {
-        $text = str_replace('"', ' ', mb_strtolower($text));
-        $text = (string)preg_replace('/(?<!\S)\+(?=\S)|(?<=\S)\*(?!\S)/u', '', $text);
+        $text = (string)preg_replace('/(?<![^\s"])\+(?=\S)|(?<=\S)\*(?![^\s"])/u', '', mb_strtolower($text));
+        $text = str_replace('"', ' ', $text);
 
         return trim((string)preg_replace('/\s+/u', ' ', $text));
     }

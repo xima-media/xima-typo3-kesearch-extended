@@ -107,14 +107,15 @@ class Autocomplete {
       return option;
     });
     this.listbox.replaceChildren(
-      ...this.group('phrase', this.settings.labelPhrases),
-      ...this.group('record', this.settings.labelRecords),
+      ...this.group((suggestion) => suggestion.pinned, this.settings.labelPinned),
+      ...this.group((suggestion) => suggestion.type === 'phrase', this.settings.labelPhrases),
+      ...this.group((suggestion) => suggestion.type === 'record' && !suggestion.pinned, this.settings.labelRecords),
     );
     this.setExpanded(suggestions.length > 0 && document.activeElement === this.input);
   }
 
-  group(type, label) {
-    const options = this.options.filter((_, index) => this.suggestions[index].type === type);
+  group(belongsToGroup, label) {
+    const options = this.options.filter((_, index) => belongsToGroup(this.suggestions[index]));
     if (options.length === 0) {
       return [];
     }
@@ -226,7 +227,11 @@ function toSuggestions(answer) {
   const records = (Array.isArray(answer?.records) ? answer.records : [])
     .filter((record) => typeof record?.title === 'string' && isWebUrl(record.url))
     .map((record) => ({ type: 'record', label: record.title, url: record.url, pinned: record.pinned === true }));
-  return [...phrases, ...records];
+  return [
+    ...records.filter((record) => record.pinned),
+    ...phrases,
+    ...records.filter((record) => !record.pinned),
+  ];
 }
 
 function isWebUrl(value) {

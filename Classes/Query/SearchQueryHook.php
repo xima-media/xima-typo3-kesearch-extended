@@ -84,6 +84,10 @@ final class SearchQueryHook
         $modifiedScoreExpression = $this->wordPartsQuery?->rankBeginningMatchesFirst($modifiedScoreExpression, $db, $scoreExpression, $where) ?? $modifiedScoreExpression;
         $queryParts['SELECT'] = substr_replace($select, $modifiedScoreExpression, $match[0][1], strlen($scoreExpression));
 
+        if ($this->pinnedResultsQuery?->isExclusive($db) === true) {
+            return $this->pinnedResultsQuery->addTo($queryParts, $db, $scoreExpression, $where);
+        }
+
         $queryParts = $this->hybridResults?->addTo($queryParts, $db, $scoreExpression, $modifiedScoreExpression) ?? $queryParts;
 
         $queryParts = $this->wordPartsQuery?->findMatchesInsideWords($queryParts, $db, $scoreExpression, $where) ?? $queryParts;
