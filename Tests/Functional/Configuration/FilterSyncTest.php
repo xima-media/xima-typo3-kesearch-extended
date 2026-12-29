@@ -17,6 +17,7 @@ use TYPO3\TestingFramework\Core\Functional\FunctionalTestCase;
 use Xima\XimaTypo3KesearchExtended\Command\SynchroniseConfigurationCommand;
 use Xima\XimaTypo3KesearchExtended\Configuration\Sync\FilterRecords;
 use Xima\XimaTypo3KesearchExtended\Configuration\Sync\ManagedRecordRepository;
+use Xima\XimaTypo3KesearchExtended\Tests\Functional\Fixtures\RecordingDriverMiddleware;
 
 final class FilterSyncTest extends FunctionalTestCase
 {
@@ -52,6 +53,14 @@ final class FilterSyncTest extends FunctionalTestCase
     protected array $testExtensionsToLoad = [
         'tpwd/ke_search',
         'xima/xima-typo3-kesearch-extended',
+    ];
+
+    protected array $configurationToUseInTestInstance = [
+        'DB' => [
+            'globalDriverMiddlewares' => [
+                'recording' => ['target' => RecordingDriverMiddleware::class],
+            ],
+        ],
     ];
 
     protected function setUp(): void
@@ -1350,6 +1359,106 @@ final class FilterSyncTest extends FunctionalTestCase
         self::assertStringContainsString('Nothing to change.', $this->sync());
     }
 
+    #[Test]
+    public function optionsAreReadLessOftenThanOncePerDefinedOption(): void
+    {
+        $count = 10;
+        $content = "filters:\n  topic:\n    title: 'Topic'\n    options:\n";
+        for ($i = 1; $i <= $count; ++$i) {
+            $this->addOption($i, 'tag' . $i, 'Tag ' . $i);
+            $this->addOption(100 + $i, 'tag' . $i, 'Tag ' . $i, pid: 30);
+            $content .= '      tag' . $i . ": { title: 'Tag " . $i . "' }\n";
+        }
+        $this->addFilter(7, 'Topic', implode(',', range(1, $count)));
+        $this->createSiteWithFile($content);
+
+        self::assertStringContainsString('adopted', $this->sync());
+        self::assertLessThan($count, $this->countOptionListReads(), 'Adopting the options.');
+
+        self::assertStringContainsString('Nothing to change.', $this->sync());
+        self::assertLessThan($count, $this->countOptionListReads(), 'Checking the options of the file.');
+
+        $this->getConnectionPool()->getConnectionForTable(FilterRecords::OPTION_TABLE)->update(FilterRecords::OPTION_TABLE, ['pid' => 20], ['pid' => 30]);
+        $this->addFilter(8, 'Other', implode(',', range(101, 100 + $count)));
+        $this->writeFile(str_replace("    title: 'Topic'", "    title: 'Topic'\n    replaces: 8", $content));
+
+        self::assertStringContainsString('hidden, replaced: option tag1@0 (uid 1)', $this->sync());
+        self::assertLessThan($count, $this->countOptionListReads(), 'Moving to the options of another filter.');
+    }
+
+    #[Test]
+    public function optionsOfEveryFilterAreReadOnceForTheAdoption(): void
+    {
+        $count = 10;
+        $content = "filters:\n";
+        for ($i = 1; $i <= $count; ++$i) {
+            $this->addOption($i, 'tag' . $i, 'Tag ' . $i);
+            $this->addOption(100 + $i, 'syscat' . $i, 'Category ' . $i);
+            $this->addFilter($i, 'Filter ' . $i, $i . ',' . (100 + $i));
+            $content .= '  filter' . $i . ":\n    title: 'Filter " . $i . "'\n    options:\n      tag" . $i . ": { title: 'Tag " . $i . "' }\n";
+        }
+        $this->createSiteWithFile($content);
+
+        self::assertStringContainsString('filter filter10@0 (uid 10)', $this->sync());
+        // The folder is read for the default language and for all languages.
+        self::assertLessThanOrEqual($count + 2, $this->countOptionListReads());
+        self::assertSame('10,110', array_column($this->filters(), 'options', 'uid')[10]);
+    }
+
+    #[Test]
+    #[TestWith(['utf8mb4_bin'])]
+    #[TestWith(['utf8mb4_turkish_ci'])]
+    public function tagsAreComparedWithoutCaseInEveryCollation(string $collation): void
+    {
+        $connection = $this->getConnectionPool()->getConnectionForTable(FilterRecords::OPTION_TABLE);
+        $originalCollation = $connection->fetchOne('SELECT collation_name FROM information_schema.columns WHERE table_schema = DATABASE() AND table_name = ? AND column_name = ?', [FilterRecords::OPTION_TABLE, 'tag']);
+        self::assertIsString($originalCollation);
+        $setCollation = static fn (string $collation): int|string => $connection->executeStatement('ALTER TABLE ' . FilterRecords::OPTION_TABLE . ' MODIFY tag TINYTEXT COLLATE ' . $collation);
+        $setCollation($collation);
+        try {
+            $this->addOption(1, 'INFO', 'Info');
+            $this->addFilter(7, 'Topic', '1');
+            $this->createSiteWithFile("filters:\n  topic:\n    title: 'Topic'\n    options:\n      info: { title: 'Info' }\n");
+
+            self::assertStringContainsString('option info@0 (uid 1)', $this->sync());
+            self::assertSame(['info'], array_column($this->options(), 'tag'));
+
+            $this->addOption(20, 'INFO', 'Duplicate');
+            self::assertStringContainsString('The tag is already used by the option with uid 20', $this->sync(expectedExitCode: 1));
+        } finally {
+            $setCollation($originalCollation);
+        }
+    }
+
+    #[Test]
+    public function everySynchronisationOfAProcessSeesTheCurrentOptions(): void
+    {
+        $this->createSiteWithFile(self::TOPIC);
+        self::assertStringContainsString('would be created: option news@0', $this->sync(['--dry-run' => true]));
+
+        $this->addOption(20, 'news', 'Added after the dry run');
+        self::assertStringContainsString('already used by the option with uid 20', $this->sync(['--dry-run' => true], 1));
+        self::assertStringContainsString('already used by the option with uid 20', $this->sync(expectedExitCode: 1));
+
+        $connection = $this->getConnectionPool()->getConnectionForTable(FilterRecords::OPTION_TABLE);
+        $connection->delete(FilterRecords::OPTION_TABLE, ['uid' => 20]);
+        self::assertStringContainsString('created: option news@0', $this->sync());
+
+        $this->addOption(30, 'news', 'Added after the import');
+        self::assertStringContainsString('already used by the option with uid 30', $this->sync(expectedExitCode: 1));
+    }
+
+    /**
+     * @return int how often the last synchronisation read all options of a folder or filter, without the reference index
+     */
+    private function countOptionListReads(): int
+    {
+        $reads = preg_grep('/^SELECT \* FROM `' . FilterRecords::OPTION_TABLE . '` WHERE .*(`pid` = |`uid` IN )/', RecordingDriverMiddleware::$statements);
+        self::assertNotEmpty($reads);
+
+        return count($reads);
+    }
+
     /**
      * @param list<array<string, mixed>> $languages
      */
@@ -1372,6 +1481,7 @@ final class FilterSyncTest extends FunctionalTestCase
      */
     private function sync(array $options = [], int $expectedExitCode = 0): string
     {
+        RecordingDriverMiddleware::$statements = [];
         $tester = new CommandTester($this->get(SynchroniseConfigurationCommand::class));
         $exitCode = $tester->execute($options);
         self::assertSame($expectedExitCode, $exitCode, $tester->getDisplay());
