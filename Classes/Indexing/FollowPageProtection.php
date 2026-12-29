@@ -27,6 +27,20 @@ final class FollowPageProtection
     ) {
     }
 
+    /**
+     * ke_search calls this at the start of every run, before it writes rows.
+     *
+     * Rows of the run before can be as new as this second. Waiting for the next
+     * one tells them from the rows of this run.
+     */
+    public function registerAdditionalFields(): void
+    {
+        $this->protectedFolders = [];
+        if ($this->pageProtection->findFoldersToEnd() !== []) {
+            time_sleep_until(time() + 1);
+        }
+    }
+
     public function __invoke(ModifyFieldValuesBeforeStoringEvent $event): void
     {
         $configuration = $event->getIndexerConfig();
@@ -44,8 +58,7 @@ final class FollowPageProtection
     public function cleanup(string $where, IndexerRunner $indexerRunner): string
     {
         $folders = array_diff($this->pageProtection->findFoldersToEnd(), $this->protectedFolders);
-        $this->registry->end(array_values($folders), $indexerRunner->startTime - 1);
-        $this->protectedFolders = [];
+        $this->registry->end(array_values($folders), $indexerRunner->startTime);
 
         return '';
     }

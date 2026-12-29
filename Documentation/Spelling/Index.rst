@@ -71,11 +71,12 @@ therefore only takes records an anonymous visitor may find at that moment:
     :guilabel:`Index content elements with restrictions?`). Page records in the
     storage folder of such an indexer configuration are left out completely,
     because the index does not tell which configuration wrote a record. When
-    the last such configuration of a folder is switched off, changed, hidden or
-    deleted, in the backend or in a
-    :ref:`file <configuration-as-code-indexers>`, its records are still in the
-    index. The words of the folder return once a full indexing run has replaced
-    them and the vocabulary is rebuilt, an incremental run is not enough.
+    an editor switches off, changes, hides or deletes the last such
+    configuration of a folder, its records are still in the index. The words of
+    the folder return once a full indexing run has replaced them and the
+    vocabulary is rebuilt, an incremental run is not enough. After a change in a
+    :ref:`file <configuration-as-code-indexers>`, the words of each page return
+    once it is indexed again.
 
 ..  _spelling-matching:
 

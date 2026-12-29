@@ -243,9 +243,9 @@ also by replacing a backend configuration that has it, is an error while the
 indexer is running: the running indexer would still write protected content.
 Synchronise again afterwards. An indexer that starts while such a change is
 written waits for it. The page words of that folder stay out of the
-:ref:`spelling vocabulary <spelling-vocabulary>` until a full indexing run. The
-same applies if an editor uses such a configuration in the backend again and
-then hides, changes or deletes it.
+:ref:`spelling vocabulary <spelling-vocabulary>` until it is indexed again. If
+an editor uses such a configuration in the backend again and then hides, changes
+or deletes it, they stay out until a full indexing run.
 
 Fields of this extension
 ------------------------

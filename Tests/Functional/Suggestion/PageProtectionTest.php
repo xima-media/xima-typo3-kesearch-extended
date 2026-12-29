@@ -149,6 +149,41 @@ final class PageProtectionTest extends FunctionalTestCase
     }
 
     #[Test]
+    public function rowWrittenInTheSecondTheNextRunStartsStaysOut(): void
+    {
+        $this->index();
+        $this->edit(5, self::UNRESTRICTED);
+        // A page that is gone since, so that no run writes its row again.
+        $this->insert(self::INDEX, ['pid' => 20, 'type' => 'page', 'title' => 'Vanishedword', 'fe_group' => '', 'orig_uid' => 99]);
+        $connection = $this->getConnectionPool()->getConnectionForTable(self::INDEX);
+        $connection->executeStatement(
+            'CREATE TRIGGER probe_start AFTER INSERT ON sys_registry FOR EACH ROW'
+            . ' UPDATE ' . self::INDEX . " SET tstamp = UNIX_TIMESTAMP() WHERE orig_uid = 99 AND NEW.entry_key = 'startTimeOfIndexer'"
+        );
+        try {
+            $this->index();
+        } finally {
+            $connection->executeStatement('DROP TRIGGER probe_start');
+        }
+
+        self::assertContains('Vanishedword', array_column($this->rows(self::INDEX), 'title'));
+        self::assertSame(['lantern', 'notebook'], $this->buildVocabulary());
+    }
+
+    #[Test]
+    public function restrictedRowsOfAnIncrementalRunDoNotDelayTheEndInTheSameProcess(): void
+    {
+        $this->index();
+        $this->getConnectionPool()->getConnectionForTable('tt_content')->update('tt_content', ['tstamp' => time() + 60], ['pid' => 1]);
+        $this->index(IndexerBase::INDEXING_MODE_INCREMENTAL);
+
+        $this->edit(5, self::UNRESTRICTED);
+        self::assertSame([], $this->buildVocabulary());
+        $this->index();
+        self::assertSame(['lantern', 'notebook'], $this->buildVocabulary());
+    }
+
+    #[Test]
     public function editOfAnUnrestrictedConfigurationKeepsTheWords(): void
     {
         $this->edit(5, self::UNRESTRICTED);
