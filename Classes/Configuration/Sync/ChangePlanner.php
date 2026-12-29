@@ -117,9 +117,11 @@ final readonly class ChangePlanner
                 return !isset($linked[$table][$uid]) && ($reserved[$table][$uid] ?? $key) === $key;
             };
 
+            // A parent that was removed from the database is still known by its tracked uid.
+            $parentUid = (int)($parent['uid'] ?? $own[$record->parent]['record_uid'] ?? 0);
             // A retired translation can belong to another option of the same tag.
             if ($tracked !== null && $record->parent !== '' && $record->language > 0 && $tracked['source_file'] === ''
-                && (int)($current['l10n_parent'] ?? 0) !== (int)($parent['uid'] ?? $own[$record->parent]['record_uid'] ?? 0)
+                && (int)($current['l10n_parent'] ?? 0) !== $parentUid
             ) {
                 $uid = (int)$tracked['record_uid'];
                 $removed[$table][$uid] = $tracked;
@@ -127,11 +129,15 @@ final readonly class ChangePlanner
                 $tracked = $current = null;
             }
 
+            $syncedParent = (string)($tracked['parent'] ?? '');
+            $keepsParent = $syncedParent === ''
+                ? !isset($relinked[$record->parent])
+                : (int)($claims[$syncedParent]['record_uid'] ?? 0) === $parentUid;
             // Another record takes the place of the one the file owns: the one named
             // by "replaces", or what belongs to a parent that changed.
             if ($tracked !== null && (
                 ($record->replaces > 0 && (int)($current['uid'] ?? 0) !== $record->replaces)
-                || ($parent !== null && $this->isDisplaced($record, $current, $parent, (string)$tracked['parent'], isset($relinked[$record->parent]), $isFree))
+                || ($parent !== null && $this->isDisplaced($record, $current, $parent, $keepsParent, isset($relinked[$record->parent]), $isFree))
             )) {
                 $changes[] = $this->hide('hidden, replaced', $tracked, '', ['identity' => '']);
                 $replaced[$table][(int)$tracked['record_uid']] = $tracked;
@@ -141,9 +147,9 @@ final readonly class ChangePlanner
             }
 
             // Restoring a deleted translation next to the one that took its place would leave two.
-            if ($tracked !== null && $parent !== null && $record->language > 0 && ($current['deleted'] ?? 1)) {
+            if ($tracked !== null && $parentUid > 0 && $record->language > 0 && ($current['deleted'] ?? 1)) {
                 $successors = array_filter(
-                    $this->repository->findTranslations($table, (int)$parent['uid'], $record->language),
+                    $this->repository->findTranslations($table, $parentUid, $record->language),
                     static fn (array $row): bool => $isFree((int)$row['uid'])
                 );
                 if ($successors !== []) {
@@ -415,10 +421,10 @@ final readonly class ChangePlanner
      *
      * @param array<string, mixed>|null $current null if the record was removed from the database
      * @param array<string, mixed> $parent
-     * @param string $syncedParent definition of the parent at the last synchronisation
+     * @param bool $keepsParent whether the parent is the record it was at the last synchronisation
      * @param \Closure(int): bool $isFree
      */
-    private function isDisplaced(ManagedRecord $record, ?array $current, array $parent, string $syncedParent, bool $isParentRelinked, \Closure $isFree): bool
+    private function isDisplaced(ManagedRecord $record, ?array $current, array $parent, bool $keepsParent, bool $isParentRelinked, \Closure $isFree): bool
     {
         if ($record->language > 0 && $record->parent !== '') {
             return $isParentRelinked && (int)($current['l10n_parent'] ?? 0) !== (int)$parent['uid'];
@@ -432,7 +438,7 @@ final readonly class ChangePlanner
         }
         // An option moves along with its definition, unless the filter has one with its tag.
         // Without such a move the other option was added by hand, which is a conflict.
-        if (!$isParentRelinked && in_array($syncedParent, ['', $record->parent], true)) {
+        if ($keepsParent) {
             return false;
         }
 

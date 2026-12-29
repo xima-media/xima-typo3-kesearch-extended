@@ -1178,6 +1178,42 @@ final class FilterSyncTest extends FunctionalTestCase
     }
 
     #[Test]
+    public function translationReplacedByHandIsReportedWhenItsOptionWasRemovedToo(): void
+    {
+        $this->createSiteWithFile(self::TOPIC);
+        $this->sync();
+        [$news, $translation] = array_column($this->options(), 'uid');
+        $connection = $this->getConnectionPool()->getConnectionForTable(FilterRecords::OPTION_TABLE);
+        $connection->update(FilterRecords::OPTION_TABLE, ['deleted' => 1], ['uid' => $translation]);
+        $this->addOption(40, 'news', 'By hand', language: 1, parent: $news);
+        $connection->delete(FilterRecords::OPTION_TABLE, ['uid' => $news]);
+        $options = $this->options();
+
+        $output = $this->sync(expectedExitCode: 1);
+
+        self::assertStringContainsString('The translation with uid 40 took the place of the deleted uid ' . $translation, $output);
+        self::assertSame($options, $this->options());
+    }
+
+    #[Test]
+    public function optionReplacedByHandIsReportedWhenOnlyTheKeyOfItsFilterChanges(): void
+    {
+        $this->createSiteWithFile(self::TOPIC);
+        $this->sync();
+        [$news, , $products] = array_column($this->options(), 'uid');
+        $this->addOption(30, 'news', 'By hand');
+        $this->getConnectionPool()->getConnectionForTable(FilterRecords::OPTION_TABLE)->delete(FilterRecords::OPTION_TABLE, ['uid' => $news]);
+        $this->getConnectionPool()->getConnectionForTable(FilterRecords::TABLE)->update(FilterRecords::TABLE, ['options' => '30,' . $products], ['title' => 'Topic']);
+        $tracking = $this->rows(ManagedRecordRepository::TRACKING_TABLE);
+
+        $this->writeFile(str_replace('  topic:', '  subject:', self::TOPIC));
+        $output = $this->sync(expectedExitCode: 1);
+
+        self::assertStringContainsString('filters.subject.options.news: The tag is already used by the option with uid 30', $output);
+        self::assertSame($tracking, $this->rows(ManagedRecordRepository::TRACKING_TABLE));
+    }
+
+    #[Test]
     public function optionMovedByTheFileKeepsItsUidWhenTheCaseOfItsTagChanges(): void
     {
         $this->createSiteWithFile(self::TOPIC);
