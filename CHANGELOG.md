@@ -6,27 +6,29 @@ All notable changes to this project are documented in this file. The format foll
 
 ## [Unreleased]
 
+## [0.7.0] - 2026-12-29
+
 ### Added
 
-- Synchronising many filter options stays fast: the existing options of the storage folder and of each filter are read once per plan instead of for every option in the files
-- Options of custom indexers in YAML files keep their type, `1.0` stays a float
-- Page words of a storage folder return to the spelling vocabulary with the full indexing run after a file replaced a backend indexer configuration with restricted content or ended its protection; replacing one by an unrestricted definition waits until the indexer is idle, a new filter option on a protected definition does not
-- Changes by hand to filter options from files: a second option with the same tag and a translation created in place of a deleted one, also if its entry returns to the file later, are reported instead of being written, `replaces` adopts the option of its filter if the file's own option was removed from the database, an option keeps its record when only the case of its tag changes, and the records of a removed site stay taken until their release succeeds
-- The manual names the data that stays in the database, and a test fails for a new TCA table or column that is neither managed by the files nor listed as runtime data or content
-- Manual chapter "Configuration as code": schema reference, an example for a site set and a project override, taking over and removing records, export, deployment and validation errors
-- What editors see: the list module marks records from files as "Managed in file", "Out of sync" or "File removed", their edit form names the file and makes the managed fields read-only, and the page ranking field shows the value of a file
+- Configuration as code: synonym groups, filters, indexer configurations and page ranking factors from YAML files in `config/sites/<site>/kesearch/` and in `Configuration/Sets/<Set>/kesearch/` of active site sets, stored in the folder of the new site setting `kesearchExtended.storagePid`; nothing changes for a site until it gets its first file
+- Synchronisation: a changed file or a cache flush imports the files on the next request, and the command `kesearch-extended:config:sync [--dry-run]` reports changes and errors with file and position; nothing of a site is written while one of its files has an error, records from removed definitions are hidden, never deleted, and records from files that were changed in the backend are restored; conflicts, like a second filter option with the same tag or a new translation in place of a deleted one, are reported as an error
+- Synonym groups in the section `synonyms`: matching groups created by hand are taken over
+- Filters and filter options in the section `filters` with translations, automated tagging and `replaces: <uid>`: filters whose option tags match exactly are taken over with their uid, existing option slugs stay, and options generated from categories are never changed; a translated filter lists translated options, created with the default title where the file has none
+- Indexer configurations in the section `indexer_configurations` with the keys of ke_search's YAML format plus `ranking_factor`, `ranking_files` and a filter option tag as `filteroption`: ke_search reads them from the last successful import and shows them as "YAML", configurations with the same values created in the backend are hidden instead of running twice, and `replaces: <uid>` takes over another one; restricted content indexing cannot be switched off by a file while the indexer runs
+- Ranking factors of pages in the section `ranking.pages` as `<uid>`, `'@root'` or `'@storage'` and a factor from 0.1 to 10: they apply to the page and its subpages from the next full indexing run, win over the page field of the same page, and are never written to `pages`
 - Export of an existing setup: `kesearch-extended:config:export --site=<id> [--type=…] [--force]` writes the records no file owns into `config/sites/<site>/kesearch/<type>.yaml`, so the next synchronisation takes them over with their uid; a page ranking that equals the page field is reported as `adopted`
-
-- Ranking factors of pages from the same YAML files, in the section `ranking.pages` as `<uid>`, `'@root'` or `'@storage'` and a factor from 0.1 to 10: they apply to the page and its subpages from the next full indexing run, win over the page field of the same page, and are never written to `pages`
-- Indexer configurations from the same YAML files, in the section `indexer_configurations` with the keys of ke_search's YAML format plus `ranking_factor`, `ranking_files` and a filter option tag as `filteroption`: ke_search reads them from the last successful import and shows them as "YAML", configurations with the same values created in the backend are hidden instead of running twice, and `replaces: <uid>` takes over another one; restricted content indexing cannot be switched off by a file while the indexer runs; adds a column to `tx_ximatypo3kesearchextended_managed`, so run `vendor/bin/typo3 extension:setup` after the update
+- What editors see: the list module marks records from files as "Managed in file", "Out of sync" or "File removed", their edit form names the file and makes the managed fields read-only, and the page ranking field shows the value of a file
+- Manual chapter "Configuration as code": schema reference, an example for a site set and a project override, taking over and removing records, export, deployment and validation errors
 - External sources: an identifier may contain `.` and capital letters
 
-- Filters and filter options from the same YAML files, in the section `filters` with translations, automated tagging and `replaces: <uid>`: filters whose option tags match exactly are taken over with their uid, existing option slugs stay, and options generated from categories are never changed; a translated filter lists translated options, created with the default title where the file has none
-- Synonym groups from YAML files in `config/sites/<site>/kesearch/` and in `Configuration/Sets/<Set>/kesearch/` of active site sets, stored in the folder of the new site setting `kesearchExtended.storagePid`: a changed file or a cache flush imports them on the next request, matching groups created by hand are taken over, groups from removed definitions are hidden, and the command `kesearch-extended:config:sync [--dry-run]` reports changes and errors; adds the table `tx_ximatypo3kesearchextended_managed`, so run `vendor/bin/typo3 extension:setup` after the update
+### Changed
+
+- Every indexing run waits one second before it writes its first record
+- Updating: run `vendor/bin/typo3 extension:setup` after the Composer update, it adds the table `tx_ximatypo3kesearchextended_managed`; until then no files are imported and an error is logged
 
 ### Fixed
 
-- Spelling vocabulary: after an editor switches off restricted content in an indexer configuration, or changes its type or storage folder, the page words of the folder stay out until a full indexing run has replaced the records with restricted content, before they returned at once; the words of a folder whose configuration is hidden or deleted now return after a full indexing run too. If one of these changes was made before the update, start a full indexing run and then rebuild the vocabulary with `vendor/bin/typo3 kesearch-extended:vocabulary`
+- Spelling vocabulary, versions 0.3.0 to 0.6.0: after an editor switched off restricted content in a page indexer configuration, or changed its type or storage folder, words from restricted content could enter the vocabulary and be offered as spelling suggestions until the next full indexing run. The page words of the folder now stay out until a full indexing run has replaced these records; the words of a folder whose configuration is hidden or deleted now return after a full indexing run too. If one of these changes was made before the update, start a full indexing run and then rebuild the vocabulary with `vendor/bin/typo3 kesearch-extended:vocabulary`
 
 ## [0.6.0] - 2026-12-27
 

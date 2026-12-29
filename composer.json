@@ -1,6 +1,6 @@
 {
 	"name": "xima/xima-typo3-kesearch-extended",
-	"description": "Extends ke_search with weighted ranking, synonym groups, keywords, autocomplete, spelling suggestions, word parts, hybrid semantic search, AI answers, a JSON search, external sources and search reports.",
+	"description": "Extends ke_search with weighted ranking, synonyms, keywords, autocomplete, spelling suggestions, word parts, hybrid semantic search, AI answers, JSON search, external sources, search reports and configuration as code.",
 	"license": "GPL-2.0-or-later",
 	"type": "typo3-cms-extension",
 	"keywords": [
@@ -15,7 +15,8 @@
 		"spelling",
 		"semantic-search",
 		"embeddings",
-		"ai-answers"
+		"ai-answers",
+		"configuration-as-code"
 	],
 	"authors": [
 		{
@@ -90,7 +91,7 @@
 				"providesPackages": {}
 			},
 			"extension-key": "xima_typo3_kesearch_extended",
-			"version": "0.6.0",
+			"version": "0.7.0",
 			"web-dir": "public"
 		}
 	},
