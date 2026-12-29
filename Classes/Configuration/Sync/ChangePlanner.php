@@ -129,10 +129,8 @@ final readonly class ChangePlanner
                 $tracked = $current = null;
             }
 
-            $syncedParent = (string)($tracked['parent'] ?? '');
-            $keepsParent = $syncedParent === ''
-                ? !isset($relinked[$record->parent])
-                : (int)($claims[$syncedParent]['record_uid'] ?? 0) === $parentUid;
+            $syncedParentUid = (int)($tracked['parent_uid'] ?? 0);
+            $keepsParent = $syncedParentUid === 0 ? !isset($relinked[$record->parent]) : $syncedParentUid === $parentUid;
             // Another record takes the place of the one the file owns: the one named
             // by "replaces", or what belongs to a parent that changed.
             if ($tracked !== null && (
@@ -584,7 +582,7 @@ final readonly class ChangePlanner
         $tracking = [
             'site' => $site,
             'identity' => $record->identity,
-            'parent' => $record->parent,
+            'parent_uid' => $record->parentUid(),
             'language' => $record->language,
             'source_file' => $record->definition->file->name,
             'file_hash' => (string)hash_file('sha256', $record->definition->file->path),
@@ -613,8 +611,8 @@ final readonly class ChangePlanner
         }
 
         if ($tracked !== null) {
-            $expected = [...$tracking, 'record_hash' => $recordHash, 'payload' => (string)json_encode(array_keys($columns))];
-            if (array_filter($expected, static fn (int|string $value, string $column): bool => (string)$tracked[$column] !== (string)$value, ARRAY_FILTER_USE_BOTH) === []) {
+            $expected = Reference::resolveColumns([...$tracking, 'record_hash' => $recordHash, 'payload' => (string)json_encode(array_keys($columns))], $uids);
+            if ($expected !== null && array_filter($expected, static fn (int|string $value, string $column): bool => (string)$tracked[$column] !== (string)$value, ARRAY_FILTER_USE_BOTH) === []) {
                 return null;
             }
         }

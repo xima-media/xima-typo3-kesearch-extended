@@ -1068,6 +1068,31 @@ final class FilterSyncTest extends FunctionalTestCase
         self::assertStringContainsString('Nothing to change.', $this->sync());
     }
 
+    #[Test]
+    #[TestWith([true])]
+    #[TestWith([false])]
+    public function optionThatReturnsAfterItsFilterWasReplacedAdoptsTheOneOfTheNewFilter(bool $isRemovedFromDatabase): void
+    {
+        $this->createSiteWithFile(self::TOPIC);
+        $this->sync();
+        $news = $this->options()[0]['uid'];
+        if ($isRemovedFromDatabase) {
+            $this->getConnectionPool()->getConnectionForTable(FilterRecords::OPTION_TABLE)->delete(FilterRecords::OPTION_TABLE, ['uid' => $news]);
+        }
+        $this->addOption(20, 'news', 'News');
+        $this->addFilter(7, 'Old', '20');
+        $this->writeFile("filters:\n  topic:\n    title: 'Topic'\n    replaces: 7\n    options:\n      products: { title: 'Products' }\n");
+        $this->sync();
+
+        $this->writeFile(str_replace("    title: 'Topic'", "    title: 'Topic'\n    replaces: 7", self::TOPIC));
+        $output = $this->sync();
+
+        self::assertStringContainsString('option news@0 (uid 20)', $output);
+        self::assertContains('20', explode(',', array_column($this->filters(), 'options', 'uid')[7]));
+        self::assertSame($isRemovedFromDatabase ? null : 1, array_column($this->options(), 'hidden', 'uid')[$news] ?? null);
+        self::assertStringContainsString('Nothing to change.', $this->sync());
+    }
+
     /**
      * @return iterable<string, array{array<string, int>}>
      */
@@ -1105,7 +1130,7 @@ final class FilterSyncTest extends FunctionalTestCase
         $this->createSiteWithFile(self::TOPIC);
         $this->sync();
         [$news, , $products] = array_column($this->options(), 'uid');
-        $this->getConnectionPool()->getConnectionForTable(ManagedRecordRepository::TRACKING_TABLE)->update(ManagedRecordRepository::TRACKING_TABLE, ['parent' => ''], ['record_uid' => $news]);
+        $this->getConnectionPool()->getConnectionForTable(ManagedRecordRepository::TRACKING_TABLE)->update(ManagedRecordRepository::TRACKING_TABLE, ['parent_uid' => 0], ['record_uid' => $news]);
         $this->getConnectionPool()->getConnectionForTable(FilterRecords::OPTION_TABLE)->delete(FilterRecords::OPTION_TABLE, ['uid' => $news]);
         $this->addOption(20, 'news', 'News');
         $this->getConnectionPool()->getConnectionForTable(FilterRecords::TABLE)->update(FilterRecords::TABLE, ['options' => '20,' . $products], ['uid' => 1]);
