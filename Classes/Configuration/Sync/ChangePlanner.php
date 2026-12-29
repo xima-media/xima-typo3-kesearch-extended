@@ -28,8 +28,12 @@ final readonly class ChangePlanner
     {
         $defined = [];
         $reserved = [];
+        $optionKeys = [];
         foreach ($records as $record) {
             $defined[$record->key()] = true;
+            if ($record->table === FilterRecords::OPTION_TABLE) {
+                $optionKeys[strtolower($record->key())] = $record->key();
+            }
             if ($record->replaces > 0) {
                 $reserved[$record->table][$record->replaces] ??= $record->key();
             }
@@ -44,12 +48,25 @@ final readonly class ChangePlanner
         $elsewhere = [];
         $released = [];
         $trackedUids = [];
-        foreach ($this->repository->findTracking() as $row) {
+        $tracking = $this->repository->findTracking();
+        $ownKeys = [];
+        foreach ($tracking as $row) {
+            if ($row['site'] === $site) {
+                $ownKeys[$row['tablename'] . '|' . $row['identity']] = true;
+            }
+        }
+        foreach ($tracking as $row) {
             $isOwn = $row['site'] === $site;
             $table = (string)$row['tablename'];
             $key = $table . '|' . $row['identity'];
             $uid = (int)$row['record_uid'];
             $trackedUids[$table][$uid] = true;
+            // Tags are unique regardless of their case, so an option keeps its record when only the case changes.
+            $spelling = $optionKeys[strtolower($key)] ?? $key;
+            if ($isOwn && !isset($ownKeys[$spelling])) {
+                $key = $spelling;
+                $ownKeys[$key] = true;
+            }
             if ($isOwn && (isset($defined[$key]) || isset($disabled[explode('@', $key)[0]]))) {
                 $own[$key] = $row;
                 $linked[$table][$uid] = true;
@@ -98,13 +115,27 @@ final readonly class ChangePlanner
             // by "replaces", or what belongs to a parent that changed.
             if ($tracked !== null && (
                 ($record->replaces > 0 && (int)($current['uid'] ?? 0) !== $record->replaces)
-                || ($current !== null && $parent !== null && $this->isDisplaced($record, $current, $parent, isset($relinked[$record->parent]), $isFree))
+                || ($parent !== null && $this->isDisplaced($record, $current, $parent, isset($relinked[$record->parent]), $trackedUids[FilterRecords::TABLE] ?? [], $isFree))
             )) {
                 $changes[] = $this->hide('hidden, replaced', $tracked, '', ['identity' => '']);
                 $replaced[$table][(int)$tracked['record_uid']] = $tracked;
                 $relinked[$key] = true;
                 $tracked = $current = null;
                 unset($own[$key]);
+            }
+
+            // Restoring a deleted translation next to the one that took its place would leave two.
+            if ($tracked !== null && $parent !== null && $record->language > 0 && ($current['deleted'] ?? 1)) {
+                $successors = array_filter(
+                    $this->repository->findTranslations($table, (int)$parent['uid'], $record->language),
+                    static fn (array $row): bool => $isFree((int)$row['uid'])
+                );
+                if ($successors !== []) {
+                    $message = 'The translation with uid ' . implode(', ', array_column($successors, 'uid')) . ' took the place of the deleted uid ' . $tracked['record_uid'] . ', delete it to get the managed translation back.';
+                    $errors[] = $record->definition->error($message, retryable: true);
+                    $unresolved[$key] = true;
+                    continue;
+                }
             }
 
             if ($tracked !== null) {
@@ -366,21 +397,26 @@ final readonly class ChangePlanner
     /**
      * Whether a translation or option the file owns no longer fits its parent.
      *
-     * @param array<string, mixed> $current
+     * @param array<string, mixed>|null $current null if the record was removed from the database
      * @param array<string, mixed> $parent
+     * @param array<int, bool> $ownedFilters uids of the filters that files own or owned
      * @param \Closure(int): bool $isFree
      */
-    private function isDisplaced(ManagedRecord $record, array $current, array $parent, bool $isParentRelinked, \Closure $isFree): bool
+    private function isDisplaced(ManagedRecord $record, ?array $current, array $parent, bool $isParentRelinked, array $ownedFilters, \Closure $isFree): bool
     {
         if ($record->language > 0 && $record->parent !== '') {
-            return $isParentRelinked && (int)$current['l10n_parent'] !== (int)$parent['uid'];
+            return $isParentRelinked && (int)($current['l10n_parent'] ?? 0) !== (int)$parent['uid'];
         }
         if ($record->parent === '') {
             return false;
         }
-        // An option moves along with its definition, unless the filter has one with its tag.
         $attached = array_map(intval(...), explode(',', (string)$parent['options']));
-        if (in_array((int)$current['uid'], $attached, true)) {
+        if ($current !== null && in_array((int)$current['uid'], $attached, true)) {
+            return false;
+        }
+        // An option moves along with its definition, unless the filter has one with its tag.
+        // Without such a move the other option was added by hand, which is a conflict.
+        if (!$isParentRelinked && ($current === null || !$this->isListedByOwnedFilter((int)$current['uid'], $ownedFilters))) {
             return false;
         }
 
@@ -390,6 +426,17 @@ final readonly class ChangePlanner
                 && (int)$row['pid'] === (int)$record->value('pid')
                 && (int)$row['sys_language_uid'] === 0
                 && strcasecmp((string)$row['tag'], $record->value('tag')) === 0
+        ) !== [];
+    }
+
+    /**
+     * @param array<int, bool> $ownedFilters
+     */
+    private function isListedByOwnedFilter(int $optionUid, array $ownedFilters): bool
+    {
+        return array_filter(
+            $this->repository->findRecordsListing(FilterRecords::TABLE, 'options', $optionUid),
+            static fn (array $filter): bool => isset($ownedFilters[(int)$filter['uid']]) && (int)$filter['sys_language_uid'] === 0
         ) !== [];
     }
 

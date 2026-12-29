@@ -8,6 +8,7 @@ All notable changes to this project are documented in this file. The format foll
 
 ### Added
 
+- Changes by hand to filter options from files: a second option with the same tag and a translation created in place of a deleted one are reported instead of being written, `replaces` adopts the option of its filter if the file's own option was removed from the database, an option keeps its record when only the case of its tag changes, and the records of a removed site stay taken until their release succeeds
 - The manual names the data that stays in the database, and a test fails for a new TCA table or column that is neither managed by the files nor listed as runtime data or content
 - Manual chapter "Configuration as code": schema reference, an example for a site set and a project override, taking over and removing records, export, deployment and validation errors
 - What editors see: the list module marks records from files as "Managed in file", "Out of sync" or "File removed", their edit form names the file and makes the managed fields read-only, and the page ranking field shows the value of a file

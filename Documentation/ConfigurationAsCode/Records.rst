@@ -9,13 +9,17 @@ What happens to the records
     :ref:`recognised <configuration-as-code-adoption>`, by the same terms or
     option tags. Otherwise the old record is hidden and a new one is created, so
     search plugins still select the old filter. A changed option key is a new tag
-    and therefore a new option.
+    and therefore a new option, unless only its case changed.
 *   A renamed indexer configuration has a new identifier. The records of an
     external source get a new type, and the next full indexing run removes those
     of the old one.
 *   A record from a file that was edited, hidden, moved or deleted in the backend
     is restored with the next synchronisation. An indexer configuration that a
     file replaced is left alone once it was moved to another storage folder.
+*   Two changes by hand are reported as an error instead, and nothing of the
+    site is written: another option with the tag of an option from a file in the
+    same filter, unless the file moves that option, and a new translation in
+    place of a deleted translation from a file. Delete the new record.
 *   Records that no file defines are not touched. Only translations of a filter
     or option from a file get the values that are not translated.
 *   Uids, slugs of existing filter options and index records are never changed by
