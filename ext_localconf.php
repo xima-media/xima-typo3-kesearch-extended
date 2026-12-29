@@ -11,6 +11,7 @@ use Xima\XimaTypo3KesearchExtended\Autocomplete\AutocompleteMiddleware;
 use Xima\XimaTypo3KesearchExtended\Backend\ManagedRecords\ManagedRecordFormDataProvider;
 use Xima\XimaTypo3KesearchExtended\Backend\ManagedRecords\ManagedRecordNotice;
 use Xima\XimaTypo3KesearchExtended\Backend\ZeroResults\KeywordPrefill;
+use Xima\XimaTypo3KesearchExtended\Hook\PageProtectionHook;
 use Xima\XimaTypo3KesearchExtended\Hook\RankingHook;
 use Xima\XimaTypo3KesearchExtended\Integration\Export\IndexExportMiddleware;
 use Xima\XimaTypo3KesearchExtended\Integration\External\ExternalSourceIndexerHook;
@@ -30,6 +31,8 @@ $GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['ke_search']['modifySearchWords'][] = Sea
 $GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['ke_search']['modifySearchWordsInSearchExecutionContext'][] = SearchWordHook::class;
 $GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['ke_search']['noResultsHandler'][] = SpellingSuggestionHook::class;
 $GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['ke_search']['customIndexer'][] = ExternalSourceIndexerHook::class;
+$GLOBALS['TYPO3_CONF_VARS']['SC_OPTIONS']['t3lib/class.t3lib_tcemain.php']['processDatamapClass'][] = PageProtectionHook::class;
+$GLOBALS['TYPO3_CONF_VARS']['SC_OPTIONS']['t3lib/class.t3lib_tcemain.php']['processCmdmapClass'][] = PageProtectionHook::class;
 $GLOBALS['TYPO3_CONF_VARS']['FE']['cacheHash']['excludedParameters'][] = AutocompleteMiddleware::PARAMETER;
 $GLOBALS['TYPO3_CONF_VARS']['FE']['cacheHash']['excludedParameters'][] = '^' . SearchApiMiddleware::PARAMETER;
 $GLOBALS['TYPO3_CONF_VARS']['FE']['cacheHash']['excludedParameters'][] = '^' . IndexExportMiddleware::PARAMETER;

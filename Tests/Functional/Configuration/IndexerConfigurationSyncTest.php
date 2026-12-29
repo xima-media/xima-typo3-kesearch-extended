@@ -14,6 +14,7 @@ use Tpwd\KeSearch\IndexerConfiguration\IndexerConfigurationProviderInterface;
 use Tpwd\KeSearch\Service\IndexerConfigurationService;
 use TYPO3\CMS\Core\Cache\CacheManager;
 use TYPO3\CMS\Core\Core\Environment;
+use TYPO3\CMS\Core\DataHandling\DataHandler;
 use TYPO3\CMS\Core\Localization\LanguageServiceFactory;
 use TYPO3\CMS\Core\Registry;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
@@ -24,7 +25,7 @@ use Xima\XimaTypo3KesearchExtended\IndexerConfiguration\IndexerLock;
 use Xima\XimaTypo3KesearchExtended\Integration\External\SourceConfiguration;
 use Xima\XimaTypo3KesearchExtended\Ranking\RankingField;
 use Xima\XimaTypo3KesearchExtended\Suggestion\PageProtection;
-use Xima\XimaTypo3KesearchExtended\Suggestion\ProtectionCutoffs;
+use Xima\XimaTypo3KesearchExtended\Suggestion\PageProtectionRegistry;
 use Xima\XimaTypo3KesearchExtended\Suggestion\Vocabulary;
 use Xima\XimaTypo3KesearchExtended\Suggestion\VocabularyBuilder;
 
@@ -384,42 +385,46 @@ final class IndexerConfigurationSyncTest extends FunctionalTestCase
     }
 
     /**
-     * @return array<string, array{array<string, int|string>, string, 2?: int}>
+     * @return array<string, array{list<array<string, int|string>>, string}>
      */
     public static function changeOfAReplacedRecordProvider(): array
     {
         $replacing = self::PAGES . "\n    replaces: 5";
+        $visible = ['hidden' => 0, 'index_content_with_restrictions' => 'yes'];
+        $unrestricted = ['hidden' => 1, 'index_content_with_restrictions' => 'no'];
+        $other = str_replace(['  pages:', '@root'], ['  archive:', '30'], self::PAGES);
 
         return [
-            'visible' => [['hidden' => 0], $replacing],
-            'visible for a while' => [['hidden' => 1], $replacing],
-            'visible for less than a second after the takeover' => [['hidden' => 1], $replacing, 0],
-            'visible for a while, then the definition is removed' => [['hidden' => 1], 'indexer_configurations: {}'],
-            'visible for a while, then another one is replaced' => [['hidden' => 1], self::PAGES . "\n    replaces: 6"],
-            'visible for a while, then switched to unrestricted' => [['hidden' => 1, 'index_content_with_restrictions' => 'no'], $replacing],
-            'visible for a while, then switched to another type' => [['hidden' => 1, 'type' => 'news'], $replacing],
-            'visible for a while, then moved to another folder' => [['hidden' => 1, 'storagepid' => '30'], self::PAGES],
-            'visible and switched to unrestricted' => [['hidden' => 0, 'index_content_with_restrictions' => 'no'], $replacing],
-            'visible for a while, then deleted' => [['hidden' => 0, 'deleted' => 1], self::PAGES],
+            'visible' => [[$visible], $replacing],
+            'visible for a while' => [[$visible, ['hidden' => 1]], $replacing],
+            'visible for a while, then the definition is removed' => [[$visible, ['hidden' => 1]], 'indexer_configurations: {}'],
+            'visible for a while, then another one is replaced' => [[$visible, ['hidden' => 1]], self::PAGES . "\n    replaces: 6"],
+            'visible for a while, then another definition is added' => [[$visible, $unrestricted], $other],
+            'visible for a while, then switched to unrestricted' => [[$visible, $unrestricted], $replacing],
+            'visible for a while, then switched to another type' => [[$visible, ['hidden' => 1, 'type' => 'file']], $replacing],
+            'visible for a while, then moved to another folder' => [[$visible, ['hidden' => 1, 'storagepid' => '30']], self::PAGES],
+            'visible for a while, then switched to unrestricted in two steps' => [[$visible, ['hidden' => 1], $unrestricted], $replacing],
+            'visible and switched to unrestricted' => [[$visible, ['index_content_with_restrictions' => 'no']], $replacing],
+            'visible for a while, then deleted' => [[$visible, []], self::PAGES],
         ];
     }
 
     /**
-     * @param array<string, int|string> $columns
+     * @param list<array<string, int|string>> $edits one after another, an empty one deletes the record
      */
     #[Test]
     #[DataProvider('changeOfAReplacedRecordProvider')]
-    public function replacedProtectedRecordChangedByHandKeepsWordsOutUntilTheNextSyncAndIndexing(array $columns, string $content, int $secondsAfterTakeover = 50): void
+    public function replacedProtectedRecordChangedByHandKeepsWordsOutUntilTheNextSyncAndIndexing(array $edits, string $content): void
     {
         $this->addRecord(5, ['index_content_with_restrictions' => 'yes']);
         $this->addRecord(6, ['startingpoints_recursive' => '30']);
-        $this->insert('tx_kesearch_index', ['pid' => 20, 'type' => 'page', 'title' => 'Secretword', 'fe_group' => '']);
+        $this->addPageRow(20);
         $this->createSiteWithFile(self::PAGES . "\n    replaces: 5");
         $this->sync();
-        $takeover = $this->moveCutoffToThePast();
+        self::assertSame(1, $this->vocabularyRecordsIndexedAt(time() + 60));
 
-        $this->update(5, ['tstamp' => $takeover + $secondsAfterTakeover, ...$columns]);
-        self::assertSame(0, $this->vocabularyRecordsIndexedAt($takeover + 60));
+        $this->edit(5, ...$edits);
+        self::assertSame(0, $this->vocabularyRecordsIndexedAt(time() + 60));
 
         $this->writeFile($content);
         $this->sync();
@@ -429,144 +434,77 @@ final class IndexerConfigurationSyncTest extends FunctionalTestCase
         self::assertStringContainsString('Nothing to change.', $this->sync());
     }
 
-    #[Test]
-    public function replacedProtectedRecordChangedAfterItsDefinitionWasRemovedKeepsWordsOutUntilTheNextSyncAndIndexing(): void
-    {
-        $this->addRecord(5, ['index_content_with_restrictions' => 'yes']);
-        $this->insert('tx_kesearch_index', ['pid' => 20, 'type' => 'page', 'title' => 'Secretword', 'fe_group' => '']);
-        $this->createSiteWithFile(self::PAGES . "\n    replaces: 5");
-        $this->sync();
-        $this->writeFile('indexer_configurations: {}');
-        $this->sync();
-        $takeover = $this->moveCutoffToThePast();
-        $this->update(5, ['tstamp' => $takeover + 50]);
-        $this->writeFile(str_replace(['  pages:', '@root'], ['  archive:', '30'], self::PAGES));
-        self::assertSame(0, $this->vocabularyRecordsIndexedAt($takeover + 60));
-
-        $output = $this->sync();
-
-        $since = $this->unprotectedSince();
-        self::assertSame(0, $this->vocabularyRecordsIndexedAt($since));
-        self::assertSame(1, $this->vocabularyRecordsIndexedAt($since + 1));
-        self::assertStringContainsString('storage folder 20', $output);
-    }
-
     /**
-     * @return array<string, array{string}>
+     * @return array<string, array{string, string}>
      */
     public static function endOfALinkProvider(): array
     {
+        $restricted = "\n    index_content_with_restrictions: true";
+
         return [
-            'definition removed' => ['indexer_configurations: {}'],
-            'another record replaced' => [self::PAGES . "\n    replaces: 6"],
+            'unrestricted definition removed' => ['', 'indexer_configurations: {}'],
+            'protected definition removed' => [$restricted, 'indexer_configurations: {}'],
+            'another record replaced' => ['', self::PAGES . "\n    replaces: 6"],
         ];
     }
 
     #[Test]
     #[DataProvider('endOfALinkProvider')]
-    public function wordsReturnAfterARecordWasChangedInTheSecondItsLinkEnded(string $content): void
+    public function unrestrictedRecordUsedWithRestrictedContentAfterItsLinkEndedKeepsWordsOut(string $option, string $content): void
     {
-        $this->addRecord(5, ['index_content_with_restrictions' => 'yes']);
+        $this->addRecord(5);
         $this->addRecord(6, ['startingpoints_recursive' => '30']);
-        $this->insert('tx_kesearch_index', ['pid' => 20, 'type' => 'page', 'title' => 'Secretword', 'fe_group' => '']);
-        $this->createSiteWithFile(self::PAGES . "\n    replaces: 5");
+        $this->addPageRow(20);
+        $this->addPageRow(30);
+        $this->createSiteWithFile(self::PAGES . $option . "\n    replaces: 5");
         $this->sync();
         $this->writeFile($content);
         $this->sync();
-        $cutoff = $this->moveCutoffToThePast();
-        $this->update(5, ['tstamp' => $cutoff]);
-        self::assertSame(0, $this->vocabularyRecordsIndexedAt($cutoff + 1));
+        $indexedAt = time() + 60;
+        self::assertSame(2, $this->vocabularyRecordsIndexedAt($indexedAt));
 
-        $this->sync();
+        $this->edit(
+            5,
+            ['hidden' => 0, 'index_content_with_restrictions' => 'yes'],
+            ['storagepid' => '30'],
+            ['hidden' => 1, 'index_content_with_restrictions' => 'no']
+        );
+        self::assertSame(0, $this->vocabularyRecordsIndexedAt($indexedAt));
 
-        self::assertSame(1, $this->vocabularyRecordsIndexedAt($this->unprotectedSince() + 1));
+        self::assertStringContainsString('Storage folder 20, 30 has no', $this->sync());
+        self::assertSame(2, $this->vocabularyRecordsIndexedAt($indexedAt));
     }
 
     #[Test]
-    public function replacedRecordThatWasSwitchedToUnrestrictedBeforeTheProtectionEndedIsStillWatched(): void
-    {
-        $this->addRecord(5, ['index_content_with_restrictions' => 'yes']);
-        $this->insert('tx_kesearch_index', ['pid' => 20, 'type' => 'page', 'title' => 'Secretword', 'fe_group' => '']);
-        $this->createSiteWithFile(self::PAGES . "\n    index_content_with_restrictions: true\n    replaces: 5");
-        $this->sync();
-        $this->update(5, ['index_content_with_restrictions' => 'no', 'tstamp' => 1]);
-        $this->writeFile('indexer_configurations: {}');
-        $this->sync();
-        $cutoff = $this->moveCutoffToThePast();
-        self::assertSame(1, $this->vocabularyRecordsIndexedAt($cutoff + 60));
-
-        // In use with restricted content for a while, then as before.
-        $this->update(5, ['tstamp' => $cutoff + 50]);
-
-        self::assertSame(0, $this->vocabularyRecordsIndexedAt($cutoff + 60));
-    }
-
-    #[Test]
-    public function wordsReturnAfterARecordWasMovedToAnotherFolderInTheSecondItsLinkEnded(): void
+    public function editOfAnUnusedOrUnrestrictedRecordKeepsTheWords(): void
     {
         $this->addRecord(5, ['index_content_with_restrictions' => 'yes']);
         $this->addRecord(6, ['startingpoints_recursive' => '30']);
-        $this->insert('tx_kesearch_index', ['pid' => 30, 'type' => 'page', 'title' => 'Secretword', 'fe_group' => '', 'tstamp' => time() + 60]);
+        $this->addPageRow(20);
         $this->createSiteWithFile(self::PAGES . "\n    replaces: 5");
         $this->sync();
-        // Ahead of the clock, so that the test does not depend on how fast it runs.
-        $this->update(5, ['storagepid' => '30', 'tstamp' => time() + 30]);
-        $this->writeFile(self::PAGES . "\n    replaces: 6");
-        $this->sync();
-        self::assertSame(0, $this->get(VocabularyBuilder::class)->build()['records']);
 
-        $this->update(5, ['tstamp' => time() - 1]);
-        $this->sync();
+        $this->edit(5, ['title' => 'Unused']);
+        $this->edit(6, ['title' => 'Unrestricted'], ['hidden' => 1]);
 
-        self::assertSame(1, $this->get(VocabularyBuilder::class)->build()['records']);
+        self::assertSame(1, $this->vocabularyRecordsIndexedAt(time() + 60));
     }
 
     #[Test]
-    public function replacedUnrestrictedRecordIsWatchedOnceTheProtectionEnds(): void
-    {
-        $this->addRecord(5);
-        $this->insert('tx_kesearch_index', ['pid' => 20, 'type' => 'page', 'title' => 'Secretword', 'fe_group' => '']);
-        $this->createSiteWithFile(self::PAGES . "\n    index_content_with_restrictions: true\n    replaces: 5");
-        $this->sync();
-        $this->writeFile('indexer_configurations: {}');
-        $this->sync();
-        $cutoff = $this->moveCutoffToThePast();
-        self::assertSame(1, $this->vocabularyRecordsIndexedAt($cutoff + 60));
-
-        // In use with restricted content for a while, then as before.
-        $this->update(5, ['tstamp' => $cutoff + 50]);
-
-        self::assertSame(0, $this->vocabularyRecordsIndexedAt($cutoff + 60));
-    }
-
-    #[Test]
-    public function wordsReturnAfterARecordWithoutLinkWasMovedToAnotherFolder(): void
+    public function restrictedContentEnabledWhileTheSyncIsWritingKeepsWordsOut(): void
     {
         $this->addRecord(5, ['index_content_with_restrictions' => 'yes']);
-        $this->addRecord(6, ['startingpoints_recursive' => '30']);
-        $this->insert('tx_kesearch_index', ['pid' => 30, 'type' => 'page', 'title' => 'Secretword', 'fe_group' => '', 'tstamp' => time() + 60]);
-        $this->createSiteWithFile(self::PAGES . "\n    replaces: 5");
+        $this->addPageRow(20);
+        $replacing = self::PAGES . "\n    replaces: 5";
+        $this->createSiteWithFile($replacing);
         $this->sync();
-        $this->writeFile(self::PAGES . "\n    replaces: 6");
-        $this->sync();
-        $this->update(5, ['storagepid' => '30', 'tstamp' => time() - 1]);
-        self::assertSame(0, $this->get(VocabularyBuilder::class)->build()['records']);
-
-        $this->sync();
-
-        self::assertSame(1, $this->get(VocabularyBuilder::class)->build()['records']);
-    }
-
-    #[Test]
-    public function editWhileTheSyncIsWritingIsNotHiddenByIt(): void
-    {
-        $this->addRecord(5);
-        $this->createSiteWithFile(self::PAGES . "\n    replaces: 5\nfilters:\n  topic:\n    title: 'Topic'\n    options:\n      news: { title: 'News' }");
+        $this->update(5, ['hidden' => 0, 'index_content_with_restrictions' => 'no']);
+        $this->writeFile($replacing . "\nfilters:\n  topic:\n    title: 'Topic'\n    options:\n      news: { title: 'News' }");
         // The filters are written after the plan was made and before the record is hidden.
         $connection = $this->getConnectionPool()->getConnectionForTable(self::TABLE);
         $connection->executeStatement(
             'CREATE TRIGGER probe_edit AFTER INSERT ON tx_kesearch_filters FOR EACH ROW'
-            . ' UPDATE ' . self::TABLE . " SET index_content_with_restrictions = 'yes', tstamp = 2000000000 WHERE uid = 5"
+            . ' UPDATE ' . self::TABLE . " SET index_content_with_restrictions = 'yes' WHERE uid = 5"
         );
         try {
             $this->sync();
@@ -574,41 +512,8 @@ final class IndexerConfigurationSyncTest extends FunctionalTestCase
             $connection->executeStatement('DROP TRIGGER probe_edit');
         }
 
-        $record = $this->rows(self::TABLE)[0];
-        self::assertSame([1, 2000000000], [$record['hidden'], $record['tstamp']]);
-    }
-
-    #[Test]
-    public function changeInTheCurrentSecondWaitsForALaterSync(): void
-    {
-        $this->addRecord(5, ['index_content_with_restrictions' => 'yes']);
-        $this->createSiteWithFile(self::PAGES . "\n    replaces: 5");
-        $this->sync();
-        $cutoff = $this->moveCutoffToThePast();
-        // Ahead of the clock, so that the test does not depend on how fast it runs.
-        $this->update(5, ['tstamp' => time() + 60]);
-
-        $this->sync();
-
-        self::assertSame($cutoff, $this->unprotectedSince());
-    }
-
-    #[Test]
-    public function replacedProtectedRecordRemovedFromTheDatabaseKeepsWordsOutUntilTheNextSyncAndIndexing(): void
-    {
-        $this->addRecord(5, ['index_content_with_restrictions' => 'yes']);
-        $this->insert('tx_kesearch_index', ['pid' => 20, 'type' => 'page', 'title' => 'Secretword', 'fe_group' => '']);
-        $this->createSiteWithFile(self::PAGES . "\n    replaces: 5");
-        $this->sync();
-        $cutoff = $this->moveCutoffToThePast();
-        $this->getConnectionPool()->getConnectionForTable(self::TABLE)->delete(self::TABLE, ['uid' => 5]);
-        $this->writeFile(self::PAGES);
-        self::assertSame(0, $this->vocabularyRecordsIndexedAt($cutoff + 60));
-
-        $this->sync();
-
-        self::assertSame(1, $this->vocabularyRecordsIndexedAt($this->unprotectedSince() + 1));
-        self::assertStringNotContainsString('storage folder 20', $this->sync());
+        self::assertSame(1, $this->rows(self::TABLE)[0]['hidden']);
+        self::assertSame(0, $this->vocabularyRecordsIndexedAt(time() + 60));
     }
 
     /**
@@ -619,27 +524,27 @@ final class IndexerConfigurationSyncTest extends FunctionalTestCase
     public function changeOfAReplacedProtectedRecordIsNotSettledWhileTheIndexerRuns(array $input): void
     {
         $this->addRecord(5, ['index_content_with_restrictions' => 'yes']);
+        $this->addPageRow(20);
         $this->createSiteWithFile(self::PAGES . "\n    replaces: 5");
         $this->sync();
-        $cutoff = $this->moveCutoffToThePast();
-        $this->update(5, ['tstamp' => $cutoff + 50]);
+        $this->edit(5, ['hidden' => 0], ['hidden' => 1]);
         $this->get(Registry::class)->set('tx_kesearch', 'startTimeOfIndexer', time());
 
         self::assertStringContainsString('the indexer is running', $this->sync($input, 1));
-        self::assertSame($cutoff, $this->unprotectedSince());
+        self::assertSame(0, $this->vocabularyRecordsIndexedAt(time() + 60));
     }
 
     #[Test]
     public function dryRunReportsTheChangeOfAReplacedProtectedRecordWithoutSettlingIt(): void
     {
         $this->addRecord(5, ['index_content_with_restrictions' => 'yes']);
+        $this->addPageRow(20);
         $this->createSiteWithFile(self::PAGES . "\n    replaces: 5");
         $this->sync();
-        $cutoff = $this->moveCutoffToThePast();
-        $this->update(5, ['tstamp' => $cutoff + 50]);
+        $this->edit(5, ['hidden' => 0], ['hidden' => 1]);
 
-        self::assertStringContainsString('storage folder 20', $this->sync(['--dry-run' => true]));
-        self::assertSame($cutoff, $this->unprotectedSince());
+        self::assertStringContainsString('Storage folder 20 has no', $this->sync(['--dry-run' => true]));
+        self::assertSame(0, $this->vocabularyRecordsIndexedAt(time() + 60));
     }
 
     #[Test]
@@ -648,13 +553,13 @@ final class IndexerConfigurationSyncTest extends FunctionalTestCase
         $this->addRecord(5, ['index_content_with_restrictions' => 'yes']);
         $this->createSiteWithFile(self::PAGES . "\n    replaces: 5");
         $this->sync();
-        $this->update(5, ['storagepid' => '30', 'hidden' => 0, 'tstamp' => time() + 10]);
+        $this->edit(5, ['storagepid' => '30', 'hidden' => 0]);
         $this->get(Registry::class)->set('tx_kesearch', 'startTimeOfIndexer', time());
 
         $this->writeFile(self::PAGES);
         $this->sync();
 
-        self::assertSame(0, $this->get(ProtectionCutoffs::class)->findAll()[30]['since']);
+        self::assertArrayNotHasKey(30, $this->get(PageProtectionRegistry::class)->findEnded());
     }
 
     #[Test]
@@ -754,7 +659,7 @@ final class IndexerConfigurationSyncTest extends FunctionalTestCase
         $builder = $this->builderWithProtection(function (int $call): array {
             // As another process does it, past the Registry of this one.
             if ($call === 1) {
-                $this->insert('sys_registry', ['entry_namespace' => ProtectionCutoffs::REGISTRY_NAMESPACE, 'entry_key' => '20', 'entry_value' => serialize(['since' => time(), 'records' => []])]);
+                $this->insert('sys_registry', ['entry_namespace' => PageProtectionRegistry::ENDED, 'entry_key' => '20', 'entry_value' => serialize(time())]);
             }
 
             return [];
@@ -830,7 +735,7 @@ final class IndexerConfigurationSyncTest extends FunctionalTestCase
         $this->writeFile($protected . "\n    filteroption: news\nfilters:\n  topic:\n    title: 'Topic'\n    options:\n      news: { title: 'News' }");
 
         self::assertStringContainsString('updated: indexer configuration pages', $this->sync());
-        self::assertNull($this->get(Registry::class)->get(ProtectionCutoffs::REGISTRY_NAMESPACE, '20'));
+        self::assertNull($this->get(Registry::class)->get(PageProtectionRegistry::ENDED, '20'));
     }
 
     #[Test]
@@ -1023,7 +928,7 @@ final class IndexerConfigurationSyncTest extends FunctionalTestCase
         return new VocabularyBuilder(
             $this->getConnectionPool(),
             $this->get(Vocabulary::class),
-            new PageProtection($this->getConnectionPool(), $this->get(ProtectionCutoffs::class), new IndexerConfigurationService([$provider])),
+            new PageProtection($this->getConnectionPool(), $this->get(PageProtectionRegistry::class), new IndexerConfigurationService([$provider])),
         );
     }
 
@@ -1154,25 +1059,39 @@ final class IndexerConfigurationSyncTest extends FunctionalTestCase
 
     private function unprotectedSince(): int
     {
-        return $this->get(ProtectionCutoffs::class)->findAll()[20]['since'];
+        return $this->get(PageProtectionRegistry::class)->findEnded()[20];
     }
 
-    private function moveCutoffToThePast(): int
+    private function addPageRow(int $folder): void
     {
-        $since = time() - 100;
-        $connection = $this->getConnectionPool()->getConnectionForTable('sys_registry');
-        $cutoff = ['since' => $since] + $this->get(ProtectionCutoffs::class)->findAll()[20];
-        $connection->update('sys_registry', ['entry_value' => serialize($cutoff)], ['entry_namespace' => ProtectionCutoffs::REGISTRY_NAMESPACE]);
-        $connection->update(ManagedRecordRepository::TRACKING_TABLE, ['tstamp' => $since], ['record_uid' => 5]);
-
-        return $since;
+        $this->insert('tx_kesearch_index', ['pid' => $folder, 'type' => 'page', 'title' => 'Secretword', 'fe_group' => '']);
     }
 
     private function vocabularyRecordsIndexedAt(int $time): int
     {
-        $this->getConnectionPool()->getConnectionForTable('tx_kesearch_index')->update('tx_kesearch_index', ['tstamp' => $time], ['pid' => 20]);
+        $this->getConnectionPool()->getConnectionForTable('tx_kesearch_index')->update('tx_kesearch_index', ['tstamp' => $time], ['type' => 'page']);
 
         return $this->get(VocabularyBuilder::class)->build()['records'];
+    }
+
+    /**
+     * @param array<string, int|string> ...$edits as an editor does them one after another, an empty one deletes the record
+     */
+    private function edit(int $uid, array ...$edits): void
+    {
+        $user = $this->setUpBackendUser(1);
+        $GLOBALS['LANG'] = $this->get(LanguageServiceFactory::class)->createFromUserPreferences($user);
+        foreach ($edits as $columns) {
+            $dataHandler = $this->get(DataHandler::class);
+            $dataHandler->start(
+                $columns === [] ? [] : [self::TABLE => [$uid => $columns]],
+                $columns === [] ? [self::TABLE => [$uid => ['delete' => 1]]] : [],
+                $user
+            );
+            $dataHandler->process_datamap();
+            $dataHandler->process_cmdmap();
+            self::assertSame([], $dataHandler->errorLog);
+        }
     }
 
     private function index(): void

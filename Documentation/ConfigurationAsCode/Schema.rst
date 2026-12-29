@@ -244,10 +244,10 @@ indexer is running: the running indexer would still write protected content.
 Synchronise again afterwards. An indexer that starts while such a change is
 written waits for it. The page words of that folder stay out of the
 :ref:`spelling vocabulary <spelling-vocabulary>` until it is indexed again. If
-the replaced configuration is edited or deleted in the backend later, also after
-its definition was removed, they stay out until the next synchronisation and a
-full indexing run after it. That synchronisation names the storage folder, and it
-is an error while the indexer is running as well.
+an editor uses such a configuration in the backend again and then hides, changes
+or deletes it, they stay out until the next synchronisation and a full indexing
+run after it. That synchronisation names the storage folder, and it is an error
+while the indexer is running as well.
 
 Fields of this extension
 ------------------------

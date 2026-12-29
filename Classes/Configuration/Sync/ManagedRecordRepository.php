@@ -12,7 +12,7 @@ use TYPO3\CMS\Core\Database\Query\QueryBuilder;
 use TYPO3\CMS\Core\Database\ReferenceIndex;
 use Xima\XimaTypo3KesearchExtended\IndexerConfiguration\IndexerDefinitions;
 use Xima\XimaTypo3KesearchExtended\Ranking\RankingField;
-use Xima\XimaTypo3KesearchExtended\Suggestion\ProtectionCutoffs;
+use Xima\XimaTypo3KesearchExtended\Suggestion\PageProtectionRegistry;
 use Xima\XimaTypo3KesearchExtended\Synonym\SynonymRepository;
 
 /**
@@ -29,7 +29,7 @@ final readonly class ManagedRecordRepository
         private ConnectionPool $connectionPool,
         private ReferenceIndex $referenceIndex,
         private CacheManager $cacheManager,
-        private ProtectionCutoffs $protectionCutoffs,
+        private PageProtectionRegistry $pageProtectionRegistry,
     ) {
     }
 
@@ -263,7 +263,6 @@ final readonly class ManagedRecordRepository
         $connection = $this->connectionPool->getConnectionForTable(self::TRACKING_TABLE);
         $tags = [];
         $connection->transactional(function () use ($changes, $uids, $connection, &$tags): void {
-            $this->watchProtection($changes);
             // New records first, so that every reference between records can be resolved.
             $created = [];
             foreach ($changes as $index => $change) {
@@ -276,12 +275,12 @@ final readonly class ManagedRecordRepository
             foreach ($changes as $index => $change) {
                 $recordUid = $created[$index] ?? $change->recordUid;
                 if ($change->columns !== []) {
-                    $columns = (array)Reference::resolveColumns($change->columns, $uids);
-                    // The page protection depends on when somebody edited an indexer configuration.
-                    if ($change->table !== IndexerDefinitions::TABLE) {
-                        $columns['tstamp'] = time();
-                    }
+                    $columns = [...(array)Reference::resolveColumns($change->columns, $uids), 'tstamp' => time()];
                     $connection->update($change->table, $columns, ['uid' => $recordUid]);
+                    // An editor may have enabled the restricted content after the plan was made.
+                    if ($change->table === IndexerDefinitions::TABLE) {
+                        $this->pageProtectionRegistry->markAsEdited((array)$this->findRecord($change->table, $recordUid));
+                    }
                     // Only new options get a slug: filter URLs of existing ones stay.
                     if (isset($created[$index]) && $change->table === FilterRecords::OPTION_TABLE) {
                         $record = (array)$this->findRecord($change->table, $recordUid);
@@ -311,30 +310,13 @@ final readonly class ManagedRecordRepository
                     $connection->update(self::TRACKING_TABLE, $tracking, ['uid' => $change->trackingUid]);
                 }
             }
-            // After all replaced configurations are hidden, as these are watched from now on.
-            $unprotectedFolders = array_merge(...array_map(static fn (Change $change): array => $change->unprotectedFolders, $changes));
-            if ($unprotectedFolders !== []) {
-                $this->protectionCutoffs->set(array_values(array_unique($unprotectedFolders)));
+            // After all replaced configurations are hidden.
+            foreach ($changes as $change) {
+                $this->pageProtectionRegistry->end($change->unprotectedFolders);
             }
         });
         if ($tags !== []) {
             $this->cacheManager->flushCachesInGroupByTags('pages', array_values(array_unique($tags)));
-        }
-    }
-
-    /**
-     * A change may drop the only link to a configuration.
-     *
-     * @param list<Change> $changes
-     */
-    private function watchProtection(array $changes): void
-    {
-        $indexerChanges = array_filter($changes, static fn (Change $change): bool => $change->table === IndexerDefinitions::TABLE);
-        if ($indexerChanges !== []) {
-            $this->protectionCutoffs->watch([
-                ...array_map(intval(...), array_column($this->findTracking(IndexerDefinitions::TABLE), 'record_uid')),
-                ...array_values(array_map(static fn (Change $change): int => $change->recordUid, $indexerChanges)),
-            ]);
         }
     }
 

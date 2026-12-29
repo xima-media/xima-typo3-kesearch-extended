@@ -12,7 +12,7 @@ use Xima\XimaTypo3KesearchExtended\IndexerConfiguration\IndexerDefinitions;
 use Xima\XimaTypo3KesearchExtended\IndexerConfiguration\IndexerLock;
 use Xima\XimaTypo3KesearchExtended\Ranking\PageRankingPlanner;
 use Xima\XimaTypo3KesearchExtended\Suggestion\PageProtection;
-use Xima\XimaTypo3KesearchExtended\Suggestion\ProtectionCutoffs;
+use Xima\XimaTypo3KesearchExtended\Suggestion\PageProtectionRegistry;
 
 /**
  * Brings the records in line with the files, site by site. A site with an error
@@ -36,7 +36,7 @@ final readonly class ConfigurationSynchronizer
         private SiteFinder $siteFinder,
         private FeatureSettings $featureSettings,
         private PageProtection $pageProtection,
-        private ProtectionCutoffs $protectionCutoffs,
+        private PageProtectionRegistry $pageProtectionRegistry,
     ) {
     }
 
@@ -56,8 +56,7 @@ final readonly class ConfigurationSynchronizer
             }
         }
 
-        // Before the sites, as they may drop the links to the changed records.
-        $results = $this->endProtectionOfRecordsChangedByHand($dryRun);
+        $results = $this->endUnusedProtection($dryRun);
         $trackedSites = $this->repository->findTrackedSites();
         // Sites without files come first: their records are free to adopt, for
         // example by a site that was renamed or took over the files.
@@ -104,28 +103,28 @@ final readonly class ConfigurationSynchronizer
     }
 
     /**
-     * A backend configuration a file took the place of may have been edited and
-     * indexed since then, which belongs to no site and no change of a file.
+     * An editor may have hidden, deleted or changed the last configuration that
+     * protected a folder, which belongs to no site and no change of a file.
      *
      * @return list<SiteResult>
      */
-    private function endProtectionOfRecordsChangedByHand(bool $dryRun): array
+    private function endUnusedProtection(bool $dryRun): array
     {
         $name = 'page protection';
         try {
-            $linkedUids = array_map(intval(...), array_column($this->repository->findTracking(IndexerDefinitions::TABLE), 'record_uid'));
-            $folders = $this->pageProtection->findFoldersChangedByHand($linkedUids);
+            // Without indexers from files the backend alone decides about them.
+            $folders = $this->repository->findTracking(IndexerDefinitions::TABLE) === [] ? [] : $this->pageProtection->findFoldersToEnd();
             if ($folders === []) {
                 return [];
             }
             $isIdle = $dryRun
                 ? !$this->indexerLock->isHeld()
-                : $this->indexerLock->runWhileIdle(fn () => $this->protectionCutoffs->set($folders));
+                : $this->indexerLock->runWhileIdle(fn () => $this->pageProtectionRegistry->end($folders));
             if (!$isIdle) {
                 return [new SiteResult($name, errors: [new ConfigurationError('', '', self::INDEXER_IS_RUNNING, true)])];
             }
 
-            return [new SiteResult($name, warnings: ['A replaced indexer configuration was edited in the backend. The page words of storage folder ' . implode(', ', $folders) . ' return to the spelling vocabulary with the next full indexing run.'])];
+            return [new SiteResult($name, warnings: ['Storage folder ' . implode(', ', $folders) . ' has no indexer configuration with restricted content any more, its page words return to the spelling vocabulary with the next full indexing run.'])];
         } catch (\Throwable $exception) {
             // Typically the database schema is not updated yet during a deployment.
             return [new SiteResult($name, errors: [new ConfigurationError('', '', $exception->getMessage(), true)])];
