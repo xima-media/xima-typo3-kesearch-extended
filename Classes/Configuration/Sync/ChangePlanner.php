@@ -416,7 +416,7 @@ final readonly class ChangePlanner
         }
         // An option moves along with its definition, unless the filter has one with its tag.
         // Without such a move the other option was added by hand, which is a conflict.
-        if (!$isParentRelinked && $syncedParent === $record->parent) {
+        if (!$isParentRelinked && in_array($syncedParent, ['', $record->parent], true)) {
             return false;
         }
 

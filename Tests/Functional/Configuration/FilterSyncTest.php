@@ -1099,6 +1099,22 @@ final class FilterSyncTest extends FunctionalTestCase
     }
 
     #[Test]
+    public function optionReplacedByHandIsReportedForARowWithoutRecordedParent(): void
+    {
+        $this->createSiteWithFile(self::TOPIC);
+        $this->sync();
+        [$news, , $products] = array_column($this->options(), 'uid');
+        $this->getConnectionPool()->getConnectionForTable(ManagedRecordRepository::TRACKING_TABLE)->update(ManagedRecordRepository::TRACKING_TABLE, ['parent' => ''], ['record_uid' => $news]);
+        $this->getConnectionPool()->getConnectionForTable(FilterRecords::OPTION_TABLE)->delete(FilterRecords::OPTION_TABLE, ['uid' => $news]);
+        $this->addOption(20, 'news', 'News');
+        $this->getConnectionPool()->getConnectionForTable(FilterRecords::TABLE)->update(FilterRecords::TABLE, ['options' => '20,' . $products], ['uid' => 1]);
+
+        $output = $this->sync(expectedExitCode: 1);
+
+        self::assertStringContainsString('already used by the option with uid 20', $output);
+    }
+
+    #[Test]
     public function optionMovedByHandAndReplacedIsReportedAsDuplicate(): void
     {
         $this->createSiteWithFile(self::TOPIC . "\n  other:\n    title: 'Other'\n");
