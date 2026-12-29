@@ -118,8 +118,8 @@ final readonly class ChangePlanner
             };
 
             // A retired translation can belong to another option of the same tag.
-            if ($tracked !== null && $parent !== null && $record->language > 0 && $tracked['source_file'] === ''
-                && (int)($current['l10n_parent'] ?? 0) !== (int)$parent['uid']
+            if ($tracked !== null && $record->parent !== '' && $record->language > 0 && $tracked['source_file'] === ''
+                && (int)($current['l10n_parent'] ?? 0) !== (int)($parent['uid'] ?? $own[$record->parent]['record_uid'] ?? 0)
             ) {
                 $uid = (int)$tracked['record_uid'];
                 $removed[$table][$uid] = $tracked;
