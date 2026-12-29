@@ -11,6 +11,8 @@ use Xima\XimaTypo3KesearchExtended\IndexerConfiguration\IndexerConfigurationPlan
 use Xima\XimaTypo3KesearchExtended\IndexerConfiguration\IndexerDefinitions;
 use Xima\XimaTypo3KesearchExtended\IndexerConfiguration\IndexerLock;
 use Xima\XimaTypo3KesearchExtended\Ranking\PageRankingPlanner;
+use Xima\XimaTypo3KesearchExtended\Suggestion\PageProtection;
+use Xima\XimaTypo3KesearchExtended\Suggestion\PageProtectionRegistry;
 
 /**
  * Brings the records in line with the files, site by site. A site with an error
@@ -18,6 +20,8 @@ use Xima\XimaTypo3KesearchExtended\Ranking\PageRankingPlanner;
  */
 final readonly class ConfigurationSynchronizer
 {
+    private const INDEXER_IS_RUNNING = 'The protection of page content cannot end while the indexer is running, try again afterwards.';
+
     public function __construct(
         private ConfigurationFiles $files,
         private ConfigurationReader $reader,
@@ -31,6 +35,8 @@ final readonly class ConfigurationSynchronizer
         private ManagedRecordRepository $repository,
         private SiteFinder $siteFinder,
         private FeatureSettings $featureSettings,
+        private PageProtection $pageProtection,
+        private PageProtectionRegistry $pageProtectionRegistry,
     ) {
     }
 
@@ -50,7 +56,7 @@ final readonly class ConfigurationSynchronizer
             }
         }
 
-        $results = [];
+        $results = $this->endUnusedProtection($dryRun);
         $trackedSites = $this->repository->findTrackedSites();
         // Sites without files come first: their records are free to adopt, for
         // example by a site that was renamed or took over the files.
@@ -94,6 +100,39 @@ final readonly class ConfigurationSynchronizer
         array_push($results, ...array_values($siteResults));
 
         return $results;
+    }
+
+    /**
+     * An editor may have hidden, deleted or changed the last configuration that
+     * protected a folder, which belongs to no site and no change of a file.
+     *
+     * @return list<SiteResult>
+     */
+    private function endUnusedProtection(bool $dryRun): array
+    {
+        $name = 'page protection';
+        try {
+            // Without indexers from files the backend alone decides about them.
+            $folders = $this->repository->findTracking(IndexerDefinitions::TABLE) === [] ? [] : $this->pageProtection->findFoldersToEnd();
+            if ($folders === []) {
+                return [];
+            }
+            $isIdle = $dryRun
+                ? !$this->indexerLock->isHeld()
+                : $this->indexerLock->runWhileIdle(function () use (&$folders): void {
+                    // An editor may have used one again meanwhile.
+                    $folders = $this->pageProtection->findFoldersToEnd();
+                    $this->pageProtectionRegistry->end($folders);
+                });
+            if (!$isIdle) {
+                return [new SiteResult($name, errors: [new ConfigurationError('', '', self::INDEXER_IS_RUNNING, true)])];
+            }
+
+            return $folders === [] ? [] : [new SiteResult($name, warnings: ['Storage folder ' . implode(', ', $folders) . ' has no indexer configuration with restricted content any more, its page words return to the spelling vocabulary with the next full indexing run.'])];
+        } catch (\Throwable $exception) {
+            // Typically the database schema is not updated yet during a deployment.
+            return [new SiteResult($name, errors: [new ConfigurationError('', '', $exception->getMessage(), true)])];
+        }
     }
 
     /**
@@ -178,7 +217,7 @@ final readonly class ConfigurationSynchronizer
             array_push($changes, ...$rankingChanges);
             $this->repository->assertOneConnection($changes);
             if (!$this->apply($changes, $uids, $dryRun)) {
-                return new SiteResult($identifier, [], [new ConfigurationError('', 'site ' . $identifier, 'The protection of page content cannot end while the indexer is running, try again afterwards.', true)], $warnings);
+                return new SiteResult($identifier, [], [new ConfigurationError('', 'site ' . $identifier, self::INDEXER_IS_RUNNING, true)], $warnings);
             }
 
             return new SiteResult($identifier, $changes, [], $warnings);
@@ -199,7 +238,7 @@ final readonly class ConfigurationSynchronizer
      */
     private function apply(array $changes, array $uids, bool $dryRun): bool
     {
-        $endsProtection = array_filter($changes, static fn (Change $change): bool => $change->unprotectedFolder > 0) !== [];
+        $endsProtection = array_filter($changes, static fn (Change $change): bool => $change->unprotectedFolders !== []) !== [];
         if ($dryRun) {
             return !$endsProtection || !$this->indexerLock->isHeld();
         }

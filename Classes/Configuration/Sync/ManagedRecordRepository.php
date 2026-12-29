@@ -10,10 +10,9 @@ use TYPO3\CMS\Core\Database\Connection;
 use TYPO3\CMS\Core\Database\ConnectionPool;
 use TYPO3\CMS\Core\Database\Query\QueryBuilder;
 use TYPO3\CMS\Core\Database\ReferenceIndex;
-use TYPO3\CMS\Core\Registry;
 use Xima\XimaTypo3KesearchExtended\IndexerConfiguration\IndexerDefinitions;
 use Xima\XimaTypo3KesearchExtended\Ranking\RankingField;
-use Xima\XimaTypo3KesearchExtended\Suggestion\VocabularyBuilder;
+use Xima\XimaTypo3KesearchExtended\Suggestion\PageProtectionRegistry;
 use Xima\XimaTypo3KesearchExtended\Synonym\SynonymRepository;
 
 /**
@@ -30,7 +29,7 @@ final readonly class ManagedRecordRepository
         private ConnectionPool $connectionPool,
         private ReferenceIndex $referenceIndex,
         private CacheManager $cacheManager,
-        private Registry $registry,
+        private PageProtectionRegistry $pageProtectionRegistry,
     ) {
     }
 
@@ -244,7 +243,7 @@ final readonly class ManagedRecordRepository
         foreach ($changes as $change) {
             $tables = $change->columns === [] ? [] : [$change->table];
             // The cutoff of an ending protection is kept in the registry.
-            if ($change->unprotectedFolder > 0) {
+            if ($change->unprotectedFolders !== []) {
                 $tables[] = 'sys_registry';
             }
             foreach ($tables as $table) {
@@ -278,6 +277,10 @@ final readonly class ManagedRecordRepository
                 if ($change->columns !== []) {
                     $columns = [...(array)Reference::resolveColumns($change->columns, $uids), 'tstamp' => time()];
                     $connection->update($change->table, $columns, ['uid' => $recordUid]);
+                    // An editor may have enabled the restricted content after the plan was made.
+                    if ($change->table === IndexerDefinitions::TABLE) {
+                        $this->pageProtectionRegistry->markAsEdited((array)$this->findRecord($change->table, $recordUid));
+                    }
                     // Only new options get a slug: filter URLs of existing ones stay.
                     if (isset($created[$index]) && $change->table === FilterRecords::OPTION_TABLE) {
                         $record = (array)$this->findRecord($change->table, $recordUid);
@@ -289,15 +292,12 @@ final readonly class ManagedRecordRepository
                         $tags[] = 'pageId_' . $pageId;
                     }
                 }
-                if ($change->unprotectedFolder > 0) {
-                    $this->registry->set(VocabularyBuilder::REGISTRY_UNPROTECTED_SINCE, (string)$change->unprotectedFolder, time());
-                }
                 if ($change->tracking === []) {
                     continue;
                 }
                 $tracking = [...(array)Reference::resolveColumns($change->tracking, $uids), 'record_uid' => $recordUid, 'tstamp' => time()];
                 if ($change->payload !== []) {
-                    $tracking['payload'] = json_encode(Reference::resolveColumns($change->payload, $uids), JSON_THROW_ON_ERROR);
+                    $tracking['payload'] = json_encode(Reference::resolveColumns($change->payload, $uids), JSON_THROW_ON_ERROR | JSON_PRESERVE_ZERO_FRACTION);
                 }
                 if ($change->managedColumns !== []) {
                     $tracking['record_hash'] = Change::recordHash($change->managedColumns, $uids);
@@ -309,6 +309,10 @@ final readonly class ManagedRecordRepository
                 } else {
                     $connection->update(self::TRACKING_TABLE, $tracking, ['uid' => $change->trackingUid]);
                 }
+            }
+            // After all replaced configurations are hidden.
+            foreach ($changes as $change) {
+                $this->pageProtectionRegistry->end($change->unprotectedFolders);
             }
         });
         if ($tags !== []) {

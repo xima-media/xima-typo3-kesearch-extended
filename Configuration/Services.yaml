@@ -30,6 +30,9 @@ services:
       - name: 'kesearch.indexer_configuration_provider'
         priority: 75
 
+  Xima\XimaTypo3KesearchExtended\Hook\PageProtectionHook:
+    public: true
+
   Xima\XimaTypo3KesearchExtended\Hook\RankingHook:
     public: true
 

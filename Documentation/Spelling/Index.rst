@@ -72,7 +72,12 @@ therefore only takes records an anonymous visitor may find at that moment:
     storage folder of such an indexer configuration are left out completely,
     because the index does not tell which configuration wrote a record. Hidden
     and deleted configurations count too, because their records stay in the
-    index until a full indexing run.
+    index until a full indexing run. When a
+    :ref:`file <configuration-as-code-indexers>` ends the protection of the
+    folder, its words return with the next full indexing run. Known limit: if
+    several saves of the same indexer configuration overlap while an indexing
+    run starts, the protected words of its folder can still be stored. Another
+    full indexing run and a rebuild of the vocabulary remove them.
 
 ..  _spelling-matching:
 

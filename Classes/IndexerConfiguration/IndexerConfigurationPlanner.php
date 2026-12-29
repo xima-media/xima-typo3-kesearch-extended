@@ -176,7 +176,7 @@ final readonly class IndexerConfigurationPlanner
         $isNewLink = $uid > 0 && (int)($tracked['record_uid'] ?? 0) !== $uid;
         $isActive = $tracked !== null && $tracked['identity'] === $key && $tracked['site'] === $site && (string)$tracked['payload'] !== '';
         $resolved = Reference::resolveColumns($indexer->configuration, $uids);
-        $isUpdated = !$isActive || $resolved === null || json_encode($resolved) !== $tracked['payload'];
+        $isUpdated = !$isActive || $resolved === null || json_encode($resolved, JSON_PRESERVE_ZERO_FRACTION) !== $tracked['payload'];
         $hide = $record !== null && !$record['hidden'] ? ['hidden' => 1] : [];
 
         $action = match (true) {
@@ -201,7 +201,7 @@ final readonly class IndexerConfigurationPlanner
             $hide === [] ? [] : [(int)($record['pid'] ?? 0)],
             affectsIndex: $isUpdated || $hide !== [],
             payload: $indexer->configuration,
-            unprotectedFolder: $this->unprotectedFolder($tracked, $resolved),
+            unprotectedFolders: $this->unprotectedFolders($isNewLink || $hide !== [] ? $record : null, $tracked, $indexer->configuration),
         );
     }
 
@@ -226,25 +226,29 @@ final readonly class IndexerConfigurationPlanner
             ['source_file' => $sourceFile, 'payload' => ''],
             (int)$row['uid'],
             affectsIndex: (string)$row['payload'] !== '',
-            unprotectedFolder: $this->unprotectedFolder($row, []),
+            unprotectedFolders: $this->unprotectedFolders(null, $row, []),
         );
     }
 
     /**
+     * @param array<string, mixed>|null $record the record the file takes the place of with this change
      * @param array<string, mixed>|null $tracked
-     * @param array<string, mixed>|null $configuration what replaces the tracked one, null if not known yet
-     * @return int folder whose page rows may hold protected content the new configuration no longer marks, 0 if none
+     * @param array<string, mixed> $configuration what replaces both, empty if nothing does
+     * @return list<int> folders whose page rows may hold protected content the new configuration no longer marks
      */
-    private function unprotectedFolder(?array $tracked, ?array $configuration): int
+    private function unprotectedFolders(?array $record, ?array $tracked, array $configuration): array
     {
         $payload = (array)json_decode((string)($tracked['payload'] ?? ''), true);
-        if (!$this->isProtecting($payload)) {
-            return 0;
+        $folders = [];
+        foreach ([$payload, (array)$record] as $former) {
+            $isStillProtected = $this->isProtecting($configuration)
+                && (int)$configuration['storagepid'] === (int)($former['storagepid'] ?? 0);
+            if ($this->isProtecting($former) && !$isStillProtected) {
+                $folders[] = (int)$former['storagepid'];
+            }
         }
-        $isStillProtected = $configuration !== null && $this->isProtecting($configuration)
-            && (int)$configuration['storagepid'] === (int)$payload['storagepid'];
 
-        return $isStillProtected ? 0 : (int)$payload['storagepid'];
+        return array_values(array_unique($folders));
     }
 
     /**
