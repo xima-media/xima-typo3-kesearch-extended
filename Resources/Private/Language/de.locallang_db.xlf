@@ -55,6 +55,26 @@
                 <source>One-way: only the first term also finds the other terms</source>
                 <target>Einseitig: Nur der erste Begriff findet auch die anderen Begriffe</target>
             </trans-unit>
+            <trans-unit id="tx_ximatypo3kesearchextended_pinned_result">
+                <source>Pinned result</source>
+                <target>Angehefteter Treffer</target>
+            </trans-unit>
+            <trans-unit id="tx_ximatypo3kesearchextended_pinned_result.phrases">
+                <source>Search phrases</source>
+                <target>Suchphrasen</target>
+            </trans-unit>
+            <trans-unit id="tx_ximatypo3kesearchextended_pinned_result.phrases.description">
+                <source>One phrase per line. A search has to match a whole phrase, regardless of case, or with a term of a synonym group in place of another. Applies to searches whose starting points contain this page, in the language of this record.</source>
+                <target>Eine Phrase pro Zeile. Eine Suche muss einer ganzen Phrase entsprechen, unabhängig von Groß- und Kleinschreibung oder mit einem Begriff einer Synonymgruppe anstelle eines anderen. Gilt für Suchen, deren Startpunkte diese Seite enthalten, in der Sprache dieses Datensatzes.</target>
+            </trans-unit>
+            <trans-unit id="tx_ximatypo3kesearchextended_pinned_result.records">
+                <source>Results</source>
+                <target>Treffer</target>
+            </trans-unit>
+            <trans-unit id="tx_ximatypo3kesearchextended_pinned_result.records.description">
+                <source>Shown first, in this order, and marked as recommended. Choose records of the default language, their translations are found by themselves. A record has to be in the search index, and visitors only see what they may find in the search.</source>
+                <target>Erscheinen zuerst, in dieser Reihenfolge, und sind als empfohlen gekennzeichnet. Wählen Sie Datensätze der Standardsprache, ihre Übersetzungen werden von selbst gefunden. Ein Datensatz muss im Suchindex stehen, und Besucher sehen nur, was sie in der Suche finden dürfen.</target>
+            </trans-unit>
             <trans-unit id="tt_content.CType.most_searched">
                 <source>Most searched pages</source>
                 <target>Meistgesuchte Seiten</target>

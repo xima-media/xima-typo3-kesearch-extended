@@ -15,6 +15,7 @@ use Xima\XimaTypo3KesearchExtended\Ai\Index\EmbeddingRepository;
 use Xima\XimaTypo3KesearchExtended\Ai\VisitorQueryEmbedder;
 use Xima\XimaTypo3KesearchExtended\Configuration\FeatureSettings;
 use Xima\XimaTypo3KesearchExtended\Query\IndexSearch;
+use Xima\XimaTypo3KesearchExtended\Query\KeywordMatch;
 
 /**
  * Adds the records nearest to the search word to the keyword hits of ke_search.
@@ -81,15 +82,10 @@ final class HybridResults
         }
 
         $where = (string)($queryParts['WHERE'] ?? '');
-        $matchColumns = preg_match('/^MATCH \(([^()]+)\) AGAINST \(/', $scoreExpression, $matches) === 1 ? $matches[1] : '';
-        $keywordMatch = sprintf(
-            'MATCH (%s) AGAINST (%s IN BOOLEAN MODE)',
-            $matchColumns,
-            $this->connectionPool->getConnectionForTable(self::TABLE)->quote($wordsAgainst),
-        );
+        $keywordMatch = KeywordMatch::sql($db, $scoreExpression, $this->connectionPool);
         $keywordCondition = ' AND ' . $keywordMatch . ' ';
         $position = strpos($where, $keywordCondition);
-        if ($matchColumns === '' || $position === false) {
+        if ($position === false) {
             $this->logUnknownQuery();
 
             return $queryParts;

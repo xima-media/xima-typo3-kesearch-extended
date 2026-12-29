@@ -1,0 +1,98 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Xima\XimaTypo3KesearchExtended\Pinned;
+
+use Psr\Log\LoggerInterface;
+use Tpwd\KeSearch\Lib\Db;
+use TYPO3\CMS\Core\Context\Context;
+use TYPO3\CMS\Core\Database\ConnectionPool;
+use TYPO3\CMS\Core\Utility\GeneralUtility;
+use Xima\XimaTypo3KesearchExtended\Query\IndexSearch;
+use Xima\XimaTypo3KesearchExtended\Query\KeywordMatch;
+
+/**
+ * Puts the pinned results of a search before all others, in every sorting. They
+ * pass all conditions of the search except the one for the search words, so the
+ * access rules and the selected filters apply to them, and the facets, which
+ * reuse the WHERE, count them.
+ */
+final class PinnedResultsQuery
+{
+    /**
+     * Column of the result rows, greater than 0 for a pinned result.
+     */
+    public const COLUMN = 'tx_ximatypo3kesearchextended_pinned';
+
+    private const TABLE = IndexSearch::TABLE;
+
+    private bool $hasLoggedUnknownQuery = false;
+
+    public function __construct(
+        private readonly PinnedResults $pinnedResults,
+        private readonly ConnectionPool $connectionPool,
+        private readonly Context $context,
+        private readonly LoggerInterface $logger,
+    ) {
+    }
+
+    /**
+     * @param array<string, mixed> $queryParts
+     * @param string $scoreExpression the score of ke_search
+     * @param string $where the WHERE of ke_search, before other features changed it
+     * @return array<string, mixed>
+     */
+    public function addTo(array $queryParts, Db $db, string $scoreExpression, string $where): array
+    {
+        $searchWord = $db->searchContext->getPiVars()['sword'] ?? '';
+        if (!is_string($searchWord)) {
+            return $queryParts;
+        }
+        if ($db->searchContext->getWordsAgainst() !== '') {
+            $keywordMatch = KeywordMatch::sql($db, $scoreExpression, $this->connectionPool);
+            $position = strpos($where, $keywordMatch);
+            if ($position === false) {
+                $this->logUnknownQuery();
+
+                return $queryParts;
+            }
+            $where = substr_replace($where, '1=1', $position, strlen($keywordMatch));
+        }
+        $pinned = $this->pinnedResults->find(
+            $searchWord,
+            GeneralUtility::intExplode(',', $db->searchContext->pi_getPidList($db->searchContext->getStartingPoints()), true),
+            (int)$this->context->getPropertyFromAspect('language', 'id', 0),
+            $where,
+        );
+        if ($pinned === []) {
+            return $queryParts;
+        }
+
+        // An OR with the pinned uids would keep MySQL from using the FULLTEXT index.
+        $found = array_map(intval(...), $this->connectionPool->getConnectionForTable(self::TABLE)
+            ->executeQuery(sprintf('SELECT %1$s.uid FROM %1$s WHERE %2$s', self::TABLE, $queryParts['WHERE']))
+            ->fetchFirstColumn());
+        $missing = array_diff($pinned, $found);
+        if ($missing !== []) {
+            $queryParts['WHERE'] = sprintf('%s.uid IN (%s)', self::TABLE, implode(',', [...$found, ...$missing]));
+        }
+
+        $queryParts['SELECT'] .= sprintf(', FIELD(%s.uid, %s) AS %s', self::TABLE, implode(',', array_reverse($pinned)), self::COLUMN);
+        // SearchService::searchUids() drops the column, so a search without sorting must not need it.
+        if (trim((string)($queryParts['ORDERBY'] ?? '')) !== '') {
+            $queryParts['ORDERBY'] = self::COLUMN . ' desc, ' . $queryParts['ORDERBY'];
+        }
+
+        return $queryParts;
+    }
+
+    private function logUnknownQuery(): void
+    {
+        if ($this->hasLoggedUnknownQuery) {
+            return;
+        }
+        $this->hasLoggedUnknownQuery = true;
+        $this->logger->warning('The ke_search query has no known condition for the search words, pinned results are not added.');
+    }
+}

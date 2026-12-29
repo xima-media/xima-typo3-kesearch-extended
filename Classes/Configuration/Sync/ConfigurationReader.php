@@ -14,7 +14,7 @@ use Xima\XimaTypo3KesearchExtended\Ranking\PageRankingPlanner;
  */
 final readonly class ConfigurationReader
 {
-    private const SECTIONS = ['synonyms', 'filters', 'indexer_configurations', PageRankingPlanner::SECTION];
+    private const SECTIONS = ['synonyms', 'pinned_results', 'filters', 'indexer_configurations', PageRankingPlanner::SECTION];
 
     /**
      * @param list<ConfigurationFile> $files

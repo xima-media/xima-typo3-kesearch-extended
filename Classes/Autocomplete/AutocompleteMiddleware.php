@@ -13,6 +13,7 @@ use TYPO3\CMS\Core\Site\Entity\Site;
 use TYPO3\CMS\Core\Site\Entity\SiteLanguage;
 use Xima\XimaTypo3KesearchExtended\Ai\Autocomplete\SemanticRecordSuggestions;
 use Xima\XimaTypo3KesearchExtended\Configuration\FeatureSettings;
+use Xima\XimaTypo3KesearchExtended\Pinned\PinnedResults;
 
 /**
  * Answers any page URL of a site with the parameter below with suggestions as
@@ -30,6 +31,7 @@ final readonly class AutocompleteMiddleware implements MiddlewareInterface
         private RecordSuggestionFinder $recordSuggestionFinder,
         private SemanticRecordSuggestions $semanticRecordSuggestions,
         private SearchPhraseFinder $searchPhraseFinder,
+        private PinnedResults $pinnedResults,
     ) {
     }
 
@@ -49,7 +51,8 @@ final readonly class AutocompleteMiddleware implements MiddlewareInterface
         $termLength = mb_strlen($term);
         if ($startingPoints !== [] && $termLength >= max(1, $this->featureSettings->getAutocompleteMinLength($site)) && $termLength <= self::MAX_TERM_LENGTH) {
             $limit = min(max(1, $this->featureSettings->getAutocompleteMaxSuggestions($site)), self::MAX_SUGGESTIONS);
-            $records = $this->recordSuggestionFinder->find($term, $startingPoints, $language->getLanguageId(), $limit, $request);
+            $pinned = $this->pinnedResults->find($term, $startingPoints, $language->getLanguageId(), site: $site);
+            $records = $this->recordSuggestionFinder->find($term, $startingPoints, $language->getLanguageId(), $limit, $request, $pinned);
             if ($this->featureSettings->isAutocompleteSemanticEnabled($site)) {
                 $records = $this->semanticRecordSuggestions->addTo($records, $term, $startingPoints, $language->getLanguageId(), $limit, $request);
             }

@@ -8,6 +8,7 @@ use Psr\Log\LoggerInterface;
 use Tpwd\KeSearch\Lib\Db;
 use TYPO3\CMS\Core\Database\ConnectionPool;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
+use Xima\XimaTypo3KesearchExtended\Query\KeywordMatch;
 use Xima\XimaTypo3KesearchExtended\Ranking\RankingField;
 
 /**
@@ -93,8 +94,8 @@ final class WordPartsQuery
             return null;
         }
 
-        $matchColumns = preg_match('/^MATCH \(([^()]+)\) AGAINST \(/', $scoreExpression, $matches) === 1 ? $matches[1] : '';
-        $nativeMatch = sprintf('MATCH (%s) AGAINST (%s IN BOOLEAN MODE)', $matchColumns, $this->quotedWordsAgainst($db));
+        $matchColumns = KeywordMatch::columns($scoreExpression);
+        $nativeMatch = KeywordMatch::sql($db, $scoreExpression, $this->connectionPool);
         if (!in_array($matchColumns, self::KNOWN_MATCH_COLUMNS, true) || !str_contains($where, $nativeMatch)) {
             $this->logWarningOnce('The ke_search query has unknown match columns or no known condition for the search words, word parts are not searched.');
 

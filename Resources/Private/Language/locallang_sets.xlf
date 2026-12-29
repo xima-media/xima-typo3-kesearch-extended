@@ -21,6 +21,12 @@
             <trans-unit id="settings.description.kesearchExtended.synonyms.enabled">
                 <source>Also finds the other terms of a synonym group stored with the search index.</source>
             </trans-unit>
+            <trans-unit id="settings.kesearchExtended.pinnedResults.enabled">
+                <source>Pinned results</source>
+            </trans-unit>
+            <trans-unit id="settings.description.kesearchExtended.pinnedResults.enabled">
+                <source>Shows the records first that editors pinned for a search phrase.</source>
+            </trans-unit>
             <trans-unit id="settings.kesearchExtended.boostKeywords.enabled">
                 <source>Keywords</source>
             </trans-unit>

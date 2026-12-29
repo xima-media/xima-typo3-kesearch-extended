@@ -27,18 +27,28 @@ final readonly class SynonymGroup
      */
     public static function fromRecord(string $terms, string $mode): ?self
     {
-        $uniqueTerms = [];
-        foreach (preg_split('/\R/u', $terms) ?: [] as $term) {
-            $term = trim((string)preg_replace('/\s+/u', ' ', $term));
-            if ($term !== '') {
-                $uniqueTerms[mb_strtolower($term)] ??= $term;
-            }
-        }
+        $uniqueTerms = self::readLines($terms);
         if (count($uniqueTerms) < 2) {
             return null;
         }
 
-        return new self(array_values($uniqueTerms), $mode === self::MODE_ONE_WAY);
+        return new self($uniqueTerms, $mode === self::MODE_ONE_WAY);
+    }
+
+    /**
+     * @return list<string> the different lines regardless of case, without empty ones
+     */
+    public static function readLines(string $text): array
+    {
+        $lines = [];
+        foreach (preg_split('/\R/u', $text) ?: [] as $line) {
+            $line = trim((string)preg_replace('/\s+/u', ' ', $line));
+            if ($line !== '') {
+                $lines[mb_strtolower($line)] ??= $line;
+            }
+        }
+
+        return array_values($lines);
     }
 
     /**

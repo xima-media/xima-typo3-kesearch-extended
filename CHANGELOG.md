@@ -6,6 +6,14 @@ All notable changes to this project are documented in this file. The format foll
 
 ## [Unreleased]
 
+### Added
+
+- Pinned results: a record with search phrases and pages, content elements, news or addresses, stored in the folder of the search index with language, start and end time; a search for exactly one of the phrases, regardless of case and spaces or with a synonym, lists them first in every sorting, once, and marked as "Recommended", if the visitor may find them and they fit the selected filters; also in the JSON search and the autocomplete with the new field `pinned`, and in the section `pinned_results` of configuration files; can be switched off with site setting `kesearchExtended.pinnedResults.enabled`
+
+### Changed
+
+- Updating: run `vendor/bin/typo3 extension:setup` after the Composer update, it adds the table `tx_ximatypo3kesearchextended_pinned_result`; searches fail until then
+
 ## [0.7.0] - 2026-12-29
 
 ### Added

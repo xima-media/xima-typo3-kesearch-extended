@@ -30,11 +30,14 @@ final readonly class RecordSuggestionFinder
 
     /**
      * @param list<int> $startingPoints
+     * @param list<int> $pinnedUids index records suggested first
      * @return list<RecordSuggestion>
      */
-    public function find(string $term, array $startingPoints, int $languageId, int $limit, ServerRequestInterface $request): array
+    public function find(string $term, array $startingPoints, int $languageId, int $limit, ServerRequestInterface $request, array $pinnedUids = []): array
     {
-        return $this->addSuggestions([], $this->findRows($term, $startingPoints, $languageId, $limit), $limit, $request);
+        $suggestions = $this->addRecords([], $pinnedUids, $startingPoints, $languageId, $limit, $request, true);
+
+        return $this->addSuggestions($suggestions, $this->findRows($term, $startingPoints, $languageId, $limit), $limit, $request);
     }
 
     /**
@@ -45,7 +48,7 @@ final readonly class RecordSuggestionFinder
      * @param list<int> $startingPoints
      * @return list<RecordSuggestion>
      */
-    public function addRecords(array $suggestions, array $uids, array $startingPoints, int $languageId, int $limit, ServerRequestInterface $request): array
+    public function addRecords(array $suggestions, array $uids, array $startingPoints, int $languageId, int $limit, ServerRequestInterface $request, bool $pinned = false): array
     {
         if ($uids === []) {
             return $suggestions;
@@ -67,7 +70,7 @@ final readonly class RecordSuggestionFinder
         );
         $rows = array_values(array_filter(array_map(static fn (int $uid): ?array => $rowsByUid[$uid] ?? null, $uids)));
 
-        return $this->addSuggestions($suggestions, $rows, $limit, $request);
+        return $this->addSuggestions($suggestions, $rows, $limit, $request, $pinned);
     }
 
     /**
@@ -92,7 +95,7 @@ final readonly class RecordSuggestionFinder
      * @param list<array<string, mixed>> $rows
      * @return list<RecordSuggestion>
      */
-    private function addSuggestions(array $suggestions, array $rows, int $limit, ServerRequestInterface $request): array
+    private function addSuggestions(array $suggestions, array $rows, int $limit, ServerRequestInterface $request, bool $pinned = false): array
     {
         $titles = array_fill_keys(array_map(static fn (RecordSuggestion $suggestion): string => mb_strtolower($suggestion->title), $suggestions), true);
         foreach ($rows as $row) {
@@ -109,7 +112,7 @@ final readonly class RecordSuggestionFinder
                 continue;
             }
             $titles[$titleKey] = true;
-            $suggestions[] = new RecordSuggestion($title, (string)$row['type'], $url);
+            $suggestions[] = new RecordSuggestion($title, (string)$row['type'], $url, $pinned);
         }
 
         return $suggestions;

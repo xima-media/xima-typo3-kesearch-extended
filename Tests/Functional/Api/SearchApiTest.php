@@ -12,6 +12,7 @@ use TYPO3\TestingFramework\Core\Functional\Framework\Frontend\InternalRequest;
 use TYPO3\TestingFramework\Core\Functional\Framework\Frontend\InternalRequestContext;
 use TYPO3\TestingFramework\Core\Functional\FunctionalTestCase;
 use Xima\XimaTypo3KesearchExtended\Api\SearchApiMiddleware;
+use Xima\XimaTypo3KesearchExtended\Pinned\PinnedResultRepository;
 
 /**
  * Requests the search endpoint on the pages of the ke_search plugins in
@@ -71,6 +72,47 @@ final class SearchApiTest extends FunctionalTestCase
                 static fn (array $option): array => [$option['tag'], $option['title'], $option['selected'] ? null : $option['results']],
                 $response['facets'][0]['options'] ?? [],
             ), $message);
+        }
+    }
+
+    #[Test]
+    public function pinnedResultsComeFirstOnceAndAreCounted(): void
+    {
+        $this->getConnectionPool()->getConnectionForTable('tx_kesearch_index')
+            ->update('tx_kesearch_index', ['targetpid' => 5], ['uid' => 8]);
+        $this->getConnectionPool()->getConnectionForTable(PinnedResultRepository::TABLE)
+            ->insert(PinnedResultRepository::TABLE, ['pid' => 20, 'phrases' => 'notebook', 'records' => 'pages_5']);
+
+        $response = $this->search('search', ['sword' => 'notebook']);
+
+        self::assertSame('Delivery', $response['results'][0]['title']);
+        self::assertTrue($response['results'][0]['pinned']);
+        self::assertFalse($response['results'][1]['pinned']);
+        self::assertSame(6, $response['total']);
+        self::assertSame(['event' => 2, 'product' => 4], array_column($response['facets'][0]['options'], 'results', 'tag'));
+        $titles = $this->titlesOfAllPages('search', 'notebook');
+        self::assertCount(6, $titles);
+        self::assertSame(array_unique($titles), $titles);
+        self::assertSame($titles[0], $this->plugin('search', ['sword' => 'notebook'])['titles'][0]);
+        self::assertSame('Delivery', $this->search('search', ['sword' => 'notebook', 'filter' => [1 => 'product']])['results'][0]['title']);
+        self::assertNotContains('Delivery', array_column($this->search('search', ['sword' => 'notebook', 'filter' => [1 => 'event']])['results'], 'title'));
+    }
+
+    #[Test]
+    public function pluginMarksPinnedResultsInTheLanguageOfThePage(): void
+    {
+        foreach ([8 => 0, 17 => 1] as $indexUid => $language) {
+            $this->getConnectionPool()->getConnectionForTable('tx_kesearch_index')
+                ->update('tx_kesearch_index', ['targetpid' => 5], ['uid' => $indexUid]);
+            $this->getConnectionPool()->getConnectionForTable(PinnedResultRepository::TABLE)
+                ->insert(PinnedResultRepository::TABLE, ['pid' => 20, 'phrases' => 'notebook', 'records' => 'pages_5', 'sys_language_uid' => $language]);
+        }
+
+        foreach (['search' => 'Recommended', 'de/suche' => 'Empfohlen'] as $path => $label) {
+            $request = (new InternalRequest(self::BASE . $path))->withQueryParameter('tx_kesearch_pi1[sword]', 'notebook');
+            $body = (string)$this->executeFrontendSubRequest($request)->getBody();
+
+            self::assertSame(1, substr_count($body, '<span class="tx-ximatypo3kesearchextended-pinned">' . $label . '</span>'), $path);
         }
     }
 
@@ -136,6 +178,7 @@ final class SearchApiTest extends FunctionalTestCase
             'type' => 'page',
             'teaser' => 'Office equipment for every desk',
             'date' => date(\DateTimeInterface::ATOM, 1776254400),
+            'pinned' => false,
         ], $response['results'][0]);
     }
 
@@ -261,7 +304,7 @@ final class SearchApiTest extends FunctionalTestCase
         $response = $this->executeFrontendSubRequest($request);
         self::assertSame(200, $response->getStatusCode());
         $body = (string)$response->getBody();
-        preg_match_all('#<span class="result-title">(.*?)</a></span>#s', $body, $titles);
+        preg_match_all('#<span class="result-title">(.*?)</a>#s', $body, $titles);
         preg_match_all('#<option value="([^"]+)"[^>]*>\s*(.*?)(?: \((\d+)\))?\s*</option>#s', $body, $options, PREG_SET_ORDER);
 
         return [

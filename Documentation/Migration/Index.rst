@@ -84,9 +84,9 @@ feature.
 What changes
 ============
 
-Ranking and synonyms are on by default
-    Both only change results once there is a ranking factor other than 1 or
-    a synonym group. All other features are off until you switch them on.
+Ranking, synonyms and pinned results are on by default
+    They only change results once there is a ranking factor other than 1, a
+    synonym group or a pinned result. All other features are off until you switch them on.
 
 Keywords of pages count
     Many sites already have keywords from search engine optimisation. With
@@ -153,8 +153,8 @@ Uninstalling
         ``tx_ximatypo3kesearchextended`` or
         ``zzz_deleted_tx_ximatypo3kesearchextended``. The first run deletes
         the indexes and renames the columns and tables, the second one deletes
-        them. This deletes the ranking factors and synonym groups: export
-        them first if you may come back.
+        them. This deletes the ranking factors, synonym groups and pinned
+        results: export them first if you may come back.
 
     ke_search works with the index as it is, a new indexing run is not
     needed.

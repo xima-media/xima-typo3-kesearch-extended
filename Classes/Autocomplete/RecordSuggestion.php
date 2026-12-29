@@ -13,6 +13,7 @@ final readonly class RecordSuggestion
         public string $title,
         public string $type,
         public string $url,
+        public bool $pinned = false,
     ) {
     }
 }

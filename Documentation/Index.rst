@@ -20,7 +20,7 @@ ke_search extended
     |today|
 
 Extends ke_search, the faceted search for TYPO3, with weighted ranking,
-synonym groups, keywords, autocomplete, spelling suggestions, word parts, hybrid
+synonym groups, pinned results, keywords, autocomplete, spelling suggestions, word parts, hybrid
 semantic search, AI answers with sources, a JSON search, external sources, search
 reports and configuration as code.
 
@@ -50,9 +50,13 @@ reports and configuration as code.
 
         Find pages that use another term for the search word.
 
+    ..  card:: :ref:`Pinned results <pinned-results>`
+
+        Put the right result first for a search phrase.
+
     ..  card:: :ref:`Configuration as code <configuration-as-code>`
 
-        Keep synonyms, filters, indexers and page rankings as YAML files.
+        Keep synonyms, pinned results, filters, indexers and page rankings as YAML files.
 
     ..  card:: :ref:`Keywords <keywords>`
 
@@ -116,6 +120,7 @@ reports and configuration as code.
     Configuration/Index
     Ranking/Index
     Synonyms/Index
+    PinnedResults/Index
     ConfigurationAsCode/Index
     Keywords/Index
     WordParts/Index

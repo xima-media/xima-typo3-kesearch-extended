@@ -16,6 +16,7 @@ use Xima\XimaTypo3KesearchExtended\Hook\RankingHook;
 use Xima\XimaTypo3KesearchExtended\Indexing\FollowPageProtection;
 use Xima\XimaTypo3KesearchExtended\Integration\Export\IndexExportMiddleware;
 use Xima\XimaTypo3KesearchExtended\Integration\External\ExternalSourceIndexerHook;
+use Xima\XimaTypo3KesearchExtended\Pinned\MarkPinnedResults;
 use Xima\XimaTypo3KesearchExtended\Query\SearchQueryHook;
 use Xima\XimaTypo3KesearchExtended\SearchWord\SearchWordHook;
 use Xima\XimaTypo3KesearchExtended\Suggestion\SpellingSuggestionHook;
@@ -28,6 +29,7 @@ $GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['ke_search']['registerAdditionalFields'][
 $GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['ke_search']['registerAdditionalFields'][] = WordPartsFieldHook::class;
 $GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['ke_search']['registerAdditionalFields'][] = FollowPageProtection::class;
 $GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['ke_search']['additionalResultMarker'][] = HighlightWordParts::class;
+$GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['ke_search']['additionalResultMarker'][] = MarkPinnedResults::class;
 $GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['ke_search']['getQueryParts'][] = SearchQueryHook::class;
 $GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['ke_search']['modifySearchWords'][] = SearchWordHook::class;
 $GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['ke_search']['modifySearchWordsInSearchExecutionContext'][] = SearchWordHook::class;

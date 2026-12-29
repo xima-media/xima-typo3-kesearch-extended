@@ -9,6 +9,7 @@ use Tpwd\KeSearch\Lib\Searchphrase;
 use TYPO3\CMS\Core\Context\Context;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
 use Xima\XimaTypo3KesearchExtended\Configuration\FeatureSettings;
+use Xima\XimaTypo3KesearchExtended\Pinned\PinnedResults;
 use Xima\XimaTypo3KesearchExtended\Synonym\ExpandedSearchWords;
 use Xima\XimaTypo3KesearchExtended\Synonym\SynonymExpander;
 use Xima\XimaTypo3KesearchExtended\Synonym\SynonymRepository;
@@ -18,7 +19,7 @@ use Xima\XimaTypo3KesearchExtended\Synonym\SynonymRepository;
  *
  * Only the phrases of the query change: "sword" and "swords" keep the input of
  * the visitor, because the search statistics are built from them. The one
- * exception is a search for abbreviations only, see below.
+ * exception is a search for short words only, see below.
  */
 final readonly class SearchWordHook
 {
@@ -26,6 +27,7 @@ final readonly class SearchWordHook
         private FeatureSettings $featureSettings,
         private SynonymRepository $synonymRepository,
         private Context $context,
+        private PinnedResults $pinnedResults,
     ) {
     }
 
@@ -35,23 +37,35 @@ final readonly class SearchWordHook
     public function modifySearchWords(array &$searchWordInformation, SearchContextInterface $searchContext): void
     {
         $typedSearchWord = $searchContext->getPiVars()['sword'] ?? '';
-        if (!is_string($typedSearchWord) || trim($typedSearchWord) === '' || !$this->featureSettings->isSynonymsEnabled()) {
+        if (!is_string($typedSearchWord) || trim($typedSearchWord) === '') {
             return;
         }
-
+        $searchphrase = GeneralUtility::makeInstance(Searchphrase::class);
+        $searchphrase->initialize($searchContext);
+        $typedSearchWord = $searchphrase->checkAgainstDefaultValue(trim($typedSearchWord));
         // Same pages and language as the WHERE of ke_search
-        $groups = $this->synonymRepository->findByPagesAndLanguage(
-            $searchContext->pi_getPidList($searchContext->getStartingPoints()),
-            (int)$this->context->getPropertyFromAspect('language', 'id', 0)
-        );
+        $pageIds = $searchContext->pi_getPidList($searchContext->getStartingPoints());
+        $languageId = (int)$this->context->getPropertyFromAspect('language', 'id', 0);
+
+        if ($this->featureSettings->isSynonymsEnabled()) {
+            $this->addSynonyms($searchWordInformation, $typedSearchWord, $searchphrase, $pageIds, $languageId);
+        }
+        if (($searchWordInformation['wordsAgainst'] ?? '') === '') {
+            $this->keepShortPinnedPhrase($searchWordInformation, $typedSearchWord, $searchContext, $pageIds, $languageId);
+        }
+    }
+
+    /**
+     * @param array<string, mixed> $searchWordInformation
+     */
+    private function addSynonyms(array &$searchWordInformation, string $typedSearchWord, Searchphrase $searchphrase, string $pageIds, int $languageId): void
+    {
+        $groups = $this->synonymRepository->findByPagesAndLanguage($pageIds, $languageId);
         if ($groups === []) {
             return;
         }
 
-        $searchphrase = GeneralUtility::makeInstance(Searchphrase::class);
-        $searchphrase->initialize($searchContext);
-        $expandedSearchWords = (new SynonymExpander($groups))
-            ->expand($searchphrase->checkAgainstDefaultValue(trim($typedSearchWord)), $searchphrase);
+        $expandedSearchWords = (new SynonymExpander($groups))->expand($typedSearchWord, $searchphrase);
         if (!$expandedSearchWords instanceof ExpandedSearchWords) {
             return;
         }
@@ -64,5 +78,24 @@ final readonly class SearchWordHook
             $searchWordInformation['sword'] = implode(' ', $expandedSearchWords->typedWords);
             $searchWordInformation['swords'] = $expandedSearchWords->typedWords;
         }
+    }
+
+    /**
+     * Without search words ke_search lists every record. If something is pinned
+     * for the short words it removed, they are searched as a phrase instead.
+     *
+     * @param array<string, mixed> $searchWordInformation
+     */
+    private function keepShortPinnedPhrase(array &$searchWordInformation, string $typedSearchWord, SearchContextInterface $searchContext, string $pageIds, int $languageId): void
+    {
+        if ($this->pinnedResults->find($typedSearchWord, GeneralUtility::intExplode(',', $pageIds, true), $languageId) === []) {
+            return;
+        }
+        $phrase = trim((string)preg_replace('/["\s]+/u', ' ', $typedSearchWord));
+        $searchWordInformation['wordsAgainst'] = '"' . $phrase . '"';
+        $searchWordInformation['scoreAgainst'] = $phrase;
+        $searchWordInformation['sword'] = $phrase;
+        $searchWordInformation['swords'] = explode(' ', $phrase);
+        $searchContext->setHasTooShortWords(false);
     }
 }

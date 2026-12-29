@@ -1,0 +1,5 @@
+pinned_results:
+  opening-hours:
+    phrases: ['opening hours', 'phone number']
+    results: [12]
+    languages: [en]

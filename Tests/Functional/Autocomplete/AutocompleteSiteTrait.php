@@ -18,7 +18,7 @@ use Xima\XimaTypo3KesearchExtended\Autocomplete\AutocompleteMiddleware;
 trait AutocompleteSiteTrait
 {
     /**
-     * @return list<array{title: string, type: string, url: string}>
+     * @return list<array{title: string, type: string, url: string, pinned: bool}>
      */
     private function suggest(string $url, string $term, ?InternalRequestContext $context = null): array
     {

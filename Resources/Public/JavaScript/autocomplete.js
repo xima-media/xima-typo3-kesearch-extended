@@ -98,6 +98,12 @@ class Autocomplete {
       option.setAttribute('aria-selected', 'false');
       option.dataset.index = String(index);
       option.textContent = suggestion.label;
+      if (suggestion.pinned && this.settings.labelPinned) {
+        const marker = document.createElement('span');
+        marker.className = `${CLASS_NAME}__pinned`;
+        marker.textContent = this.settings.labelPinned;
+        option.append(' ', marker);
+      }
       return option;
     });
     this.listbox.replaceChildren(
@@ -219,7 +225,7 @@ function toSuggestions(answer) {
     .map((phrase) => ({ type: 'phrase', label: phrase }));
   const records = (Array.isArray(answer?.records) ? answer.records : [])
     .filter((record) => typeof record?.title === 'string' && isWebUrl(record.url))
-    .map((record) => ({ type: 'record', label: record.title, url: record.url }));
+    .map((record) => ({ type: 'record', label: record.title, url: record.url, pinned: record.pinned === true }));
   return [...phrases, ...records];
 }
 

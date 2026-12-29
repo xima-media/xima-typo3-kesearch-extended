@@ -16,6 +16,7 @@ What can be kept in files
 Records whose only purpose is to configure the search:
 
 *   :ref:`synonym groups <configuration-as-code-synonyms>`
+*   :ref:`pinned results <configuration-as-code-pinned-results>`
 *   :ref:`filters and filter options <configuration-as-code-filters>`
 *   :ref:`indexer configurations <configuration-as-code-indexers>`
 *   :ref:`ranking factors of pages <configuration-as-code-ranking>`

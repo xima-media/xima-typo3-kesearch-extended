@@ -62,6 +62,15 @@ site configuration module, category :guilabel:`ke_search extended`.
     the search index of the site, needed for
     :ref:`configuration as code <configuration-as-code>`.
 
+..  confval:: kesearchExtended.pinnedResults.enabled
+    :name: setting-pinned-results-enabled
+    :type: bool
+    :default: true
+
+    Label :guilabel:`Pinned results`. Shows the records first that editors
+    :ref:`pinned <pinned-results>` for a search phrase. Without pinned results
+    nothing changes.
+
 ..  confval:: kesearchExtended.boostKeywords.enabled
     :name: setting-boost-keywords-enabled
     :type: bool

@@ -4,15 +4,15 @@
 Schema reference
 ================
 
-A file is a mapping of up to four sections: ``synonyms``, ``filters``,
-``indexer_configurations`` and ``ranking``. Unknown sections and unknown fields
+A file is a mapping of up to five sections: ``synonyms``, ``pinned_results``,
+``filters``, ``indexer_configurations`` and ``ranking``. Unknown sections and unknown fields
 are errors, so a typo never passes silently. The one exception are the fields of
 :ref:`indexer configurations <configuration-as-code-indexer-options>`.
-The four sections cover every configuration record of this extension and of
+The five sections cover every configuration record of this extension and of
 ke_search, see :ref:`what is not configuration <configuration-as-code>`.
 A record with ``disabled: true`` is not validated further: values such as the
 options of a filter or the fields of an indexer configuration are ignored.
-Unknown fields of a synonym group or filter itself are still errors.
+Unknown fields of a synonym group, pinned result or filter itself are still errors.
 
 Columns such as ``uid``, ``pid``, ``sorting``, ``slug``, ``hidden`` or
 ``deleted`` cannot be set: they follow from the key, the nesting, the order and
@@ -66,6 +66,65 @@ The key, here ``laptop``, identifies the group.
     :default: ``false``
 
     ``true`` hides the group. Example: ``disabled: true``
+
+..  _configuration-as-code-pinned-results:
+
+Pinned results
+==============
+
+..  code-block:: yaml
+
+    pinned_results:
+      jobs:
+        phrases: [jobs, application]
+        results: [42, tt_content_7]
+
+The key, here ``jobs``, identifies the :ref:`pinned result <pinned-results>`.
+
+..  confval:: phrases
+    :name: file-pinned-phrases
+    :type: list of strings
+    :required: true
+
+    The search phrases. Quote numbers. Example: ``[jobs, 'job application']``
+
+..  confval:: results
+    :name: file-pinned-results
+    :type: list of pages and records
+    :required: true
+
+    A page, or table and uid of a content element, news record or address, in
+    the order they appear. Example: ``['@root', 42, tt_content_7]``
+
+..  confval:: languages
+    :name: file-pinned-languages
+    :type: list of language codes
+    :default: all languages
+
+    As for synonym groups. Example: ``[en, de-CH]``
+
+..  confval:: starttime
+    :name: file-pinned-starttime
+    :type: date, or date and time, in quotes
+    :default: none
+
+    In the time zone of TYPO3 unless it names one.
+    Example: ``'2027-01-31'`` or ``'2027-01-31 08:00'``
+
+..  confval:: endtime
+    :name: file-pinned-endtime
+    :type: date, or date and time, in quotes
+    :default: none
+
+    The pinned result applies until this time, a date alone means the start of
+    that day. Example: ``'2027-12-31 18:00'``
+
+..  confval:: disabled
+    :name: file-pinned-disabled
+    :type: boolean
+    :default: ``false``
+
+    ``true`` hides the pinned result. Example: ``disabled: true``
 
 ..  _configuration-as-code-filters:
 

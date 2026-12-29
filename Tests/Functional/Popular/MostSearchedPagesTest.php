@@ -16,6 +16,7 @@ use TYPO3\CMS\Core\Utility\GeneralUtility;
 use TYPO3\TestingFramework\Core\Functional\Framework\Frontend\InternalRequestContext;
 use TYPO3\TestingFramework\Core\Functional\FunctionalTestCase;
 use Xima\XimaTypo3KesearchExtended\Configuration\FeatureSettings;
+use Xima\XimaTypo3KesearchExtended\Pinned\PinnedResultRepository;
 use Xima\XimaTypo3KesearchExtended\Popular\MostSearchedPagesProcessor;
 
 /**
@@ -94,6 +95,33 @@ final class MostSearchedPagesTest extends FunctionalTestCase
         $this->search('xx', [1, 2]);
 
         self::assertSame([], $this->links(self::BASE . 'search'));
+    }
+
+    #[Test]
+    public function followsPinnedResults(): void
+    {
+        $this->writeSite('main', 1, self::BASE, self::SETTINGS);
+        $this->search('harbour tour', [1, 2]);
+        self::assertSame(['Harbour tour'], $this->links(self::BASE . 'search'));
+
+        $this->getConnectionPool()->getConnectionForTable('be_users')->insert('be_users', ['uid' => 1, 'username' => 'admin', 'admin' => 1]);
+        $backendUser = $this->setUpBackendUser(1);
+        $GLOBALS['LANG'] = $this->get(LanguageServiceFactory::class)->createFromUserPreferences($backendUser);
+        $dataHandler = GeneralUtility::makeInstance(DataHandler::class);
+        $start = time() + 300;
+        $dataHandler->start([PinnedResultRepository::TABLE => [
+            'NEW1' => ['pid' => 20, 'phrases' => 'harbour tour', 'records' => 'pages_4'],
+            'NEW2' => ['pid' => 20, 'phrases' => 'other', 'records' => 'pages_4'],
+        ]], [], $backendUser);
+        $dataHandler->process_datamap();
+        self::assertSame([], $dataHandler->errorLog);
+        $this->getConnectionPool()->getConnectionForTable(PinnedResultRepository::TABLE)
+            ->update(PinnedResultRepository::TABLE, ['starttime' => $start], ['phrases' => 'other']);
+
+        self::assertSame(['Castle museum'], $this->links(self::BASE . 'search'));
+        $expires = (int)$this->getConnectionPool()->getConnectionForTable('cache_xima_typo3_kesearch_extended_most_searched')
+            ->select(['expires'], 'cache_xima_typo3_kesearch_extended_most_searched')->fetchOne();
+        self::assertLessThanOrEqual($start, $expires);
     }
 
     /**

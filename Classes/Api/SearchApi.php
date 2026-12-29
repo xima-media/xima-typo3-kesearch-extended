@@ -17,6 +17,7 @@ use Tpwd\KeSearch\Service\SearchService;
 use TYPO3\CMS\Core\Database\Connection;
 use TYPO3\CMS\Core\Database\ConnectionPool;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
+use Xima\XimaTypo3KesearchExtended\Pinned\PinnedResultsQuery;
 use Xima\XimaTypo3KesearchExtended\Query\ResultUrlBuilder;
 
 /**
@@ -28,7 +29,7 @@ use Xima\XimaTypo3KesearchExtended\Query\ResultUrlBuilder;
  * sorting and teaser settings apply; visitors can only select options of its
  * filters.
  *
- * @phpstan-type Result array{title: string, url: ?string, type: string, teaser: string, date: ?string}
+ * @phpstan-type Result array{title: string, url: ?string, type: string, teaser: string, date: ?string, pinned: bool}
  * @phpstan-type FacetOption array{tag: string, title: string, results: int, selected: bool}
  * @phpstan-type Facet array{uid: int, title: string, options: list<FacetOption>}
  * @phpstan-type Response array{searchWord: string, total: int, page: int, pages: int, results: list<Result>, facets: list<Facet>}
@@ -270,6 +271,7 @@ final readonly class SearchApi
                 'type' => explode(':', (string)$row['type'])[0],
                 'teaser' => trim($searchResult->getTeaser()),
                 'date' => $date > 0 ? date(\DateTimeInterface::ATOM, $date) : null,
+                'pinned' => (int)($row[PinnedResultsQuery::COLUMN] ?? 0) > 0,
             ];
         }
 
