@@ -80,7 +80,7 @@ final class FreshnessModifier implements ScoreModifierInterface
             'WHEN %1$s = %2$s THEN IF(%3$s <> 0, GREATEST(%4$s, POW(0.5, GREATEST(0, %5$d - CAST(%3$s AS SIGNED)) / %6$d)), 1)',
             $rule->isForSubtype() ? $type : 'SUBSTRING_INDEX(' . $type . ", ':', 1)",
             $connection->quote($rule->type),
-            IndexSearch::TABLE . '.' . $connection->quoteIdentifier($rule->dateColumn),
+            IndexSearch::TABLE . '.' . $connection->quoteSingleIdentifier($rule->dateColumn),
             $rule->minimum,
             (int)$this->context->getPropertyFromAspect('date', 'timestamp'),
             $rule->halfLifeInDays * self::SECONDS_PER_DAY,

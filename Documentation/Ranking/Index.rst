@@ -83,7 +83,8 @@ Each entry names an index type of ke_search and how fast its results age:
     The column of the index table with the date as a timestamp. By default
     ``sortdate``, which ke_search fills with the date of a news record, the last
     change of a page or the modification time of a file. An indexer of your own
-    can fill another integer column, for example with the start of an event.
+    can fill another column of the type ``INT`` or ``BIGINT``, for example with
+    the start of an event.
 
 ``file`` applies to files of every kind. An entry like ``file:pdf`` applies to one
 kind and wins over ``file``. Types without an entry keep their score.

@@ -52,8 +52,8 @@ record found by the keyword search and by meaning comes first, then the best
 of either list. The keyword list is ranked by its score including the
 :ref:`ranking factor <ranking>`, :ref:`keywords <keywords>` and
 :ref:`freshness <ranking-freshness>`, the semantic list by its similarity times
-the ranking factor and the freshness factor. Keyword results below the 200
-best follow by score.
+the ranking factor and the freshness factor. Freshness leaves a negative
+similarity as it is. Keyword results below the 200 best follow by score.
 
 Any other sorting, for example by date, stays as chosen and includes the added
 records.
