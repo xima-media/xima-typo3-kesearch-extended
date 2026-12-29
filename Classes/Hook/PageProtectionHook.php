@@ -24,9 +24,9 @@ final readonly class PageProtectionHook
     }
 
     /**
-     * @param array<string, mixed> $fields
+     * The last hook before the write, so that the record is as the indexer sees it until then.
      */
-    public function processDatamap_preProcessFieldArray(array &$fields, string $table, string|int $id): void
+    public function processDatamap_postProcessFieldArray(string $status, string $table, string|int $id): void
     {
         $this->markAsEdited($table, $id);
     }

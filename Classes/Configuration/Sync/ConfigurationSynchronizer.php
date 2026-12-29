@@ -119,12 +119,16 @@ final readonly class ConfigurationSynchronizer
             }
             $isIdle = $dryRun
                 ? !$this->indexerLock->isHeld()
-                : $this->indexerLock->runWhileIdle(fn () => $this->pageProtectionRegistry->end($folders));
+                : $this->indexerLock->runWhileIdle(function () use (&$folders): void {
+                    // An editor may have used one again meanwhile.
+                    $folders = $this->pageProtection->findFoldersToEnd();
+                    $this->pageProtectionRegistry->end($folders);
+                });
             if (!$isIdle) {
                 return [new SiteResult($name, errors: [new ConfigurationError('', '', self::INDEXER_IS_RUNNING, true)])];
             }
 
-            return [new SiteResult($name, warnings: ['Storage folder ' . implode(', ', $folders) . ' has no indexer configuration with restricted content any more, its page words return to the spelling vocabulary with the next full indexing run.'])];
+            return $folders === [] ? [] : [new SiteResult($name, warnings: ['Storage folder ' . implode(', ', $folders) . ' has no indexer configuration with restricted content any more, its page words return to the spelling vocabulary with the next full indexing run.'])];
         } catch (\Throwable $exception) {
             // Typically the database schema is not updated yet during a deployment.
             return [new SiteResult($name, errors: [new ConfigurationError('', '', $exception->getMessage(), true)])];

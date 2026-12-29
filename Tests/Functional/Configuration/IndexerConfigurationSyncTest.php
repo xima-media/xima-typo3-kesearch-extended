@@ -28,6 +28,7 @@ use Xima\XimaTypo3KesearchExtended\Suggestion\PageProtection;
 use Xima\XimaTypo3KesearchExtended\Suggestion\PageProtectionRegistry;
 use Xima\XimaTypo3KesearchExtended\Suggestion\Vocabulary;
 use Xima\XimaTypo3KesearchExtended\Suggestion\VocabularyBuilder;
+use Xima\XimaTypo3KesearchExtended\Tests\Functional\Fixtures\OverlappingSaveHook;
 
 final class IndexerConfigurationSyncTest extends FunctionalTestCase
 {
@@ -523,7 +524,7 @@ final class IndexerConfigurationSyncTest extends FunctionalTestCase
             . ' UPDATE ' . self::TABLE . " SET hidden = 0 WHERE uid = 5 AND NEW.entry_key = 'startTimeOfIndexer'"
         );
         try {
-            $this->sync();
+            self::assertStringNotContainsString('Storage folder 20', $this->sync());
         } finally {
             $connection->executeStatement('DROP TRIGGER probe_enable');
         }
@@ -531,6 +532,25 @@ final class IndexerConfigurationSyncTest extends FunctionalTestCase
         $this->update(5, ['hidden' => 1, 'index_content_with_restrictions' => 'no']);
 
         self::assertSame(0, $this->vocabularyRecordsIndexedAt(time() + 60));
+    }
+
+    #[Test]
+    public function recordMovedWhileAnotherEditorHidesItMarksTheFolderItLeaves(): void
+    {
+        $this->addRecord(5, ['index_content_with_restrictions' => 'yes', 'startingpoints_recursive' => '30']);
+        $this->createSiteWithFile(self::PAGES);
+        $this->sync();
+        $GLOBALS['TYPO3_CONF_VARS']['SC_OPTIONS']['t3lib/class.t3lib_tcemain.php']['processDatamapClass']['probe'] = OverlappingSaveHook::class;
+        OverlappingSaveHook::$write = fn () => $this->update(5, ['storagepid' => '30']);
+
+        try {
+            $this->edit(5, ['hidden' => 1, 'index_content_with_restrictions' => 'no']);
+        } finally {
+            unset($GLOBALS['TYPO3_CONF_VARS']['SC_OPTIONS']['t3lib/class.t3lib_tcemain.php']['processDatamapClass']['probe']);
+            OverlappingSaveHook::$write = null;
+        }
+
+        self::assertSame([30], array_keys($this->get(PageProtectionRegistry::class)->findEdited()));
     }
 
     #[Test]
