@@ -124,10 +124,21 @@ final readonly class ChangePlanner
             if ($tracked !== null && $record->parent !== '' && $record->language > 0 && $tracked['source_file'] === ''
                 && (int)($current['l10n_parent'] ?? $tracked['parent_uid']) !== $parentUid
             ) {
-                $uid = (int)$tracked['record_uid'];
-                $removed[$table][$uid] = $tracked;
-                unset($own[$key], $linked[$table][$uid]);
-                $tracked = $current = null;
+                $removed[$table][(int)$tracked['record_uid']] = $tracked;
+                unset($own[$key], $linked[$table][(int)$tracked['record_uid']]);
+                $ofSameKey = array_filter(
+                    $removed[$table],
+                    static fn (array $row): bool => $row['site'] === $site && $spell($table . '|' . $row['identity']) === $key && $row !== $tracked
+                );
+                $tracked = $this->findDeletedTranslation($ofSameKey, $parentUid);
+                $current = null;
+                if ($tracked !== null) {
+                    $uid = (int)$tracked['record_uid'];
+                    $current = $this->repository->findRecord($table, $uid);
+                    $own[$key] = $tracked;
+                    $linked[$table][$uid] = true;
+                    unset($removed[$table][$uid]);
+                }
             }
 
             $syncedParentUid = (int)($tracked['parent_uid'] ?? 0);
@@ -413,6 +424,23 @@ final readonly class ChangePlanner
         }
 
         return $candidates[0] ?? null;
+    }
+
+    /**
+     * @param array<int, array<string, mixed>> $retired tracking rows of removed definitions
+     * @return array<string, mixed>|null tracking row of a translation of the parent that was deleted by hand
+     */
+    private function findDeletedTranslation(array $retired, int $parentUid): ?array
+    {
+        foreach ($retired as $row) {
+            if ($parentUid > 0 && (int)$row['parent_uid'] === $parentUid
+                && ($this->repository->findRecord((string)$row['tablename'], (int)$row['record_uid'])['deleted'] ?? 1)
+            ) {
+                return $row;
+            }
+        }
+
+        return null;
     }
 
     /**

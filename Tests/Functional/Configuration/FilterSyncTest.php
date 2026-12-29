@@ -1260,6 +1260,43 @@ final class FilterSyncTest extends FunctionalTestCase
     }
 
     #[Test]
+    #[TestWith([true])]
+    #[TestWith([false])]
+    public function returningTranslationIsComparedWithTheRetiredOneOfTheSameOption(bool $isRemovedFromDatabase): void
+    {
+        $withoutTranslation = str_replace(", translations: { de: { title: 'Neuigkeiten' } }", '', self::TOPIC);
+        $replaces = static fn (string $content): string => str_replace("    title: 'Topic'", "    title: 'Topic'\n    replaces: 7", $content);
+        $capitalised = static fn (string $content): string => str_replace('      news:', '      News:', $content);
+        $this->createSiteWithFile(self::TOPIC);
+        $this->sync();
+        $this->writeFile($withoutTranslation);
+        $this->sync();
+        $this->addOption(20, 'News', 'News');
+        $this->addFilter(7, 'Old', '20');
+        $this->writeFile($replaces($capitalised(self::TOPIC)));
+        $this->sync();
+        $translation = array_column($this->options(), 'uid', 'l10n_parent')[20];
+        $this->writeFile($replaces($capitalised($withoutTranslation)));
+        $this->sync();
+        $connection = $this->getConnectionPool()->getConnectionForTable(FilterRecords::OPTION_TABLE);
+        $isRemovedFromDatabase
+            ? $connection->delete(FilterRecords::OPTION_TABLE, ['uid' => $translation])
+            : $connection->update(FilterRecords::OPTION_TABLE, ['deleted' => 1], ['uid' => $translation]);
+        $this->addOption(40, 'News', 'By hand', language: 1, parent: 20);
+        $options = $this->options();
+
+        $this->writeFile($replaces(self::TOPIC));
+        $output = $this->sync(expectedExitCode: 1);
+
+        self::assertStringContainsString('The translation with uid 40 took the place of the deleted uid ' . $translation, $output);
+        self::assertSame($options, $this->options());
+
+        $connection->update(FilterRecords::OPTION_TABLE, ['deleted' => 1], ['uid' => 40]);
+        $this->sync();
+        self::assertStringContainsString('Nothing to change.', $this->sync());
+    }
+
+    #[Test]
     public function translationReplacedByHandIsReportedWhenItsOptionWasRemovedToo(): void
     {
         $this->createSiteWithFile(self::TOPIC);
