@@ -54,7 +54,9 @@ final readonly class PageProtection
         $cutoffs = $this->cutoffs->findAll();
         $records = $this->findRecords();
         $managedFolders = $cutoffs;
-        foreach (array_intersect_key($records, array_flip($linkedUids)) as $record) {
+        // A watched configuration may have moved to a folder without a cutoff.
+        $managedUids = [...$linkedUids, ...array_merge(...array_column($cutoffs, 'records'))];
+        foreach (array_intersect_key($records, array_flip($managedUids)) as $record) {
             $managedFolders += array_flip($this->protectedFolders($record));
         }
         $changes = array_diff_key(

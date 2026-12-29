@@ -101,7 +101,7 @@ final readonly class ProtectionCutoffs
 
     /**
      * @param list<int> $knownRecords
-     * @return list<int> those of the known records that still exist, and all that protect the folder
+     * @return list<int> those of the known records that still exist, and all of the folder that protect it or are not in use, like the replaced ones
      */
     private function findRecords(int $folder, array $knownRecords): array
     {
@@ -113,9 +113,15 @@ final readonly class ProtectionCutoffs
             ->from(IndexerDefinitions::TABLE)
             ->where($queryBuilder->expr()->or(
                 $queryBuilder->expr()->and(
-                    $queryBuilder->expr()->eq('type', $queryBuilder->createNamedParameter('page')),
-                    $queryBuilder->expr()->eq('index_content_with_restrictions', $queryBuilder->createNamedParameter('yes')),
                     $queryBuilder->expr()->inSet('storagepid', $queryBuilder->createNamedParameter($folder, Connection::PARAM_INT)),
+                    $queryBuilder->expr()->or(
+                        $queryBuilder->expr()->eq('hidden', 1),
+                        $queryBuilder->expr()->eq('deleted', 1),
+                        $queryBuilder->expr()->and(
+                            $queryBuilder->expr()->eq('type', $queryBuilder->createNamedParameter('page')),
+                            $queryBuilder->expr()->eq('index_content_with_restrictions', $queryBuilder->createNamedParameter('yes')),
+                        ),
+                    ),
                 ),
                 $queryBuilder->expr()->in('uid', $queryBuilder->createNamedParameter($knownRecords, Connection::PARAM_INT_ARRAY)),
             ))

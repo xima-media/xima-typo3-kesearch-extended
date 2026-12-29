@@ -293,9 +293,6 @@ final readonly class ManagedRecordRepository
                         $tags[] = 'pageId_' . $pageId;
                     }
                 }
-                if ($change->unprotectedFolders !== []) {
-                    $this->protectionCutoffs->set($change->unprotectedFolders);
-                }
                 if ($change->tracking === []) {
                     continue;
                 }
@@ -313,6 +310,11 @@ final readonly class ManagedRecordRepository
                 } else {
                     $connection->update(self::TRACKING_TABLE, $tracking, ['uid' => $change->trackingUid]);
                 }
+            }
+            // After all replaced configurations are hidden, as these are watched from now on.
+            $unprotectedFolders = array_merge(...array_map(static fn (Change $change): array => $change->unprotectedFolders, $changes));
+            if ($unprotectedFolders !== []) {
+                $this->protectionCutoffs->set(array_values(array_unique($unprotectedFolders)));
             }
         });
         if ($tags !== []) {

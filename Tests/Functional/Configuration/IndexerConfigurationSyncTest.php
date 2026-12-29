@@ -522,6 +522,42 @@ final class IndexerConfigurationSyncTest extends FunctionalTestCase
     }
 
     #[Test]
+    public function replacedUnrestrictedRecordIsWatchedOnceTheProtectionEnds(): void
+    {
+        $this->addRecord(5);
+        $this->insert('tx_kesearch_index', ['pid' => 20, 'type' => 'page', 'title' => 'Secretword', 'fe_group' => '']);
+        $this->createSiteWithFile(self::PAGES . "\n    index_content_with_restrictions: true\n    replaces: 5");
+        $this->sync();
+        $this->writeFile('indexer_configurations: {}');
+        $this->sync();
+        $cutoff = $this->moveCutoffToThePast();
+        self::assertSame(1, $this->vocabularyRecordsIndexedAt($cutoff + 60));
+
+        // In use with restricted content for a while, then as before.
+        $this->update(5, ['tstamp' => $cutoff + 50]);
+
+        self::assertSame(0, $this->vocabularyRecordsIndexedAt($cutoff + 60));
+    }
+
+    #[Test]
+    public function wordsReturnAfterARecordWithoutLinkWasMovedToAnotherFolder(): void
+    {
+        $this->addRecord(5, ['index_content_with_restrictions' => 'yes']);
+        $this->addRecord(6, ['startingpoints_recursive' => '30']);
+        $this->insert('tx_kesearch_index', ['pid' => 30, 'type' => 'page', 'title' => 'Secretword', 'fe_group' => '', 'tstamp' => time() + 60]);
+        $this->createSiteWithFile(self::PAGES . "\n    replaces: 5");
+        $this->sync();
+        $this->writeFile(self::PAGES . "\n    replaces: 6");
+        $this->sync();
+        $this->update(5, ['storagepid' => '30', 'tstamp' => time() - 1]);
+        self::assertSame(0, $this->get(VocabularyBuilder::class)->build()['records']);
+
+        $this->sync();
+
+        self::assertSame(1, $this->get(VocabularyBuilder::class)->build()['records']);
+    }
+
+    #[Test]
     public function editWhileTheSyncIsWritingIsNotHiddenByIt(): void
     {
         $this->addRecord(5);
