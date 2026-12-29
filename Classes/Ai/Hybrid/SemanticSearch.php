@@ -10,6 +10,7 @@ use TYPO3\CMS\Core\Database\ConnectionPool;
 use Xima\XimaTypo3KesearchExtended\Ai\Embedding;
 use Xima\XimaTypo3KesearchExtended\Ai\Index\EmbeddingRepository;
 use Xima\XimaTypo3KesearchExtended\Ai\Index\EmbeddingSchema;
+use Xima\XimaTypo3KesearchExtended\Ranking\FreshnessModifier;
 use Xima\XimaTypo3KesearchExtended\Ranking\RankingFactorModifier;
 
 /**
@@ -25,6 +26,7 @@ final readonly class SemanticSearch
     public function __construct(
         private ConnectionPool $connectionPool,
         private RankingFactorModifier $rankingFactorModifier,
+        private FreshnessModifier $freshnessModifier,
     ) {
     }
 
@@ -37,7 +39,7 @@ final readonly class SemanticSearch
     public function nearest(Embedding $search, string $where, int $limit, float $maxDistance): array
     {
         $distance = sprintf('VEC_DISTANCE_COSINE(e.%s, search.embedding)', EmbeddingSchema::VECTOR_COLUMN);
-        $similarity = $this->rankingFactorModifier->modifyScore('1 - ' . $distance, '');
+        $similarity = $this->withFreshness($this->rankingFactorModifier->modifyScore('1 - ' . $distance, ''));
         $parameters = ['vector' => $search->toVectorText(), 'model' => $search->model];
         $cutoff = '';
         if ($maxDistance > 0) {
@@ -64,5 +66,16 @@ final readonly class SemanticSearch
                 ->executeQuery($sql, $parameters, ['maxDistance' => Connection::PARAM_STR])
                 ->fetchFirstColumn(),
         );
+    }
+
+    /**
+     * The similarity of distant records is negative, and a factor below 1 would
+     * bring it closer to zero and move older records up.
+     */
+    private function withFreshness(string $similarity): string
+    {
+        $weighted = $this->freshnessModifier->modifyScore($similarity, '');
+
+        return $weighted === $similarity ? $similarity : sprintf('LEAST(%s, %s)', $similarity, $weighted);
     }
 }

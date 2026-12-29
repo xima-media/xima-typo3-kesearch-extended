@@ -89,6 +89,16 @@ site configuration module, category :guilabel:`ke_search extended`.
     word in the keywords before it is added to the score. With 0, keywords still
     find results and count like a word of their text.
 
+..  confval:: kesearchExtended.freshness.types
+    :name: setting-freshness-types
+    :type: stringlist
+    :default: []
+
+    Label :guilabel:`Freshness`. Lowers the relevance of older results, one
+    entry per index type, for example
+    ``news half-life=180 minimum=0.25 date=sortdate``, see
+    :ref:`ranking-freshness`. Without entries nothing changes.
+
 ..  confval:: kesearchExtended.autocomplete.enabled
     :name: setting-autocomplete-enabled
     :type: bool

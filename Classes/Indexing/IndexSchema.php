@@ -9,7 +9,7 @@ use TYPO3\CMS\Core\Database\Connection;
 use TYPO3\CMS\Core\Database\ConnectionPool;
 
 /**
- * Reads the parts of the index table that keywords and word parts depend on
+ * Reads the parts of the index table that keywords, word parts and freshness depend on
  * from the database, because they can differ from the definitions of ke_search
  * and this extension on tables that existed before the extension was installed.
  */
@@ -27,6 +27,11 @@ class IndexSchema
      * @var array<string, bool>
      */
     private array $existingIndexes = [];
+
+    /**
+     * @var list<string>|null
+     */
+    private ?array $integerColumns = null;
 
     public function __construct(
         private readonly ConnectionPool $connectionPool,
@@ -53,6 +58,19 @@ class IndexSchema
     public function hasWordPartsIndex(): bool
     {
         return $this->hasIndex(self::WORD_PARTS_INDEX);
+    }
+
+    /**
+     * Includes the columns that other extensions add for their indexers.
+     */
+    public function hasIntegerColumn(string $column): bool
+    {
+        $this->integerColumns ??= array_map(strval(...), $this->getMySqlConnection(self::TABLE)?->executeQuery(
+            "SELECT COLUMN_NAME FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ? AND DATA_TYPE IN ('int', 'bigint')",
+            [self::TABLE]
+        )->fetchFirstColumn() ?? []);
+
+        return in_array($column, $this->integerColumns, true);
     }
 
     /**

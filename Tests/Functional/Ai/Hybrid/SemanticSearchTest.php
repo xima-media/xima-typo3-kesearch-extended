@@ -5,16 +5,20 @@ declare(strict_types=1);
 namespace Xima\XimaTypo3KesearchExtended\Tests\Functional\Ai\Hybrid;
 
 use PHPUnit\Framework\Attributes\Test;
+use TYPO3\CMS\Core\Context\Context;
 use TYPO3\TestingFramework\Core\Functional\FunctionalTestCase;
 use Xima\XimaTypo3KesearchExtended\Ai\Embedding;
 use Xima\XimaTypo3KesearchExtended\Ai\Hybrid\SemanticSearch;
 use Xima\XimaTypo3KesearchExtended\Ai\Index\EmbeddingRepository;
 use Xima\XimaTypo3KesearchExtended\Ai\Index\EmbeddingSchema;
+use Xima\XimaTypo3KesearchExtended\Configuration\FeatureSettings;
 use Xima\XimaTypo3KesearchExtended\Tests\Functional\Ai\Index\EmbeddingIndexTrait;
+use Xima\XimaTypo3KesearchExtended\Tests\Functional\Configuration\SiteTrait;
 
 final class SemanticSearchTest extends FunctionalTestCase
 {
     use EmbeddingIndexTrait;
+    use SiteTrait;
 
     private const DIMENSIONS = 768;
     private const RECORDS = 1000;
@@ -41,6 +45,12 @@ final class SemanticSearchTest extends FunctionalTestCase
             $this->vectors[$uid] = $this->randomVector();
             $this->get(EmbeddingRepository::class)->replaceChunks($uid, '', [new Embedding($this->vectors[$uid], self::MODEL)]);
         }
+    }
+
+    protected function tearDown(): void
+    {
+        unset($GLOBALS['TYPO3_REQUEST']);
+        parent::tearDown();
     }
 
     #[Test]
@@ -81,6 +91,32 @@ final class SemanticSearchTest extends FunctionalTestCase
         $nearest = $this->get(SemanticSearch::class)->nearest(new Embedding($this->vectors[$uid], self::MODEL), '1=1', 10, 0.001);
 
         self::assertSame([$uid], $nearest);
+    }
+
+    #[Test]
+    public function anOlderRecordWithNegativeSimilarityDoesNotMoveUp(): void
+    {
+        $search = $this->randomVector();
+        $distances = array_map(fn (array $vector): float => $this->cosineDistance($search, $vector), $this->vectors);
+        asort($distances);
+        [$recent, $old] = array_slice(array_keys($distances), -2);
+        self::assertGreaterThan(1, $distances[$recent]);
+
+        $now = (int)$this->get(Context::class)->getPropertyFromAspect('date', 'timestamp');
+        $connection = $this->getConnectionPool()->getConnectionForTable(EmbeddingRepository::INDEX_TABLE);
+        $connection->update(EmbeddingRepository::INDEX_TABLE, ['type' => 'page', 'sortdate' => $now], ['uid' => $recent]);
+        $connection->update(EmbeddingRepository::INDEX_TABLE, ['type' => 'page', 'sortdate' => $now - 100 * 86400], ['uid' => $old]);
+        $this->setRequestSite($this->createSite('semantic-freshness', 1, [FeatureSettings::FRESHNESS_TYPES => ['page half-life=30']]));
+
+        self::assertSame(
+            [$recent, $old],
+            $this->get(SemanticSearch::class)->nearest(
+                new Embedding($search, self::MODEL),
+                sprintf('%s.uid IN (%d, %d)', EmbeddingRepository::INDEX_TABLE, $recent, $old),
+                2,
+                0.0,
+            ),
+        );
     }
 
     /**

@@ -9,6 +9,7 @@ All notable changes to this project are documented in this file. The format foll
 ### Added
 
 - Pinned results: a record with search phrases and pages, content elements, news or addresses, stored in the folder of the search index with language, start and end time; a search for exactly one of the phrases, regardless of case and spaces or with a synonym, lists them first in every sorting, once, and marked as "Recommended", if the visitor may find them and they fit the selected filters; also in the JSON search and the autocomplete with the new field `pinned`, and in the section `pinned_results` of configuration files; can be switched off with site setting `kesearchExtended.pinnedResults.enabled`
+- Freshness: with the new site setting `kesearchExtended.freshness.types` (empty by default, results stay as they are) older results lose weight, with one entry per index type like `news half-life=180 minimum=0.25 date=sortdate`: the score halves per half-life down to the minimum, future dates and records without a date keep it; combines with ranking factor, keywords, word parts, pinned results and both lists of the hybrid search
 
 ### Changed
 

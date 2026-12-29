@@ -276,6 +276,24 @@ final class HybridResultsTest extends FunctionalTestCase
     }
 
     #[Test]
+    public function freshnessWeightsBothLists(): void
+    {
+        $this->storeVectors();
+        $now = (int)$this->get(Context::class)->getPropertyFromAspect('date', 'timestamp');
+        $connection = $this->getConnectionPool()->getConnectionForTable(EmbeddingRepository::INDEX_TABLE);
+        foreach ([2, 4] as $uid) {
+            $connection->update(EmbeddingRepository::INDEX_TABLE, ['sortdate' => $now], ['uid' => $uid]);
+        }
+
+        $this->enableHybrid(freshness: ['page half-life=30 minimum=0.1']);
+
+        self::assertSame(
+            ['Notebook sleeve', 'Travel guide', 'Notebook fair', 'Portable computer'],
+            array_keys($this->searchResults(self::SEARCH_WORD)),
+        );
+    }
+
+    #[Test]
     public function withoutStoredEmbeddingsTheProviderIsNotAsked(): void
     {
         $this->enableHybrid();
@@ -344,16 +362,20 @@ final class HybridResultsTest extends FunctionalTestCase
         }
     }
 
-    private function enableHybrid(bool $enabled = true, int $semanticResults = 2, bool $rankingFactor = true, bool $keywords = false): void
+    /**
+     * @param list<string> $freshness
+     */
+    private function enableHybrid(bool $enabled = true, int $semanticResults = 2, bool $rankingFactor = true, bool $keywords = false, array $freshness = []): void
     {
         $this->setRequestSite($this->createSite(
-            sprintf('hybrid-%d-%d-%d-%d', $enabled, $semanticResults, $rankingFactor, $keywords),
+            sprintf('hybrid-%d-%d-%d-%d-%d', $enabled, $semanticResults, $rankingFactor, $keywords, $freshness !== []),
             1,
             [
                 FeatureSettings::HYBRID => $enabled,
                 FeatureSettings::HYBRID_SEMANTIC_RESULTS => $semanticResults,
                 FeatureSettings::RANKING_FACTOR => $rankingFactor,
                 FeatureSettings::BOOST_KEYWORDS => $keywords,
+                FeatureSettings::FRESHNESS_TYPES => $freshness,
             ],
         ));
     }

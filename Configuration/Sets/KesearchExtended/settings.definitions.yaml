@@ -27,6 +27,11 @@ settings:
     default: 2.0
     category: kesearchExtended
 
+  kesearchExtended.freshness.types:
+    type: stringlist
+    default: []
+    category: kesearchExtended
+
   kesearchExtended.autocomplete.enabled:
     type: bool
     default: false

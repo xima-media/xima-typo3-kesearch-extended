@@ -19,7 +19,7 @@ A score modifier implements
 the expression it receives:
 
 ..  code-block:: php
-    :caption: EXT:my_extension/Classes/Search/FreshnessModifier.php
+    :caption: EXT:my_extension/Classes/Search/NewTodayModifier.php
 
     <?php
 
@@ -29,7 +29,7 @@ the expression it receives:
 
     use Xima\XimaTypo3KesearchExtended\Query\ScoreModifierInterface;
 
-    final class FreshnessModifier implements ScoreModifierInterface
+    final class NewTodayModifier implements ScoreModifierInterface
     {
         public function modifyScore(string $scoreExpression, string $searchwordQuoted): string
         {
@@ -70,9 +70,15 @@ returned by the one before.
     *   -   Priority
         -   Modifier
         -   Effect
+    *   -   200
+        -   Keywords
+        -   Adds the relevance of the search word in the keywords
     *   -   100
         -   Ranking factor
         -   Multiplies the score with the factor of the result
+    *   -   50
+        -   Freshness
+        -   Multiplies the score with a factor for the age of the result
 
 A modifier with a priority above 100 adds to the score before the factor
 weights it. A modifier below 100 changes the weighted score.
