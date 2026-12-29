@@ -51,11 +51,15 @@ final readonly class ChangePlanner
         $tracking = $this->repository->findTracking();
         // Tags are unique regardless of their case, so an option keeps its record when only the case changes.
         $spell = static fn (string $key): string => $optionKeys[strtolower($key)] ?? $key;
-        // One row speaks for a definition, a managed one before a retired one.
+        // One row speaks for a definition: a managed one, else one of the same spelling.
         $claims = [];
         foreach ($tracking as $row) {
-            $key = $spell($row['tablename'] . '|' . $row['identity']);
-            if ($row['site'] === $site && ($claims[$key]['source_file'] ?? '') === '') {
+            $identity = $row['tablename'] . '|' . $row['identity'];
+            $key = $spell($identity);
+            if ($row['site'] === $site && (
+                !isset($claims[$key])
+                || ($claims[$key]['source_file'] === '' && ($row['source_file'] !== '' || $identity === $key))
+            )) {
                 $claims[$key] = $row;
             }
         }
