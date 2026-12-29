@@ -74,9 +74,10 @@ therefore only takes records an anonymous visitor may find at that moment:
     an editor switches off, changes, hides or deletes the last such
     configuration of a folder, its records are still in the index. The words of
     the folder return once a full indexing run has replaced them and the
-    vocabulary is rebuilt, an incremental run is not enough. After a change in a
-    :ref:`file <configuration-as-code-indexers>`, the words of each page return
-    once it is indexed again.
+    vocabulary is rebuilt, an incremental run is not enough. If a save was
+    aborted, this takes a full run that ends more than an hour later. After a
+    change in a :ref:`file <configuration-as-code-indexers>`, the words of each
+    page return once it is indexed again.
 
 ..  _spelling-matching:
 

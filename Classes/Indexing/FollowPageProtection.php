@@ -36,7 +36,7 @@ final class FollowPageProtection
     public function registerAdditionalFields(): void
     {
         $this->protectedFolders = [];
-        time_sleep_until(time() + 1);
+        sleep(1);
     }
 
     public function __invoke(ModifyFieldValuesBeforeStoringEvent $event): void
