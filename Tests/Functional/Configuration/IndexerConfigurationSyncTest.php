@@ -566,6 +566,28 @@ final class IndexerConfigurationSyncTest extends FunctionalTestCase
     }
 
     #[Test]
+    public function recordMovedWhileASyncEndsTheProtectionOfItsNewFolderKeepsWordsOut(): void
+    {
+        $this->addRecord(5, ['index_content_with_restrictions' => 'yes', 'startingpoints_recursive' => '30']);
+        $this->addPageRow(30);
+        $this->createSiteWithFile(self::PAGES);
+        $this->sync();
+        $GLOBALS['TYPO3_CONF_VARS']['SC_OPTIONS']['t3lib/class.t3lib_tcemain.php']['processDatamapClass']['probe'] = OverlappingSaveHook::class;
+        OverlappingSaveHook::$beforeWrite = fn () => self::assertStringContainsString('Storage folder 30 has no', $this->sync());
+
+        try {
+            $this->edit(5, ['storagepid' => '30']);
+        } finally {
+            unset($GLOBALS['TYPO3_CONF_VARS']['SC_OPTIONS']['t3lib/class.t3lib_tcemain.php']['processDatamapClass']['probe']);
+            OverlappingSaveHook::$beforeWrite = null;
+        }
+        // Another editor who has read the record before the move.
+        $this->update(5, ['hidden' => 1]);
+
+        self::assertSame(0, $this->vocabularyRecordsIndexedAt(time() + 60));
+    }
+
+    #[Test]
     public function restrictedContentEnabledWhileTheSyncIsWritingKeepsWordsOut(): void
     {
         $this->addRecord(5, ['index_content_with_restrictions' => 'yes']);
