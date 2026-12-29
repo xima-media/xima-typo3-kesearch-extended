@@ -6,6 +6,7 @@ namespace Xima\XimaTypo3KesearchExtended\Tests\Functional\Configuration;
 
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
+use PHPUnit\Framework\Attributes\TestWith;
 use Symfony\Component\Console\Tester\CommandTester;
 use TYPO3\CMS\Core\Cache\CacheManager;
 use TYPO3\CMS\Core\Core\Environment;
@@ -1237,7 +1238,9 @@ final class FilterSyncTest extends FunctionalTestCase
     }
 
     #[Test]
-    public function translationOfARetiredOptionStaysWithIt(): void
+    #[TestWith(['news'])]
+    #[TestWith(['News'])]
+    public function translationOfARetiredOptionStaysWithIt(string $tag): void
     {
         $this->createSiteWithFile(str_replace(", translations: { de: { title: 'Neuigkeiten' } }", '', self::TOPIC));
         $this->sync();
@@ -1253,7 +1256,7 @@ final class FilterSyncTest extends FunctionalTestCase
             );
         }
 
-        $this->writeFile(self::TOPIC);
+        $this->writeFile(str_replace('      news:', '      ' . $tag . ':', self::TOPIC));
         $this->sync();
 
         $options = array_column($this->options(), null, 'uid');

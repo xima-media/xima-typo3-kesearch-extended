@@ -117,9 +117,8 @@ final readonly class ChangePlanner
                 return !isset($linked[$table][$uid]) && ($reserved[$table][$uid] ?? $key) === $key;
             };
 
-            // A retired translation in another spelling can belong to another option.
-            if ($tracked !== null && $parent !== null && $record->language > 0
-                && $tracked['source_file'] === '' && $tracked['identity'] !== $record->identity
+            // A retired translation can belong to another option of the same tag.
+            if ($tracked !== null && $parent !== null && $record->language > 0 && $tracked['source_file'] === ''
                 && (int)($current['l10n_parent'] ?? 0) !== (int)$parent['uid']
             ) {
                 $uid = (int)$tracked['record_uid'];
