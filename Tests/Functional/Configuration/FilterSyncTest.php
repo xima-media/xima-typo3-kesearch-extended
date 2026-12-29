@@ -1236,6 +1236,32 @@ final class FilterSyncTest extends FunctionalTestCase
         self::assertSame(1, $options[20]['hidden']);
     }
 
+    #[Test]
+    public function translationOfARetiredOptionStaysWithIt(): void
+    {
+        $this->createSiteWithFile(str_replace(", translations: { de: { title: 'Neuigkeiten' } }", '', self::TOPIC));
+        $this->sync();
+        $news = $this->options()[0]['uid'];
+        $this->addOption(20, 'News', 'Retired');
+        $this->addOption(21, 'News', 'Retired translation', language: 1, parent: 20);
+        $this->addOption(30, 'news', 'By hand', language: 1, parent: $news);
+        foreach ([20 => 'News@0', 21 => 'News@1'] as $uid => $identity) {
+            $this->getConnectionPool()->getConnectionForTable(FilterRecords::OPTION_TABLE)->update(FilterRecords::OPTION_TABLE, ['hidden' => 1], ['uid' => $uid]);
+            $this->getConnectionPool()->getConnectionForTable(ManagedRecordRepository::TRACKING_TABLE)->insert(
+                ManagedRecordRepository::TRACKING_TABLE,
+                ['site' => 'main', 'tablename' => FilterRecords::OPTION_TABLE, 'record_uid' => $uid, 'identity' => $identity, 'source_file' => '']
+            );
+        }
+
+        $this->writeFile(self::TOPIC);
+        $this->sync();
+
+        $options = array_column($this->options(), null, 'uid');
+        self::assertSame([20, 1], [$options[21]['l10n_parent'], $options[21]['hidden']]);
+        self::assertSame([$news, 'Neuigkeiten'], [$options[30]['l10n_parent'], $options[30]['title']]);
+        self::assertStringContainsString('Nothing to change.', $this->sync());
+    }
+
     /**
      * @param list<array<string, mixed>> $languages
      */
