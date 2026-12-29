@@ -21,8 +21,8 @@ ke_search extended
 
 Extends ke_search, the faceted search for TYPO3, with weighted ranking,
 synonym groups, keywords, autocomplete, spelling suggestions, word parts, hybrid
-semantic search, AI answers with sources, a JSON search, external sources and
-search reports.
+semantic search, AI answers with sources, a JSON search, external sources, search
+reports and configuration as code.
 
 ..  card-grid::
     :columns: 1
@@ -52,7 +52,7 @@ search reports.
 
     ..  card:: :ref:`Configuration as code <configuration-as-code>`
 
-        Keep synonym groups as YAML files in version control.
+        Keep synonyms, filters, indexers and page rankings as YAML files.
 
     ..  card:: :ref:`Keywords <keywords>`
 
