@@ -22,6 +22,7 @@ services:
       - '../Classes/Integration/External/Sitemap/{CssSelector,HtmlPage,UrlFailedException,UrlRejectedException}.php'
       - '../Classes/Pinned/{PhraseMatcher,PinnedRecordType,PinnedResult}.php'
       - '../Classes/Query/{GlobalRequest,KeywordMatch}.php'
+      - '../Classes/Ranking/FreshnessRule.php'
       - '../Classes/Statistics/ZeroResultPhrase.php'
       - '../Classes/Synonym/{ExpandedSearchWords,ProposalRun,SynonymExpander,SynonymGroup,SynonymProposal}.php'
 

@@ -54,5 +54,81 @@ uses the sorting configured for searches without a search word.
 The factor can be switched off per site with
 :confval:`setting-ranking-factor-enabled`.
 
+..  _ranking-freshness:
+
+Freshness
+=========
+
+Old news and past events can rank as high as current ones. With
+:confval:`setting-freshness-types`, results lose weight with their age. The
+setting is empty by default, which leaves every score as it is.
+
+Each entry names an index type of ke_search and how fast its results age:
+
+..  code-block:: yaml
+    :caption: config/sites/my-site/settings.yaml
+
+    kesearchExtended.freshness.types:
+      - 'news half-life=180'
+      - 'file half-life=730 minimum=0.5'
+      - 'event half-life=30 minimum=0.1 date=event_start'
+
+``half-life``
+    Days after which a result has half its weight, from 1 to 99999. Required.
+
+``minimum``
+    The factor that old results never fall below, from 0 to 1. By default 0.25.
+
+``date``
+    The column of the index table with the date as a timestamp. By default
+    ``sortdate``, which ke_search fills with the date of a news record, the last
+    change of a page or the modification time of a file. An indexer of your own
+    can fill another integer column, for example with the start of an event.
+
+``file`` applies to files of every kind. An entry like ``file:pdf`` applies to one
+kind and wins over ``file``. Types without an entry keep their score.
+
+Formula
+-------
+
+..  code-block:: text
+
+    age     = days since the date, 0 if the date is in the future
+    factor  = max(minimum, 0.5 ^ (age / half-life))
+    score   = (score of ke_search + keywords) * ranking factor * factor
+
+With ``half-life=180 minimum=0.25``:
+
+=====================  ======
+Age                    Factor
+=====================  ======
+today or in future     1
+90 days                0.71
+180 days               0.5
+360 days and older     0.25
+=====================  ======
+
+A result without a date keeps its score.
+
+With other features
+-------------------
+
+*   The factor needs the sorting by relevance, like the ranking factor.
+*   :ref:`Pinned results <pinned-results>` stay first, however old they are.
+*   With :ref:`word parts <word-parts>`, results that ke_search finds on its own
+    stay above those found inside words. Both groups are sorted by freshness.
+*   With :ref:`semantic results <hybrid>`, the factor weights both lists before
+    they are merged.
+*   No result is removed, so the number of results and the facets stay the same.
+    Only the semantic results can be others, because the nearest records are
+    chosen by their weighted similarity.
+
+An entry with an unknown option, a value out of range or a column that does not
+exist is skipped, and a warning is logged. The change of a setting takes effect
+immediately, no indexing run is needed.
+
+Other extensions
+================
+
 Other extensions can change the score as well, see
 :ref:`developer-score-modifiers`.

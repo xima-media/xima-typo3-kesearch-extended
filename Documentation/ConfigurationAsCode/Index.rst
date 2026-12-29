@@ -25,7 +25,8 @@ Search fields of content, such as page tags, the abstract, the result image,
 "no search" on files or the filters assigned to a category, are content and stay
 with their record. Filter options that ke_search generates from categories are
 never read, written or exported. Settings of the extension, of ke_search and
-of the plugins are already code.
+of the plugins are already code. So :ref:`freshness <ranking-freshness>` belongs
+into the :file:`settings.yaml` of the site or of a site set.
 
 Data the search collects or derives is not configuration and stays in the
 database: the index, statistics, embeddings, the spelling vocabulary, phrases

@@ -18,7 +18,9 @@ declare(strict_types=1);
  * afterwards. They refuse to run outside DDEV.
  */
 
+use Psr\Log\NullLogger;
 use TYPO3\CMS\Core\Configuration\ExtensionConfiguration;
+use TYPO3\CMS\Core\Context\Context;
 use TYPO3\CMS\Core\Core\Bootstrap;
 use TYPO3\CMS\Core\Core\SystemEnvironmentBuilder;
 use TYPO3\CMS\Core\Database\Connection;
@@ -33,6 +35,8 @@ use Xima\XimaTypo3KesearchExtended\Ai\Index\EmbeddingRepository;
 use Xima\XimaTypo3KesearchExtended\Ai\Index\EmbeddingSchema;
 use Xima\XimaTypo3KesearchExtended\Ai\UnavailableEmbeddingProvider;
 use Xima\XimaTypo3KesearchExtended\Configuration\FeatureSettings;
+use Xima\XimaTypo3KesearchExtended\Indexing\IndexSchema;
+use Xima\XimaTypo3KesearchExtended\Ranking\FreshnessModifier;
 use Xima\XimaTypo3KesearchExtended\Ranking\RankingFactorModifier;
 use Xima\XimaTypo3KesearchExtended\Tests\Functional\Fixtures\HashEmbeddingProvider;
 use Xima\XimaTypo3KesearchExtended\Tests\Measurement\MeasurementCorpus;
@@ -58,7 +62,12 @@ $mode = $argv[1] ?? '';
 $options = array_slice($argv, 2);
 $connectionPool = GeneralUtility::makeInstance(ConnectionPool::class);
 $connection = $connectionPool->getConnectionForTable(EmbeddingSchema::TABLE);
-$semanticSearch = new SemanticSearch($connectionPool, new RankingFactorModifier(GeneralUtility::makeInstance(FeatureSettings::class)));
+$featureSettings = GeneralUtility::makeInstance(FeatureSettings::class);
+$semanticSearch = new SemanticSearch(
+    $connectionPool,
+    new RankingFactorModifier($featureSettings),
+    new FreshnessModifier($featureSettings, new IndexSchema($connectionPool), $connectionPool, GeneralUtility::makeInstance(Context::class), new NullLogger()),
+);
 $schema = new EmbeddingSchema($connectionPool);
 
 $exitCode = 0;

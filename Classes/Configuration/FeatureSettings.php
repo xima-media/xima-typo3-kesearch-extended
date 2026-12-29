@@ -21,6 +21,7 @@ final class FeatureSettings
     public const PINNED_RESULTS = 'kesearchExtended.pinnedResults.enabled';
     public const BOOST_KEYWORDS = 'kesearchExtended.boostKeywords.enabled';
     public const BOOST_KEYWORDS_WEIGHT = 'kesearchExtended.boostKeywords.weight';
+    public const FRESHNESS_TYPES = 'kesearchExtended.freshness.types';
     public const AUTOCOMPLETE = 'kesearchExtended.autocomplete.enabled';
     public const AUTOCOMPLETE_STARTING_POINTS = 'kesearchExtended.autocomplete.startingPoints';
     public const AUTOCOMPLETE_MIN_LENGTH = 'kesearchExtended.autocomplete.minLength';
@@ -56,6 +57,7 @@ final class FeatureSettings
         self::PINNED_RESULTS => true,
         self::BOOST_KEYWORDS => false,
         self::BOOST_KEYWORDS_WEIGHT => 2.0,
+        self::FRESHNESS_TYPES => [],
         self::AUTOCOMPLETE => false,
         self::AUTOCOMPLETE_STARTING_POINTS => '',
         self::AUTOCOMPLETE_MIN_LENGTH => 3,
@@ -110,6 +112,14 @@ final class FeatureSettings
         return (float)$this->get(self::BOOST_KEYWORDS_WEIGHT);
     }
 
+    /**
+     * @return list<string>
+     */
+    public function getFreshnessTypes(?Site $site = null): array
+    {
+        return $this->getList(self::FRESHNESS_TYPES, $site);
+    }
+
     public function isAutocompleteEnabled(?Site $site = null): bool
     {
         return (bool)$this->get(self::AUTOCOMPLETE, $site);
@@ -148,9 +158,7 @@ final class FeatureSettings
      */
     public function getAutocompletePhrasesBlocklist(?Site $site = null): array
     {
-        $entries = (array)$this->get(self::AUTOCOMPLETE_PHRASES_BLOCKLIST, $site);
-
-        return array_values(array_filter(array_map(static fn (mixed $entry): string => trim((string)$entry), $entries), static fn (string $entry): bool => $entry !== ''));
+        return $this->getList(self::AUTOCOMPLETE_PHRASES_BLOCKLIST, $site);
     }
 
     public function isAutocompleteSemanticEnabled(?Site $site = null): bool
@@ -277,6 +285,17 @@ final class FeatureSettings
         $pageIds = GeneralUtility::intExplode(',', (string)$this->get($key, $site), true);
 
         return array_values(array_filter($pageIds, static fn (int $pageId): bool => $pageId > 0));
+    }
+
+    /**
+     * @param key-of<self::DEFAULTS> $key
+     * @return list<string>
+     */
+    private function getList(string $key, ?Site $site): array
+    {
+        $entries = (array)$this->get($key, $site);
+
+        return array_values(array_filter(array_map(static fn (mixed $entry): string => trim((string)$entry), $entries), static fn (string $entry): bool => $entry !== ''));
     }
 
     /**

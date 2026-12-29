@@ -44,7 +44,7 @@ reports and configuration as code.
 
     ..  card:: :ref:`Ranking <ranking>`
 
-        Weight results per indexer configuration and page.
+        Weight results per indexer configuration and page, and by their age.
 
     ..  card:: :ref:`Synonyms <synonyms>`
 
