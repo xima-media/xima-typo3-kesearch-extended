@@ -15,6 +15,7 @@ use TYPO3\CMS\Core\Utility\GeneralUtility;
 use TYPO3\TestingFramework\Core\Functional\FunctionalTestCase;
 use Xima\XimaTypo3KesearchExtended\Command\CheckExpectationsCommand;
 use Xima\XimaTypo3KesearchExtended\Configuration\FeatureSettings;
+use Xima\XimaTypo3KesearchExtended\Configuration\Sync\ManagedRecordRepository;
 use Xima\XimaTypo3KesearchExtended\Quality\ExpectationRepository;
 use Xima\XimaTypo3KesearchExtended\Tests\Functional\Configuration\SiteTrait;
 
@@ -113,6 +114,38 @@ final class CheckExpectationsTest extends FunctionalTestCase
     }
 
     #[Test]
+    public function expectationOfAFileBelongsToTheSiteOfTheFile(): void
+    {
+        $this->useStorageFolder(60);
+        $this->expect(['pid' => 60, 'record' => 'pages_52', 'max_position' => 1]);
+        $this->getConnectionPool()->getConnectionForTable(ManagedRecordRepository::TRACKING_TABLE)->insert(ManagedRecordRepository::TRACKING_TABLE, [
+            'site' => 'folders',
+            'tablename' => ExpectationRepository::TABLE,
+            'record_uid' => 1,
+            'identity' => 'repair@0',
+            'source_file' => 'config/sites/folders/kesearch/expectations.yaml',
+        ]);
+
+        self::assertSame(['folders'], array_column($this->check(['--site' => 'folders'])['expectations'], 'site'));
+        self::assertSame([], $this->check(['--site' => 'other'])['expectations']);
+    }
+
+    #[Test]
+    public function storageFolderOutsideOfAllSitesBelongsToTheSiteThatUsesIt(): void
+    {
+        $this->getConnectionPool()->getConnectionForTable('pages')
+            ->insert('pages', ['uid' => 70, 'pid' => 0, 'title' => 'Index', 'slug' => '/', 'doktype' => 254]);
+        $this->getConnectionPool()->getConnectionForTable(self::INDEX)->update(self::INDEX, ['pid' => 70], ['pid' => 20]);
+        $this->useStorageFolder(70);
+        $this->expect(['pid' => 70, 'record' => 'pages_4']);
+
+        $report = $this->check();
+
+        self::assertSame(['folders'], array_column($report['expectations'], 'site'));
+        self::assertSame([[2, true]], $this->positions($report));
+    }
+
+    #[Test]
     public function settingNamesTheSearchedFoldersInsideTheSite(): void
     {
         GeneralUtility::rmdir(Environment::getConfigPath() . '/sites/main', true);
@@ -137,11 +170,27 @@ final class CheckExpectationsTest extends FunctionalTestCase
     }
 
     #[Test]
+    public function typoScriptSeesALoginOnlyWithUserGroups(): void
+    {
+        file_put_contents(
+            Environment::getConfigPath() . '/sites/main/setup.typoscript',
+            "[frontend.user.isLoggedIn]\nke_search.extconf.override.searchWordLength = 20\n[global]\n"
+        );
+        $this->get(CacheManager::class)->flushCaches();
+        $this->expect(['record' => 'pages_4']);
+        $this->expect(['record' => 'pages_4', 'user_groups' => '1', 'absent' => 1]);
+
+        self::assertSame([[2, true], [null, true]], $this->positions($this->check()));
+    }
+
+    #[Test]
     public function resultFarBehindIsStillFound(): void
     {
         $connection = $this->getConnectionPool()->getConnectionForTable(self::INDEX);
         $rows = array_map(static fn (int $page): array => [20, 'Notebook copy', 'page', (string)$page], range(1001, 1600));
         $connection->bulkInsert(self::INDEX, $rows, ['pid', 'title', 'type', 'targetpid']);
+        $this->getConnectionPool()->getConnectionForTable('pages')
+            ->insert('pages', ['uid' => 1600, 'pid' => 1, 'title' => 'Notebook copy', 'slug' => '/copy']);
         $this->expect(['record' => 'pages_1600', 'absent' => 1]);
 
         self::assertSame([[606, false]], $this->positions($this->check(expectedExitCode: Command::FAILURE)));
@@ -154,6 +203,9 @@ final class CheckExpectationsTest extends FunctionalTestCase
     {
         yield 'unknown language' => [['sys_language_uid' => 7], 'The site has no language 7.'];
         yield 'unknown user group' => [['user_groups' => '1,9'], 'The user groups 9 do not exist or are disabled.'];
+        yield 'missing page' => [['record' => 'pages_999'], 'The result pages_999 does not exist.'];
+        yield 'record of an extension that is not installed' => [['record' => 'tx_news_domain_model_news_1'], 'The result tx_news_domain_model_news_1 does not exist.'];
+        yield 'no result' => [['record' => ''], 'does not exist.'];
         yield 'outside of a site' => [['pid' => 0], 'belongs to no site.'];
     }
 
@@ -222,6 +274,15 @@ final class CheckExpectationsTest extends FunctionalTestCase
     {
         $this->execute(['--site' => 'nowhere'], Command::INVALID);
         $this->execute(['--format' => 'xml'], Command::INVALID);
+    }
+
+    /**
+     * Gives page 1 a site of its own name, because site settings are cached.
+     */
+    private function useStorageFolder(int $pageId): void
+    {
+        GeneralUtility::rmdir(Environment::getConfigPath() . '/sites/main', true);
+        $this->createSite('folders', 1, [FeatureSettings::STORAGE_PID => $pageId]);
     }
 
     /**

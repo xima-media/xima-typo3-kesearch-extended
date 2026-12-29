@@ -55,7 +55,7 @@ Running the checks
 
 The exit code is 0 if all expectations are met, 1 if one fails and 2 for an
 invalid option. An expectation that cannot be checked fails as well, for example
-because its user group was deleted.
+because its page or user group was deleted.
 
 The JSON report lists every check. ``within`` is ``null`` for a result that must
 not be found, ``position`` is ``null`` for one that was not found:
@@ -116,7 +116,9 @@ In a deployment, the same commands run on the target system:
 What is searched
 ================
 
-*   The folder that stores the expectation. If the index of a site is spread over
+*   The folder that stores the expectation, with the site it lies in. A folder
+    outside of all sites belongs to the site that names it in
+    :confval:`setting-storage-pid`. If the index of a site is spread over
     several folders, name them in
     :confval:`setting-expectations-starting-points`.
 *   All features of the site apply, as does the TypoScript of its root page, which

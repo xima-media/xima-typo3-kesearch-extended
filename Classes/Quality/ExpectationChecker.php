@@ -10,14 +10,16 @@ use TYPO3\CMS\Core\Context\Context;
 use TYPO3\CMS\Core\Context\LanguageAspectFactory;
 use TYPO3\CMS\Core\Context\UserAspect;
 use TYPO3\CMS\Core\Core\SystemEnvironmentBuilder;
-use TYPO3\CMS\Core\Exception\SiteNotFoundException;
 use TYPO3\CMS\Core\Http\ServerRequest;
 use TYPO3\CMS\Core\Site\Entity\Site;
 use TYPO3\CMS\Core\Site\Entity\SiteLanguage;
-use TYPO3\CMS\Core\Site\SiteFinder;
+use TYPO3\CMS\Core\Utility\GeneralUtility;
+use TYPO3\CMS\Frontend\Authentication\FrontendUserAuthentication;
 use Xima\XimaTypo3KesearchExtended\Ai\VisitorRequestLimiter;
 use Xima\XimaTypo3KesearchExtended\Configuration\FeatureSettings;
 use Xima\XimaTypo3KesearchExtended\Configuration\SiteStartingPoints;
+use Xima\XimaTypo3KesearchExtended\Configuration\Sync\ManagedRecordRepository;
+use Xima\XimaTypo3KesearchExtended\Pinned\PinnedRecordType;
 use Xima\XimaTypo3KesearchExtended\Pinned\RecordIndexRows;
 use Xima\XimaTypo3KesearchExtended\Query\IndexSearch;
 
@@ -39,7 +41,8 @@ final readonly class ExpectationChecker
 
     public function __construct(
         private ExpectationRepository $expectationRepository,
-        private SiteFinder $siteFinder,
+        private ExpectationSites $expectationSites,
+        private ManagedRecordRepository $recordRepository,
         private FeatureSettings $featureSettings,
         private SiteStartingPoints $siteStartingPoints,
         private RecordIndexRows $recordIndexRows,
@@ -57,17 +60,17 @@ final readonly class ExpectationChecker
     public function check(string $siteIdentifier = ''): array
     {
         $results = [];
-        foreach ($this->expectationRepository->findAll() as $expectation) {
-            try {
-                $site = $this->siteFinder->getSiteByPageId($expectation->pageId);
-            } catch (SiteNotFoundException) {
-                if ($siteIdentifier === '') {
-                    $results[] = new ExpectationResult($expectation, '', error: 'Page ' . $expectation->pageId . ', which stores the expectation, belongs to no site.');
-                }
+        $expectations = $this->expectationRepository->findAll();
+        $sites = $this->expectationSites->findSites($expectations);
+        foreach ($expectations as $expectation) {
+            $site = $sites[$expectation->uid] ?? null;
+            if ($siteIdentifier !== '' && $siteIdentifier !== $site?->getIdentifier()) {
                 continue;
             }
-            if ($siteIdentifier === '' || $siteIdentifier === $site->getIdentifier()) {
+            if ($site instanceof Site) {
                 array_push($results, ...$this->checkInSite($expectation, $site));
+            } else {
+                $results[] = new ExpectationResult($expectation, '', error: 'Page ' . $expectation->pageId . ', which stores the expectation, belongs to no site.');
             }
         }
 
@@ -80,6 +83,10 @@ final readonly class ExpectationChecker
     private function checkInSite(Expectation $expectation, Site $site): array
     {
         $fail = static fn (string $error): array => [new ExpectationResult($expectation, $site->getIdentifier(), error: $error)];
+
+        if (!$this->hasResult($expectation)) {
+            return $fail('The result ' . $expectation->record . ' does not exist.');
+        }
 
         $configuredStartingPoints = $this->featureSettings->getExpectationsStartingPoints($site);
         $startingPoints = $configuredStartingPoints === []
@@ -113,6 +120,16 @@ final readonly class ExpectationChecker
             ),
             $languages,
         ));
+    }
+
+    /**
+     * Without this check, a result that is gone would count as absent.
+     */
+    private function hasResult(Expectation $expectation): bool
+    {
+        return preg_match('/^(\w+)_(\d+)$/D', $expectation->record, $matches) === 1
+            && in_array($matches[1], PinnedRecordType::availableTables(), true)
+            && $this->recordRepository->findRecordsByUids($matches[1], [(int)$matches[2]]) !== [];
     }
 
     /**
@@ -172,14 +189,30 @@ final readonly class ExpectationChecker
     {
         $previousLanguage = $this->context->getAspect('language');
         $previousUser = $this->context->getAspect('frontend.user');
-        $groupIds = $userGroups === [] ? self::ANONYMOUS_GROUPS : [...self::LOGIN_GROUPS, ...$userGroups];
         $this->context->setAspect('language', LanguageAspectFactory::createFromSiteLanguage($language));
-        $this->context->setAspect('frontend.user', new UserAspect(null, $groupIds));
+        $this->context->setAspect('frontend.user', $this->createUserAspect($userGroups));
         try {
             return $search();
         } finally {
             $this->context->setAspect('language', $previousLanguage);
             $this->context->setAspect('frontend.user', $previousUser);
         }
+    }
+
+    /**
+     * TypoScript can tell visitors with a login from others, so a visitor with
+     * user groups needs a user, one no condition can mean.
+     *
+     * @param list<int> $userGroups
+     */
+    private function createUserAspect(array $userGroups): UserAspect
+    {
+        if ($userGroups === []) {
+            return new UserAspect(null, self::ANONYMOUS_GROUPS);
+        }
+        $user = GeneralUtility::makeInstance(FrontendUserAuthentication::class);
+        $user->user = [$user->userid_column => PHP_INT_MAX, $user->username_column => ''];
+
+        return new UserAspect($user, [...self::LOGIN_GROUPS, ...$userGroups]);
     }
 }
