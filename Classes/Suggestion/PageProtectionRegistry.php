@@ -36,7 +36,7 @@ final readonly class PageProtectionRegistry
     public static function protectedFolders(array $configuration): array
     {
         return ($configuration['type'] ?? '') === 'page' && ($configuration['index_content_with_restrictions'] ?? '') === 'yes'
-            ? GeneralUtility::intExplode(',', (string)$configuration['storagepid'], true)
+            ? GeneralUtility::intExplode(',', (string)($configuration['storagepid'] ?? ''), true)
             : [];
     }
 

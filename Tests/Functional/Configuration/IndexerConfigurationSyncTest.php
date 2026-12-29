@@ -535,6 +535,18 @@ final class IndexerConfigurationSyncTest extends FunctionalTestCase
     }
 
     #[Test]
+    public function savedRecordMarksTheFoldersItProtectsBeforeAndAfter(): void
+    {
+        $this->addRecord(5, ['index_content_with_restrictions' => 'yes', 'startingpoints_recursive' => '30']);
+        $this->createSiteWithFile(self::PAGES);
+        $this->sync();
+
+        $this->edit(5, ['storagepid' => '30']);
+
+        self::assertSame([20, 30], array_keys($this->get(PageProtectionRegistry::class)->findEdited()));
+    }
+
+    #[Test]
     public function recordMovedWhileAnotherEditorHidesItMarksTheFolderItLeaves(): void
     {
         $this->addRecord(5, ['index_content_with_restrictions' => 'yes', 'startingpoints_recursive' => '30']);
