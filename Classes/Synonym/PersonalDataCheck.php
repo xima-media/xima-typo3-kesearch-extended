@@ -19,7 +19,7 @@ final class PersonalDataCheck
         // E-mail addresses and account names, also masked or URL-encoded
         '/[@\x{FF20}]|\(at\)|\[at\]|%40/iu',
         // URLs, domains and file names, and names like first.last
-        '~://|[\p{L}\p{M}\p{N}]\.\p{L}\p{M}*\p{L}~u',
+        '~://|[\p{L}\p{M}\p{N}][.\x{3002}\x{FF0E}\x{FF61}]\p{L}\p{M}*\p{L}~u',
         // Phone, account and customer numbers, dates and postcodes, however they are grouped
         '/(?:\p{N}\P{N}*){' . (self::MAX_DIGITS + 1) . '}/u',
         // Sentences

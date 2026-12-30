@@ -10,6 +10,7 @@ All notable changes to this project are documented in this file. The format foll
 
 - Pinned results: a record indexed in several searched folders is listed and counted once, in the results, the total and the facets
 - Pinned results come first in a search without any sorting too
+- Synonym proposals for searches without results: phrases with a domain written with `。`, `．` or `｡` instead of a dot, like `example。com`, are no longer sent to the AI provider
 
 ## [0.8.0] - 2026-12-30
 
