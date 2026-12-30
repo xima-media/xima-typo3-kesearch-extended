@@ -65,9 +65,10 @@ Configuration files
 
 The YAML format of the :ref:`configuration as code <configuration-as-code>`:
 
-*   The locations :file:`config/sites/<site>/kesearch/` and
-    :file:`Configuration/Sets/<Set>/kesearch/`, and how their files are
-    :ref:`merged <configuration-as-code-files>`
+*   The locations :file:`config/sites/<site>/kesearch/`, in an installation
+    without Composer :file:`typo3conf/sites/<site>/kesearch/`, and
+    :file:`Configuration/Sets/<Set>/kesearch/` of an extension, and how their files
+    are :ref:`merged <configuration-as-code-files>`
 *   The sections ``synonyms``, ``pinned_results``, ``expectations``, ``filters``,
     ``indexer_configurations`` and ``ranking`` with the fields of the
     :ref:`schema reference <configuration-as-code-schema>`, including

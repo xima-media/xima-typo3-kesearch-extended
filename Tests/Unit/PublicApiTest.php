@@ -18,7 +18,9 @@ final class PublicApiTest extends UnitTestCase
     public function theManualListsExactlyTheClassesThatAreNotInternal(): void
     {
         $manual = (string)file_get_contents(self::ROOT . '/Documentation/PublicApi/Index.rst');
-        preg_match_all('/`\\\\(' . preg_quote(self::NAMESPACE, '/') . '[\w\\\\]+)`/', $manual, $matches);
+        $section = strstr((string)strstr($manual, '_public-api-classes:'), '_public-api-events:', true);
+        self::assertIsString($section);
+        preg_match_all('/`\\\\(' . preg_quote(self::NAMESPACE, '/') . '[\w\\\\]+)`/', $section, $matches);
 
         self::assertEqualsCanonicalizing($this->classesWithoutInternalMarker(), $matches[1]);
     }
@@ -32,7 +34,7 @@ final class PublicApiTest extends UnitTestCase
         foreach (Finder::create()->files()->name('*.php')->in(self::ROOT . '/Classes') as $file) {
             $class = self::NAMESPACE . str_replace(['/', '.php'], ['\\', ''], $file->getRelativePathname());
             self::assertTrue(class_exists($class) || interface_exists($class), $class);
-            if (preg_match('/^ \* @internal$/m', (string)(new \ReflectionClass($class))->getDocComment()) !== 1) {
+            if (preg_match('/^\s*\/?\*+\s*@internal\b/m', (string)(new \ReflectionClass($class))->getDocComment()) !== 1) {
                 $classes[] = $class;
             }
         }
