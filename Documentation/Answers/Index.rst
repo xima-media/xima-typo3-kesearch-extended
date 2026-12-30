@@ -61,8 +61,9 @@ Sources
 =======
 
 The sources are the best results of the search of ke_search for the question,
-with the :ref:`semantic results <hybrid>` if the site uses them. So they pass
-the same restrictions as the result list:
+with the :ref:`semantic results <hybrid>` if the site uses them. The semantic
+results are chosen without the page records and record types that an answer may
+not use, see below. All sources pass the same restrictions as the result list:
 
 *   Records of protected pages are only used for visitors of the user groups,
     records before their start or after their end time never.

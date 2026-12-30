@@ -57,7 +57,7 @@ final class SearchQueryHook
             return $queryParts;
         }
 
-        return $this->restrictRecords($this->modifyQueryParts($queryParts, $db, $searchwordQuoted), $db);
+        return $this->modifyQueryParts($this->restrictRecords($queryParts, $db), $db, $searchwordQuoted);
     }
 
     /**
@@ -100,9 +100,9 @@ final class SearchQueryHook
     }
 
     /**
-     * Searches of this extension can ask for records of one type or without
-     * restricted content, see IndexSearch. The conditions come last, so the
-     * other parts still find the WHERE of ke_search.
+     * Searches of this extension can ask for records of some types or without
+     * restricted content, see IndexSearch. The conditions come first, so the
+     * hybrid and pinned results are chosen only from these records.
      *
      * @param array<string, mixed> $queryParts
      * @return array<string, mixed>
@@ -111,9 +111,12 @@ final class SearchQueryHook
     {
         $request = $db->searchContext->getRequest();
         $conditions = [];
-        $recordType = $request?->getAttribute(IndexSearch::RECORD_TYPE);
-        if (is_string($recordType)) {
-            $conditions[] = 'type = ' . Db::getQueryBuilder(IndexSearch::TABLE)->quote($recordType);
+        $recordTypes = $request?->getAttribute(IndexSearch::RECORD_TYPES);
+        if (is_array($recordTypes)) {
+            $conditions[] = sprintf(
+                "FIND_IN_SET(SUBSTRING_INDEX(type, ':', 1), %s) > 0",
+                Db::getQueryBuilder(IndexSearch::TABLE)->quote(implode(',', $recordTypes)),
+            );
         }
         if ($this->pageProtection instanceof PageProtection && $request?->getAttribute(IndexSearch::WITHOUT_RESTRICTED_CONTENT) === true) {
             $conditions[] = PageProtection::condition($this->pageProtection->read());

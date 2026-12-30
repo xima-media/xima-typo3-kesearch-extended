@@ -106,7 +106,7 @@ final class AnswerSourceFinderTest extends FunctionalTestCase
         $this->getConnectionPool()->getConnectionForTable('tx_kesearch_index')->insert('tx_kesearch_index', [
             'pid' => 20,
             'title' => 'Notebook address',
-            'type' => 'tt_address',
+            'type' => 'tt_address:staff',
             'targetpid' => 3,
         ]);
 

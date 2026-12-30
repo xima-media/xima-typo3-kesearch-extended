@@ -24,6 +24,7 @@ use Xima\XimaTypo3KesearchExtended\Tests\Functional\Ai\Index\EmbeddingIndexTrait
 use Xima\XimaTypo3KesearchExtended\Tests\Functional\Configuration\SiteTrait;
 use Xima\XimaTypo3KesearchExtended\Tests\Functional\Fixtures\RecordingEmbeddingProvider;
 use Xima\XimaTypo3KesearchExtended\Tests\Functional\Query\SearchIndexTrait;
+use Xima\XimaTypo3KesearchExtended\Tests\Functional\Suggestion\RestrictedContentTrait;
 
 /**
  * The search vector points along the first axis, so the closer a stored vector is
@@ -34,6 +35,7 @@ use Xima\XimaTypo3KesearchExtended\Tests\Functional\Query\SearchIndexTrait;
 final class HybridResultsTest extends FunctionalTestCase
 {
     use EmbeddingIndexTrait;
+    use RestrictedContentTrait;
     use SearchIndexTrait;
     use SiteTrait;
 
@@ -187,6 +189,19 @@ final class HybridResultsTest extends FunctionalTestCase
         sort($titles);
 
         self::assertSame(['Notebook fair', 'Notebook sleeve', 'Portable computer', 'Travel guide'], $titles);
+    }
+
+    #[Test]
+    public function pagesOfFoldersWithRestrictedContentStayInTheResultList(): void
+    {
+        $this->storeVectors();
+        $this->enableHybrid();
+        $this->includeRestrictedContent();
+
+        self::assertSame(
+            ['Notebook fair', 'Portable computer', 'Notebook sleeve', 'Travel guide'],
+            array_keys($this->searchResults(self::SEARCH_WORD)),
+        );
     }
 
     #[Test]

@@ -8,6 +8,7 @@ All notable changes to this project are documented in this file. The format foll
 
 ### Fixed
 
+- AI answers with semantic results: pages of a folder with "Index content elements with restrictions?" switched on and records of types outside `kesearchExtended.answer.sourceTypes` were left out only after the nearest records had been chosen, so a question could get few or no sources. The nearest records are now chosen without them
 - Pinned results: `SearchService::searchUids()` of ke_search returned no uids if a result was pinned for the search and the results were sorted by a column of the index, such as `sortdate asc`. It now returns the pinned results first, then the others in that sorting
 - Synonyms: a search through `SearchService` with a request of another site follows the synonym setting of that site, as pinned results already did, and no longer the one of the current page
 

@@ -28,7 +28,7 @@ use Xima\XimaTypo3KesearchExtended\Query\ResultUrlBuilder;
 final readonly class AnswerSourceFinder
 {
     /**
-     * Results of other types and without a link are skipped, so more are fetched.
+     * Results without access or a link are skipped, so more are fetched.
      */
     private const CANDIDATES_PER_SOURCE = 4;
 
@@ -56,14 +56,20 @@ final readonly class AnswerSourceFinder
         $maxLength = $this->featureSettings->getAnswerMaxSourceLength($site);
         $types = $this->featureSettings->getAnswerSourceTypes($site);
         $sources = [];
-        foreach ($this->indexSearch->search($question, $startingPoints, $maxSources * self::CANDIDATES_PER_SOURCE, $request, withoutRestrictedContent: true) as $row) {
+        $candidates = $this->indexSearch->search(
+            $question,
+            $startingPoints,
+            $maxSources * self::CANDIDATES_PER_SOURCE,
+            $request,
+            recordTypes: $types,
+            withoutRestrictedContent: true,
+        );
+        foreach ($candidates as $row) {
             if (count($sources) >= $maxSources) {
                 break;
             }
             $type = explode(':', (string)$row['type'])[0];
-            if (!in_array($type, $types, true)
-                || ($this->sourceRecordAccess->checksLive($type) && !$this->sourceRecordAccess->isVisible($type, $row))
-            ) {
+            if ($this->sourceRecordAccess->checksLive($type) && !$this->sourceRecordAccess->isVisible($type, $row)) {
                 continue;
             }
             $url = $this->resultUrlBuilder->build($row, $request);

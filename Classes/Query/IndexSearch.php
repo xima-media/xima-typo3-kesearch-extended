@@ -26,9 +26,9 @@ final readonly class IndexSearch
     public const KEYWORDS_ONLY = 'kesearch_extended.keywords_only';
 
     /**
-     * Request attribute with the only record type a search returns.
+     * Request attribute with the only record types a search returns.
      */
-    public const RECORD_TYPE = 'kesearch_extended.record_type';
+    public const RECORD_TYPES = 'kesearch_extended.record_types';
 
     /**
      * Request attribute that keeps page records out of a search that may hold
@@ -48,7 +48,7 @@ final readonly class IndexSearch
      * phrase cannot return arbitrary records while short synonyms still work.
      *
      * @param list<int> $startingPoints
-     * @param string|null $recordType only records of this type, like `page`
+     * @param list<string>|null $recordTypes only records of these types, `file` includes `file:pdf`
      * @param positive-int $page
      * @return list<array<string, mixed>> index rows, the best first
      */
@@ -58,11 +58,11 @@ final readonly class IndexSearch
         int $limit,
         ServerRequestInterface $request,
         bool $keywordsOnly = false,
-        ?string $recordType = null,
+        ?array $recordTypes = null,
         int $page = 1,
         bool $withoutRestrictedContent = false,
     ): array {
-        if ($startingPoints === []) {
+        if ($startingPoints === [] || $recordTypes === []) {
             return [];
         }
         $request = $request->withAttribute(self::REQUIRE_SEARCH_WORD, true);
@@ -72,8 +72,8 @@ final readonly class IndexSearch
         if ($withoutRestrictedContent) {
             $request = $request->withAttribute(self::WITHOUT_RESTRICTED_CONTENT, true);
         }
-        if ($recordType !== null) {
-            $request = $request->withAttribute(self::RECORD_TYPE, $recordType);
+        if ($recordTypes !== null) {
+            $request = $request->withAttribute(self::RECORD_TYPES, $recordTypes);
         }
 
         return GlobalRequest::run($request, fn (): array => array_values($this->searchService->search(new SearchRequest(
