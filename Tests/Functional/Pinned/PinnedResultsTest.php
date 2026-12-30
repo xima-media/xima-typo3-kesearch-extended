@@ -434,6 +434,19 @@ final class PinnedResultsTest extends FunctionalTestCase
         $rows = $this->get(SearchService::class)->search($this->searchRequest('notebook'))->getResults();
 
         self::assertSame(['Kitchen', 'Shoulder bag', 'Notebook fair'], array_column($rows, 'title'));
+        self::assertSame([14, 2, 1], $this->getSearchResultUids());
+    }
+
+    /**
+     * Another extension can name its method like the one of ke_search.
+     *
+     * @return list<int>
+     */
+    private function getSearchResultUids(): array
+    {
+        $rows = $this->get(SearchService::class)->search($this->searchRequest('notebook'))->getResults();
+
+        return array_map(intval(...), array_column($rows, 'uid'));
     }
 
     #[Test]

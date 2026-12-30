@@ -114,7 +114,13 @@ final class PinnedResultsQuery
      */
     private function isSearchForUids(): bool
     {
-        return in_array('getSearchResultUids', array_column(debug_backtrace(DEBUG_BACKTRACE_IGNORE_ARGS), 'function'), true);
+        $calls = array_map(
+            static fn (array $frame): string => ($frame['class'] ?? '') . '::' . $frame['function'],
+            debug_backtrace(DEBUG_BACKTRACE_IGNORE_ARGS)
+        );
+        $queryPartsCall = array_search(Db::class . '::getQueryParts', $calls, true);
+
+        return $queryPartsCall !== false && ($calls[$queryPartsCall + 1] ?? '') === Db::class . '::getSearchResultUids';
     }
 
     private function logUnknownQuery(): void
