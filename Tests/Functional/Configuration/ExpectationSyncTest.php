@@ -80,6 +80,15 @@ final class ExpectationSyncTest extends FunctionalTestCase
         self::assertSame([5, 10], array_column($this->visibleExpectations(), 'max_position'));
     }
 
+    #[Test]
+    public function fieldsOfADisabledExpectationAreNotValidated(): void
+    {
+        $this->sync(self::JOBS);
+
+        self::assertStringContainsString('disabled: jobs@-1', $this->sync("expectations:\n  jobs: { phrase: [], absent: 'no', within: 0, disabled: true }\n"));
+        self::assertSame([], $this->visibleExpectations());
+    }
+
     /**
      * @return \Generator<string, array{string, string}>
      */

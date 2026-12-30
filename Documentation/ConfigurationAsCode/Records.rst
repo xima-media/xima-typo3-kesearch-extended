@@ -14,8 +14,9 @@ What happens to the records
     external source get a new type, and the next full indexing run removes those
     of the old one.
 *   A record from a file that was edited, hidden, moved or deleted in the backend
-    is restored with the next synchronisation. An indexer configuration that a
-    file replaced is left alone once it was moved to another storage folder.
+    is restored with the next synchronisation, a translation also if its filter
+    was renamed in the file. An indexer configuration that a file replaced is
+    left alone once it was moved to another storage folder.
 *   Two changes by hand are reported as an error instead, and nothing of the
     site is written: another option with the tag of an option from a file in the
     same filter, unless the file moves that option, and a new translation in
