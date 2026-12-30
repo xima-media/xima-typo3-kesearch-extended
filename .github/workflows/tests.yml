@@ -85,6 +85,43 @@ jobs:
       - name: Run functional tests
         run: ddev composer test:functional -- ${{ matrix.aim && '--fail-on-skipped' || '' }}
 
+  # The other jobs install the dev packages, which hide a package missing in "require".
+  only-this-extension:
+    name: Only this extension (PHP ${{ matrix.php-version }}, TYPO3 ${{ matrix.typo3-version }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { typo3-version: "13.4", php-version: "8.2" }
+          - { typo3-version: "14.3", php-version: "8.5" }
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ matrix.php-version }}
+          coverage: none
+          extensions: mbstring, xml, ctype, iconv, intl
+
+      - name: Create a project with only this extension
+        run: |
+          mkdir "$RUNNER_TEMP/project"
+          cd "$RUNNER_TEMP/project"
+          composer init --no-interaction --name=xima/only-this-extension
+          composer config allow-plugins.typo3/class-alias-loader true
+          composer config allow-plugins.typo3/cms-composer-installers true
+          composer config repositories.extension "{\"type\": \"path\", \"url\": \"$GITHUB_WORKSPACE\", \"options\": {\"symlink\": false}}"
+          composer require --no-update "xima/xima-typo3-kesearch-extended:@dev"
+          composer update --no-progress --with=typo3/cms-core:"^${{ matrix.typo3-version }}"
+
+      # `typo3 list` succeeds even when the service container cannot be built.
+      - name: Build the service container
+        working-directory: ${{ runner.temp }}/project
+        run: vendor/bin/typo3 cache:warmup
+
   search-expectations:
     name: Search expectations (TYPO3 ${{ matrix.typo3-version }})
     runs-on: ubuntu-latest
