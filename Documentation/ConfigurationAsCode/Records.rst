@@ -101,18 +101,19 @@ What editors see
 ================
 
 ..  figure:: /Images/ManagedRecords.png
-    :alt: List module with the badges "Managed in file" and "Out of sync" on records from files
+    :alt: Records module with the badges "Managed in file" and "Out of sync" on records from files
 
-    File-managed records in the list module
+    File-managed records in the backend module
 
-The list module marks the records of the files with a badge:
+The module :guilabel:`Records` (:guilabel:`List` in TYPO3 13) marks the records
+of the files with a badge:
 
 Managed in file
     The record belongs to a file. The tooltip names it.
 
 Out of sync
     The record was changed since the last import, for example by SQL, a script or
-    a button of the list module. The next synchronisation restores it, and
+    a button of this module. The next synchronisation restores it, and
     :bash:`--dry-run` shows what it changes.
 
 File removed
@@ -128,8 +129,8 @@ as a whole. Records that no file owns are not marked and stay editable.
 In the page properties, :guilabel:`Search ranking factor` is read-only and shows
 :guilabel:`Set in file` with the factor where a file sets it.
 
-ke_search shows indexer configurations from files with its "YAML" badge in the
-backend module "Search (ke_search)".
+ke_search shows indexer configurations from files with its "YAML" badge in its
+backend module :guilabel:`Faceted Search`.
 
 Workspaces and translations
 ===========================

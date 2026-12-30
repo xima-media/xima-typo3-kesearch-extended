@@ -22,11 +22,42 @@ Composer installation
     vendor/bin/typo3 extension:setup
 
 The extension adds columns to :sql:`pages`, :sql:`tt_content`,
-:sql:`tx_kesearch_indexerconfig` and :sql:`tx_kesearch_index`. Search results
-keep their order until you set a :ref:`ranking factor <ranking>`.
+:sql:`tx_kesearch_indexerconfig` and :sql:`tx_kesearch_index`, an index to the
+search statistics of ke_search, and tables of its own. Search results stay as
+they are until you use a feature.
 
-Add the site set ``xima/kesearch-extended`` to switch the ranking factor off per site, see
-:ref:`configuration`.
+Next steps
+==========
+
+#.  Add the site set ``xima/kesearch-extended`` to every site with a search, see
+    :ref:`configuration-site-set`.
+#.  Choose the features and switch them on, see :ref:`configuration`.
+#.  Add the :ref:`commands <configuration-commands>` they need to the scheduler.
+
+If the site already uses ke_search, follow :ref:`migration` instead.
+
+Updating
+========
+
+Read the `changelog
+<https://github.com/xima-media/xima-typo3-kesearch-extended/blob/main/CHANGELOG.md>`__,
+then update the database schema before you flush the caches. Searches can fail
+until then:
+
+..  code-block:: bash
+
+    composer update xima/xima-typo3-kesearch-extended
+    vendor/bin/typo3 extension:setup
+    vendor/bin/typo3 cache:flush
+
+``composer update`` stays within the version constraint of your project. For a new
+major version, replace the first command and raise the constraint, for example:
+
+..  code-block:: bash
+
+    composer require 'xima/xima-typo3-kesearch-extended:^1.0' --with-all-dependencies
+
+With :ref:`word parts <word-parts>` switched on, run a full indexing run as well.
 
 ..  _installation-ai:
 
@@ -42,5 +73,5 @@ search results.
 
     composer require 'b13/aim:^0.5.1'
 
-Without AiM, a feature that needs embeddings fails with a message that names
-the missing package.
+Without AiM, the commands that need it fail with a message that names the missing
+package, and searches answer without the AI features.

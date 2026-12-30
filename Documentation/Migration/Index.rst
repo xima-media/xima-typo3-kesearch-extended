@@ -70,14 +70,30 @@ feature.
         *   -   :ref:`Synonyms <synonyms>`
             -   Create synonym groups in the storage folder of the index.
                 They apply at once.
+        *   -   :ref:`Pinned results <pinned-results>`
+            -   Create them in the storage folder of the index. They apply at
+                once.
         *   -   :ref:`Keywords <keywords>`
             -   Enable :confval:`setting-boost-keywords-enabled`.
+        *   -   :ref:`Freshness <ranking-freshness>`
+            -   Add an entry per index type to
+                :confval:`setting-freshness-types`. It applies at once.
+        *   -   :ref:`Word parts <word-parts>`
+            -   Enable :confval:`extconf-word-parts` for all sites, then run a
+                full indexing run.
         *   -   :ref:`Autocomplete <autocomplete>`
             -   Enable :confval:`setting-autocomplete-enabled`, enter the
                 starting points and add the autocomplete site set.
         *   -   :ref:`Spelling suggestions <spelling>`
             -   Build the vocabulary, add it to the scheduler and enable
                 :confval:`setting-spelling-enabled`.
+        *   -   :ref:`Semantic results <hybrid>`
+            -   Install AiM, calculate the :ref:`embeddings <embeddings>` and
+                enable :confval:`setting-hybrid-enabled`.
+
+    The other features do not change the result list, their chapters describe how
+    to set them up. To keep the result, name the searches you noted as
+    :ref:`search expectations <expectations>`.
 
 ..  _migration-differences:
 
@@ -86,7 +102,12 @@ What changes
 
 Ranking, synonyms and pinned results are on by default
     They only change results once there is a ranking factor other than 1, a
-    synonym group or a pinned result. All other features are off until you switch them on.
+    synonym group or a pinned result. All other features are off until you
+    switch them on.
+
+A new backend module
+    :ref:`Searches without results <zero-results>` reads the statistics ke_search
+    already has. Administrators see it at once, editors need access to it.
 
 Keywords of pages count
     Many sites already have keywords from search engine optimisation. With
@@ -100,13 +121,13 @@ Values are stored in the index
 
 Bigger index table
     The two full-text indexes for keywords make the index table of ke_search
-    bigger, also while keywords are off. The search statistics get an index
-    for frequent search phrases.
+    bigger, also while keywords are off. :ref:`Word parts <word-parts>` make it
+    about five times as big. The search statistics get an index for frequent
+    search phrases.
 
-One more scheduler task
-    Spelling suggestions need the command
-    ``kesearch-extended:vocabulary`` after every indexing run, see
-    :ref:`spelling-vocabulary`.
+More scheduler tasks
+    Some features need a command after every indexing run, see
+    :ref:`configuration-commands`.
 
 ..  _migration-values:
 
@@ -130,31 +151,58 @@ Going back
 ==========
 
 Per site
-    Switch off every setting of the site set, see
-    :ref:`configuration-site-settings`. ke_search then returns the same results
-    with the same scores as without the extension, and all values stay
-    stored.
+    Switch off every feature of the site set, see
+    :ref:`configuration-site-settings`. If :ref:`word parts <word-parts>` are off
+    as well, ke_search then returns the same results with the same scores as
+    without the extension, from the same index: records of
+    :ref:`external sources <external-sources>` are found until you delete their
+    indexer configurations and run a full indexing run. Word
+    parts cannot be switched off for a single site, only for all sites in the
+    extension configuration. All values stay stored.
 
 Uninstalling
-    #.  Remove the sets :guilabel:`ke_search extended` and
-        :guilabel:`ke_search extended: autocomplete script` from the site
-        configurations, and the ``kesearchExtended`` settings from their
-        :file:`settings.yaml`.
-    #.  Delete the scheduler task that runs
-        ``kesearch-extended:vocabulary``.
+    #.  Pause the scheduler task or cron job of the indexer, and delete those that
+        run a ``kesearch-extended:`` command.
+    #.  If you may come back, back up the database, the site configurations and the
+        :file:`kesearch` folders. An export into files is not enough, it leaves
+        out hidden records such as synonym proposals.
+    #.  Delete the content elements
+        :ref:`Most searched pages <most-searched>`.
+    #.  Remove the sets :guilabel:`ke_search extended`,
+        :guilabel:`ke_search extended: autocomplete script` and
+        :guilabel:`ke_search extended: answer script` from the site
+        configurations and from site sets of your own, and the
+        ``kesearchExtended`` settings from their :file:`settings.yaml`.
     #.  Remove the package:
 
         ..  code-block:: bash
 
             composer remove xima/xima-typo3-kesearch-extended
 
-    #.  Open :guilabel:`Admin Tools > Maintenance > Analyze Database Structure`
-        and apply the entries whose names start with
+    #.  If you used :ref:`configuration as code <configuration-as-code>`:
+        ke_search no longer reads the indexer configurations of these files, and
+        a full indexing run removes the index records of a configuration that is
+        gone. Unhide the indexer configurations the files replaced and create the
+        others in the backend. Filters from files stay as ordinary records. Then
+        delete the :file:`kesearch` folders.
+    #.  Delete the indexer configurations of
+        :ref:`external sources <external-sources>`.
+    #.  Open :guilabel:`System > Maintenance > Analyze Database Structure` in
+        TYPO3 14, :guilabel:`Admin Tools > Maintenance > Analyze Database
+        Structure` in TYPO3 13, and apply the entries whose names start with
         ``tx_ximatypo3kesearchextended`` or
-        ``zzz_deleted_tx_ximatypo3kesearchextended``. The first run deletes
-        the indexes and renames the columns and tables, the second one deletes
-        them. This deletes the ranking factors, synonym groups, pinned
-        results and search expectations: export them first if you may come back.
+        ``cache_xima_typo3_kesearch_extended``, also with ``zzz_deleted_`` in
+        front. The first run deletes the indexes and renames the columns and
+        tables, the second one deletes them. This deletes the ranking factors,
+        synonym groups, pinned results and search expectations.
+    #.  If you changed indexer configurations in these steps, start a full
+        indexing run. It removes the records of external sources:
 
-    ke_search works with the index as it is, a new indexing run is not
-    needed.
+        ..  code-block:: bash
+
+            vendor/bin/typo3 ke_search:indexing
+
+    #.  Start the scheduler task or cron job of the indexer again.
+
+    Without changed indexer configurations, ke_search works with the index as it
+    is.

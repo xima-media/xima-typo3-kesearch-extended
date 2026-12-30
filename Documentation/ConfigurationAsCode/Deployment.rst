@@ -77,6 +77,6 @@ here):
         indexer_configurations.pages.startingpoints_recursive: Page 42 does not exist.
 
 A file that is not valid YAML is reported with the message of the parser, and a
-site with files but without ``kesearchExtended.storagePid``, or with the storage
+site with files but without :confval:`setting-storage-pid`, or with the storage
 folder of another site, is reported as ``site <identifier>``. Warnings, such as a
 language the site does not have, do not fail the command.

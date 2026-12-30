@@ -56,8 +56,9 @@ that may process it, for example a local model.
 Status
 ======
 
-With ``typo3/cms-reports`` installed, :guilabel:`System > Reports > Status
-Report` shows whether every index record with text has an embedding of the
+With ``typo3/cms-reports`` installed, the :guilabel:`Status Report` in
+:guilabel:`Administration > Reports` (:guilabel:`System > Reports` in TYPO3 13)
+shows whether every index record with text has an embedding of the
 configured model, and names a missing package, an unsupported database or a
 missing vector column.
 
@@ -70,7 +71,7 @@ TYPO3 cannot declare a ``VECTOR`` column, so the table
 ``tx_ximatypo3kesearchextended_embedding`` comes from the schema update and the
 command adds the column ``embedding`` with its vector index. The database
 analyser of the install tool works with it and proposes nothing to add or
-change. Under :guilabel:`Remove unused fields` it lists the column
+change. Under :guilabel:`Remove unused fields (rename with prefix)` it lists the column
 ``embedding`` and its index: do not select them, because removing them deletes
 all embeddings.
 

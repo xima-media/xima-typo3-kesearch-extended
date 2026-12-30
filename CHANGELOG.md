@@ -9,6 +9,7 @@ All notable changes to this project are documented in this file. The format foll
 ### Changed
 
 - The new manual chapter "Public API" lists the classes, settings, configuration files, commands, HTTP requests and template parts that stay compatible from 1.0.0 on; all other classes are marked as `@internal`. If your code uses one of them, replace it before 1.0.0
+- The manual got one consistent pass: a table of all settings with their defaults, a list of the commands to run regularly, a chapter of its own for AI answers, complete steps for updating and uninstalling, the module names of TYPO3 14 and 13, and new screenshots
 
 ## [0.8.1] - 2026-12-30
 
