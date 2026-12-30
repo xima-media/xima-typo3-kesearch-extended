@@ -27,6 +27,14 @@
                 <source>Also finds the other terms of a synonym group stored with the search index.</source>
                 <target>Findet auch die anderen Begriffe einer Synonymgruppe, die beim Suchindex gespeichert ist.</target>
             </trans-unit>
+            <trans-unit id="settings.kesearchExtended.synonyms.zeroResultProposals">
+                <source>Synonym proposals for searches without results</source>
+                <target>Synonymvorschläge für Suchen ohne Treffer</target>
+            </trans-unit>
+            <trans-unit id="settings.description.kesearchExtended.synonyms.zeroResultProposals">
+                <source>The command kesearch-extended:synonyms also sends phrases that found nothing to the AI provider. Phrases that look like personal data and those on the blocklist of the autocomplete are left out, but names of people cannot be recognised.</source>
+                <target>Der Befehl kesearch-extended:synonyms sendet auch Phrasen ohne Treffer an den KI-Anbieter. Phrasen, die nach personenbezogenen Daten aussehen, und solche auf der Sperrliste der Autovervollständigung werden ausgelassen, Namen von Personen lassen sich aber nicht erkennen.</target>
+            </trans-unit>
             <trans-unit id="settings.kesearchExtended.pinnedResults.enabled">
                 <source>Pinned results</source>
                 <target>Angeheftete Treffer</target>

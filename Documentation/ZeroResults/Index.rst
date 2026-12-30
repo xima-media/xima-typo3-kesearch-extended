@@ -39,6 +39,9 @@ Using the module
     Dismiss
         Hides the phrase, see below.
 
+AI can propose synonym groups for these phrases, see
+:ref:`synonym-proposals-zero-results`.
+
 A phrase stays in the list until it is dismissed, also after a synonym group or
 keyword has been added: the statistics keep the earlier searches.
 

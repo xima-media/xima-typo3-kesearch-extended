@@ -159,6 +159,14 @@
                 <source>AI proposal for "%1$s", model %2$s</source>
                 <target>KI-Vorschlag zu „%1$s“, Modell %2$s</target>
             </trans-unit>
+            <trans-unit id="tx_ximatypo3kesearchextended_synonym.proposal_label.without_results">
+                <source>AI proposal for "%1$s", a search without results, model %2$s</source>
+                <target>KI-Vorschlag zu „%1$s“, einer Suche ohne Treffer, Modell %2$s</target>
+            </trans-unit>
+            <trans-unit id="tx_ximatypo3kesearchextended_synonym.without_results">
+                <source>Proposed for a search without results</source>
+                <target>Vorgeschlagen für eine Suche ohne Treffer</target>
+            </trans-unit>
             <trans-unit id="managed.managed">
                 <source>Managed in file</source>
                 <target>In Datei verwaltet</target>

@@ -51,6 +51,7 @@ final class FeatureSettingsTest extends FunctionalTestCase
             [
                 FeatureSettings::RANKING_FACTOR,
                 FeatureSettings::SYNONYMS,
+                FeatureSettings::SYNONYMS_ZERO_RESULT_PROPOSALS,
                 FeatureSettings::PINNED_RESULTS,
                 FeatureSettings::BOOST_KEYWORDS,
                 FeatureSettings::BOOST_KEYWORDS_WEIGHT,
@@ -120,6 +121,7 @@ final class FeatureSettingsTest extends FunctionalTestCase
             [
                 FeatureSettings::RANKING_FACTOR => $featureSettings->isRankingFactorEnabled(),
                 FeatureSettings::SYNONYMS => $featureSettings->isSynonymsEnabled(),
+                FeatureSettings::SYNONYMS_ZERO_RESULT_PROPOSALS => $featureSettings->isZeroResultProposalsEnabled(),
                 FeatureSettings::PINNED_RESULTS => $featureSettings->isPinnedResultsEnabled(),
                 FeatureSettings::BOOST_KEYWORDS => $featureSettings->isBoostKeywordsEnabled(),
                 FeatureSettings::BOOST_KEYWORDS_WEIGHT => $featureSettings->getBoostKeywordsWeight(),

@@ -107,11 +107,12 @@ final class ProposeSynonymsCommand extends Command
         if ($run->dryRun || $io->isVerbose()) {
             foreach ($run->proposals as $proposal) {
                 $io->writeln(sprintf(
-                    'Page %d, language %d: %s → %s',
+                    'Page %d, language %d: %s → %s%s',
                     $proposal->pageId,
                     $proposal->languageId,
                     $proposal->phrase,
                     implode(', ', $proposal->synonyms),
+                    $proposal->withoutResults ? ' (search without results)' : '',
                 ));
             }
         }

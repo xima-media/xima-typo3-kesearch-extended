@@ -53,6 +53,16 @@ site configuration module, category :guilabel:`ke_search extended`.
     Label :guilabel:`Synonyms`. Searches also find the other terms of a
     :ref:`synonym group <synonyms>`. Without synonym groups nothing changes.
 
+..  confval:: kesearchExtended.synonyms.zeroResultProposals
+    :name: setting-synonyms-zero-result-proposals
+    :type: bool
+    :default: false
+
+    Label :guilabel:`Synonym proposals for searches without results`. The
+    command ``kesearch-extended:synonyms`` also sends phrases that found nothing
+    to the AI provider. Read the :ref:`rules and their limits
+    <synonym-proposals-zero-results>` first: names of people are not recognised.
+
 ..  confval:: kesearchExtended.storagePid
     :name: setting-storage-pid
     :type: int

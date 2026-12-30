@@ -26,10 +26,16 @@ use TYPO3\CMS\Core\Utility\GeneralUtility;
 use TYPO3\TestingFramework\Core\Functional\FunctionalTestCase;
 use Xima\XimaTypo3KesearchExtended\Command\ProposeSynonymsCommand;
 use Xima\XimaTypo3KesearchExtended\Configuration\FeatureSettings;
+use Xima\XimaTypo3KesearchExtended\Query\IndexSearch;
+use Xima\XimaTypo3KesearchExtended\Ranking\RankingField;
+use Xima\XimaTypo3KesearchExtended\Statistics\ZeroResultPhraseRepository;
+use Xima\XimaTypo3KesearchExtended\Suggestion\Vocabulary;
 use Xima\XimaTypo3KesearchExtended\Synonym\SynonymRepository;
 use Xima\XimaTypo3KesearchExtended\Tests\Functional\Configuration\SiteTrait;
 use Xima\XimaTypo3KesearchExtended\Tests\Functional\Fixtures\RecordingConversationProvider;
 use Xima\XimaTypo3KesearchExtended\Tests\Functional\Query\SearchIndexTrait;
+use Xima\XimaTypo3KesearchExtended\Tests\Functional\Statistics\SearchStatisticsTrait;
+use Xima\XimaTypo3KesearchExtended\WordParts\WordParts;
 
 /**
  * The fixture has three phrases the autocomplete could suggest for language 0:
@@ -39,7 +45,10 @@ use Xima\XimaTypo3KesearchExtended\Tests\Functional\Query\SearchIndexTrait;
 final class ProposeSynonymsTest extends FunctionalTestCase
 {
     use SearchIndexTrait;
+    use SearchStatisticsTrait;
     use SiteTrait;
+
+    private const FREQUENT_PHRASES = ['notebook bag', 'notebook fair', 'notebook guide'];
 
     protected array $coreExtensionsToLoad = [
         'typo3/cms-backend',
@@ -320,6 +329,198 @@ final class ProposeSynonymsTest extends FunctionalTestCase
         self::assertSame([], $this->provider->requests);
     }
 
+    #[Test]
+    public function phrasesWithoutResultsStayOnTheServerByDefault(): void
+    {
+        $this->searchOnDays('laptop sleeve', [1, 2, 9]);
+
+        $this->propose(['--language' => '0']);
+
+        self::assertSame(self::FREQUENT_PHRASES, $this->askedPhrases());
+    }
+
+    #[Test]
+    public function phrasesWithoutResultsFollowTheFrequentOnesWithinTheSameLimit(): void
+    {
+        $this->allowZeroResultProposals();
+        $this->searchOnDays('laptop sleeve', [1, 2, 3, 9]);
+        $this->searchOnDays('docking station', [1, 2, 9]);
+
+        $this->propose(['--language' => '0', '--limit' => '4']);
+        self::assertSame([...self::FREQUENT_PHRASES, 'laptop sleeve'], $this->askedPhrases());
+
+        $this->propose(['--language' => '0', '--limit' => '4']);
+        $this->propose(['--language' => '0', '--limit' => '4']);
+        self::assertSame([...self::FREQUENT_PHRASES, 'laptop sleeve', 'docking station'], $this->askedPhrases());
+    }
+
+    #[Test]
+    public function phrasesWithoutResultsNeedTheThresholdOfTheReportAndNoDismissal(): void
+    {
+        $this->allowZeroResultProposals();
+        $this->searchOnDays('laptop sleeve', [1, 2, 9]);
+        $this->searchOnDays('docking station', [1, 9]);
+        $this->searchOnDays('dismissed phrase', [1, 2, 9]);
+        $this->get(ZeroResultPhraseRepository::class)->dismiss(20, 0, 'dismissed phrase');
+
+        $this->propose(['--language' => '0']);
+
+        self::assertSame([...self::FREQUENT_PHRASES, 'laptop sleeve'], $this->askedPhrases());
+    }
+
+    #[Test]
+    public function onlySearchesOnPagesAnAnonymousVisitorMayOpenCount(): void
+    {
+        $this->allowZeroResultProposals();
+        $pages = $this->getConnectionPool()->getConnectionForTable('pages');
+        $pages->update('pages', ['fe_group' => '1'], ['uid' => 5]);
+        $pages->update('pages', ['hidden' => 1], ['uid' => 6]);
+        $pages->update('pages', ['fe_group' => '1', 'extendToSubpages' => 1], ['uid' => 7]);
+        $pages->update('pages', ['pid' => 7], ['uid' => 8]);
+        $this->searchOnDays('laptop sleeve', [1, 2, 9]);
+        $this->searchOnDays('members area', [1, 2, 9], page: 5);
+        $this->searchOnDays('hidden area', [1, 2, 9], page: 6);
+        $this->searchOnDays('members subpage', [1, 2, 9], page: 8);
+        $this->searchOnDays('other website', [1, 2, 9], page: 52);
+        $this->searchOnDays('unknown origin', [1, 2, 9], page: null);
+        $this->searchOnDays('mostly members', [1, 2]);
+        $this->searchOnDays('mostly members', [3, 9], page: 5);
+
+        $this->propose(['--language' => '0']);
+
+        self::assertSame([...self::FREQUENT_PHRASES, 'laptop sleeve'], $this->askedPhrases());
+    }
+
+    #[Test]
+    public function theSearchPageHasToBeVisibleInTheLanguageOfTheSearch(): void
+    {
+        $this->allowZeroResultProposals();
+        $this->searchOnDays('laptophülle', [1, 2, 9], language: 1);
+        $this->searchOnDays('dockingstation', [1, 2, 9], language: 1, page: 4);
+
+        $this->propose(['--language' => '1']);
+
+        self::assertContains('laptophülle', $this->askedPhrases());
+        self::assertNotContains('dockingstation', $this->askedPhrases());
+    }
+
+    #[Test]
+    public function blockedPhrasesAndPersonalDataAreNeverSent(): void
+    {
+        $this->allowZeroResultProposals([FeatureSettings::AUTOCOMPLETE_PHRASES_BLOCKLIST => ['salary', 'secret project']]);
+        foreach (['salary table', 'secret "project"', 'erika@example.com', 'https://example.com/profile', 'call 0351 123 45 67', 'laptop sleeve'] as $phrase) {
+            $this->searchOnDays($phrase, [1, 2, 9]);
+        }
+
+        $this->propose(['--language' => '0']);
+
+        self::assertSame([...self::FREQUENT_PHRASES, 'laptop sleeve'], $this->askedPhrases());
+    }
+
+    #[Test]
+    public function phrasesTheSpellingSuggestionCorrectsAreSkipped(): void
+    {
+        $this->allowZeroResultProposals();
+        $this->getConnectionPool()->getConnectionForTable(Vocabulary::TABLE)
+            ->insert(Vocabulary::TABLE, ['pid' => 20, 'language' => 0, 'word' => 'notebook', 'records' => 5]);
+        $this->searchOnDays('notebok', [1, 2, 9]);
+        $this->searchOnDays('laptop sleeve', [1, 2, 9]);
+
+        $this->propose(['--language' => '0']);
+
+        self::assertSame([...self::FREQUENT_PHRASES, 'laptop sleeve'], $this->askedPhrases());
+    }
+
+    #[Test]
+    public function aProposalWithoutAFindableTermIsNotStoredAndNotAskedAgain(): void
+    {
+        $this->allowZeroResultProposals();
+        $this->propose(['--language' => '0']);
+        $this->provider->requests = [];
+        // The words of "bag notebook" are found, but the search looks for the term as a phrase.
+        $this->provider->chunks = ['["ultrabook", "bag notebook", "members"]'];
+        $this->searchOnDays('laptop sleeve', [1, 2, 9]);
+
+        $this->propose(['--language' => '0']);
+        $this->propose(['--language' => '0']);
+
+        self::assertSame(['laptop sleeve'], $this->askedPhrases());
+        self::assertSame([], $this->storedGroups());
+    }
+
+    #[Test]
+    public function aTermFoundByKeywordsOrWordPartsIsFindableIfTheSiteSearchesThem(): void
+    {
+        $index = $this->getConnectionPool()->getConnectionForTable(IndexSearch::TABLE);
+        $index->update(IndexSearch::TABLE, [RankingField::KEYWORDS => 'ultrabook', WordParts::COLUMN => 'netbook'], ['uid' => 1]);
+        $this->allowZeroResultProposals();
+        $this->propose(['--language' => '0']);
+        $this->searchOnDays('laptop sleeve', [1, 2, 9]);
+
+        $this->provider->chunks = ['["ultrabook", "netbook"]'];
+        self::assertStringContainsString(' 0 proposals', $this->propose(['--language' => '0', '--dry-run' => true]));
+
+        $this->allowZeroResultProposals([FeatureSettings::BOOST_KEYWORDS => true]);
+        self::assertStringContainsString(' 1 proposals', $this->propose(['--language' => '0', '--dry-run' => true]));
+
+        $this->allowZeroResultProposals();
+        $GLOBALS['TYPO3_CONF_VARS']['EXTENSIONS']['xima_typo3_kesearch_extended']['wordParts'] = '1';
+        self::assertStringContainsString(' 1 proposals', $this->propose(['--language' => '0', '--dry-run' => true]));
+    }
+
+    #[Test]
+    public function dryRunNamesTheSearchWithoutResults(): void
+    {
+        $this->allowZeroResultProposals();
+        $this->propose(['--language' => '0']);
+        $this->provider->chunks = ['["ultrabook", "notebook bag"]'];
+        $this->searchOnDays('laptop sleeve', [1, 2, 9]);
+
+        self::assertStringContainsString(
+            'laptop sleeve → ultrabook, notebook bag (search without results)',
+            $this->propose(['--language' => '0', '--dry-run' => true]),
+        );
+        self::assertSame([], $this->storedGroups());
+    }
+
+    #[Test]
+    public function theRecordNamesTheSearchWithoutResults(): void
+    {
+        $this->allowZeroResultProposals();
+        $this->propose(['--language' => '0']);
+        $this->provider->chunks = ['["ultrabook", "notebook bag"]'];
+        $this->searchOnDays('laptop sleeve', [1, 2, 9]);
+
+        $this->propose(['--language' => '0']);
+
+        $groups = $this->storedGroups();
+        self::assertCount(1, $groups);
+        self::assertEquals(
+            ['pid' => 20, 'terms' => "laptop sleeve\nultrabook\nnotebook bag", 'hidden' => 1, 'without_results' => 1],
+            array_intersect_key($groups[0], array_flip(['pid', 'terms', 'hidden', 'without_results'])),
+        );
+        $GLOBALS['LANG'] = $this->get(LanguageServiceFactory::class)->create('default');
+        self::assertSame(
+            'laptop sleeve, ultrabook, notebook bag [AI proposal for "laptop sleeve", a search without results, model demo-model]',
+            BackendUtility::getRecordTitle(SynonymRepository::TABLE, $groups[0]),
+        );
+        self::assertSame(['source_phrase', 'without_results', 'ai_model'], $this->originFieldsOfTheForm((int)$groups[0]['uid']));
+    }
+
+    /**
+     * @param array<string, mixed> $settings
+     */
+    private function allowZeroResultProposals(array $settings = []): void
+    {
+        $this->removeSites();
+        $this->createSite('zero-results-' . md5(serialize($settings)), 1, [
+            FeatureSettings::AUTOCOMPLETE_STARTING_POINTS => '20',
+            FeatureSettings::SYNONYMS_ZERO_RESULT_PROPOSALS => true,
+            ...$settings,
+        ]);
+        $this->createSite('other', 50, []);
+    }
+
     /**
      * @param array<string, string|bool> $options
      */
@@ -348,7 +549,7 @@ final class ProposeSynonymsTest extends FunctionalTestCase
             GeneralUtility::makeInstance(TcaDatabaseRecord::class),
         );
 
-        return array_values(array_intersect(['source_phrase', 'ai_model'], array_keys($formData['processedTca']['columns'])));
+        return array_values(array_intersect(['source_phrase', 'without_results', 'ai_model'], array_keys($formData['processedTca']['columns'])));
     }
 
     private function removeSites(): void

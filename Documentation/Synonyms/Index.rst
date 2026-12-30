@@ -37,7 +37,8 @@ Reviewing AI proposals
 If an integrator has set up :ref:`synonym proposals
 <synonym-proposals-setup>`, new hidden groups appear in the folder. Their title
 ends with "AI proposal for" and the search phrase and model, and the tab
-:guilabel:`AI proposal` of the record shows both.
+:guilabel:`AI proposal` of the record shows both. Title and tab also say if the
+phrase was a search without results.
 
 A proposal has no effect while it is hidden. Check its terms, change them if
 needed, and unhide the group to activate it. Delete it to reject it; the phrase
@@ -107,6 +108,58 @@ Rejected and answered phrases
     one row per starting point: to have it proposed again, delete its rows of
     that language on the site's starting points, and remove the phrase from any
     group there that still contains it.
+
+..  _synonym-proposals-zero-results:
+
+Proposals for searches without results
+--------------------------------------
+
+With the site setting :confval:`setting-synonyms-zero-result-proposals` the same
+command also asks for phrases that found nothing, after the frequent phrases of
+each language and within the same ``--limit``. It is off by default, because no
+public content vouches for these phrases: they contain more typing errors and
+may contain personal data.
+
+A phrase is sent only if all of these rules allow it:
+
+*   It follows the rules of the report :ref:`Searches without results
+    <zero-results>`: it was searched on enough days and is not dismissed. The
+    report lists only 100 phrases per starting point, the command has no such
+    limit.
+*   Its starting point is in ``kesearchExtended.autocomplete.startingPoints``.
+*   Only searches on pages of the site count that an anonymous visitor may open
+    now, in the language of the search.
+*   It contains no entry of ``kesearchExtended.autocomplete.phrases.blocklist``.
+*   It contains no ``@``, also written as ``(at)``, ``[at]`` or ``%40``.
+*   It contains no ``://`` and no dot between a letter or digit and two letters.
+    This leaves out URLs, domains and names like ``first.last``, but also
+    "node.js".
+*   It has at most four digits altogether. This leaves out phone and account
+    numbers, dates of birth and postcodes.
+*   It has at most four words.
+*   The :ref:`spelling suggestion <spelling>` corrects none of its words, also
+    if the suggestion is switched off for the site. This needs the vocabulary:
+    without a run of ``kesearch-extended:vocabulary``, misspelled phrases are
+    sent.
+
+These rules are for phrases without public content. A phrase whose words all
+occur in one public record is a frequent phrase, as with the setting off, even
+if its own search found nothing, for example because of an operator like ``-``.
+
+..  warning::
+    The rules look at the form of a phrase only. They do not recognise names of
+    people, short numbers or health and other sensitive topics. They also do not
+    know who searched: searches of logged-in visitors on a public page count,
+    and so do searches made while a page that is public now was still protected.
+    Leave the setting off if such phrases must not reach the provider, or add
+    the words to the blocklist.
+
+A proposal is stored only if the search finds public content for at least one of
+the proposed terms on the starting points of the site and in the language.
+Without one, the phrase still counts as answered and is not sent again. If a
+site has several search plugins with different starting points, the content can
+be in a folder that the plugin of the original search does not cover, so check
+the proposal there. The check reads the index as of the last indexing run.
 
 Which groups apply
 ==================

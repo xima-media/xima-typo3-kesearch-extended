@@ -24,9 +24,12 @@ use Xima\XimaTypo3KesearchExtended\Backend\ZeroResults\ZeroResultReport;
 use Xima\XimaTypo3KesearchExtended\Configuration\FeatureSettings;
 use Xima\XimaTypo3KesearchExtended\Statistics\ZeroResultPhraseRepository;
 use Xima\XimaTypo3KesearchExtended\Synonym\SynonymRepository;
+use Xima\XimaTypo3KesearchExtended\Tests\Functional\Statistics\SearchStatisticsTrait;
 
 final class ZeroResultReportTest extends FunctionalTestCase
 {
+    use SearchStatisticsTrait;
+
     private const DAY = 86400;
     private const ADMIN = 1;
     private const EDITOR = 2;
@@ -34,7 +37,6 @@ final class ZeroResultReportTest extends FunctionalTestCase
     private const STORAGE = 20;
     private const READ_ONLY_STORAGE = 21;
     private const OTHER_STORAGE = 60;
-    private const SEARCH_PAGE = 2;
     private const MEMBER_SEARCH_PAGE = 3;
     private const KEYWORD_PAGE = 4;
     private const READ_ONLY_PAGE = 5;
@@ -270,44 +272,6 @@ final class ZeroResultReportTest extends FunctionalTestCase
         self::assertFalse($report->dismiss($GLOBALS['BE_USER'], $this->zeroSite(), self::STORAGE, 0, 'members only'));
         self::assertSame(['read only'], $this->phrases($this->report(self::EDITOR)));
         self::assertSame(['members only', 'read only'], $this->phrases($this->report(self::ADMIN)));
-    }
-
-    /**
-     * @param list<int> $daysAgo
-     */
-    private function searchOnDays(string $phrase, array $daysAgo, int $language = 0, int $startingPoint = self::STORAGE, ?int $page = self::SEARCH_PAGE, int $hits = 0): void
-    {
-        foreach ($daysAgo as $days) {
-            $this->search($phrase, time() - $days * self::DAY, $language, $startingPoint, $page, $hits);
-        }
-    }
-
-    /**
-     * Writes the rows ke_search writes for a search: the phrase on the first
-     * starting point and each word with the page of the plugin.
-     */
-    private function search(string $phrase, int $tstamp, int $language = 0, int $startingPoint = self::STORAGE, ?int $page = self::SEARCH_PAGE, int $hits = 0): void
-    {
-        $this->getConnectionPool()->getConnectionForTable('tx_kesearch_stat_search')->insert('tx_kesearch_stat_search', [
-            'pid' => $startingPoint,
-            'searchphrase' => $phrase,
-            'tstamp' => $tstamp,
-            'hits' => $hits,
-            'language' => $language,
-        ]);
-        if ($page === null) {
-            return;
-        }
-        foreach (explode(' ', $phrase) as $word) {
-            $this->getConnectionPool()->getConnectionForTable('tx_kesearch_stat_word')->insert('tx_kesearch_stat_word', [
-                'pid' => $startingPoint,
-                'word' => $word,
-                'tstamp' => $tstamp + 1,
-                'pageid' => $page,
-                'resultsfound' => $hits > 0 ? 1 : 0,
-                'language' => $language,
-            ]);
-        }
     }
 
     private function ageDismissals(int $days): void
