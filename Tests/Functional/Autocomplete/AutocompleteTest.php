@@ -304,12 +304,12 @@ final class AutocompleteTest extends FunctionalTestCase
     {
         $this->writeSite('autocomplete', 1, self::BASE, self::PHRASES_ENABLED);
         $this->getConnectionPool()->getConnectionForTable('tx_kesearch_index')
-            ->insert('tx_kesearch_index', ['pid' => 20, 'title' => "Museum de\u{301}butant e\u{301}t\u{e9}", 'type' => 'page', 'targetpid' => 3, 'fe_group' => '']);
-        foreach (['museum de', "museum de\u{301}butant", "museum e\u{301}t\u{e9}"] as $phrase) {
+            ->insert('tx_kesearch_index', ['pid' => 20, 'title' => "Museum de\u{301}butant e\u{301}te\u{301}", 'type' => 'page', 'targetpid' => 3, 'fe_group' => '']);
+        foreach (['museum de', "museum de\u{301}butant", 'museum été'] as $phrase) {
             $this->searchOnDays($phrase, [1, 2, 9]);
         }
 
-        self::assertEqualsCanonicalizing(["museum de\u{301}butant", "museum e\u{301}t\u{e9}"], $this->phrases(self::BASE, 'museum'));
+        self::assertEqualsCanonicalizing(["museum de\u{301}butant", 'museum été'], $this->phrases(self::BASE, 'museum'));
     }
 
     #[Test]

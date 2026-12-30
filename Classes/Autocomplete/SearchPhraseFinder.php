@@ -231,13 +231,26 @@ final readonly class SearchPhraseFinder
                 ...$publicConstraints,
                 ...array_map(
                     static fn (string $word): string => 'CONCAT_WS(\' \', ' . $matchColumns . ') REGEXP '
-                        . $queryBuilder->createNamedParameter('(?<![' . self::WORD_CHARACTERS . '])' . $word . '(?![' . self::WORD_CHARACTERS . '])'),
+                        . $queryBuilder->createNamedParameter(self::wholeWordPattern($word)),
                     array_values($wholeWords),
                 ),
             )
             ->setMaxResults(1)
             ->executeQuery()
             ->fetchOne() !== false;
+    }
+
+    /**
+     * Texts of files often have accents as combining marks, typed words do not.
+     */
+    private static function wholeWordPattern(string $word): string
+    {
+        return sprintf(
+            '(?<![%1$s])(?:%2$s|%3$s)(?![%1$s])',
+            self::WORD_CHARACTERS,
+            \Normalizer::normalize($word, \Normalizer::FORM_C),
+            \Normalizer::normalize($word, \Normalizer::FORM_D),
+        );
     }
 
     private function getMinWordLength(): int
