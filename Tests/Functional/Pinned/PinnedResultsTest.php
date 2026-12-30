@@ -410,11 +410,25 @@ final class PinnedResultsTest extends FunctionalTestCase
         self::assertSame($uids, $searchService->searchUids($this->pagedRequest(1, $sorting)));
     }
 
+    /**
+     * @return \Generator<string, array{bool}>
+     */
+    public static function hookOrderProvider(): \Generator
+    {
+        yield 'before this extension' => [true];
+        yield 'after this extension' => [false];
+    }
+
     #[Test]
-    public function pinnedResultsComeFirstIfAnotherExtensionJoinsATable(): void
+    #[DataProvider('hookOrderProvider')]
+    public function pinnedResultsComeFirstIfAnotherExtensionJoinsATable(bool $before): void
     {
         $this->getConnectionPool()->getConnectionForTable('be_users')->insert('be_users', ['uid' => 1, 'username' => 'editor']);
-        $this->registerHookBeforeExtension(JoinTableHook::class);
+        if ($before) {
+            $this->registerHookBeforeExtension(JoinTableHook::class);
+        } else {
+            $GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['ke_search']['getQueryParts'][] = JoinTableHook::class;
+        }
         $this->pin('notebook', [self::KITCHEN, self::SHOULDER_BAG]);
 
         $rows = $this->get(SearchService::class)->search($this->searchRequest('notebook'))->getResults();

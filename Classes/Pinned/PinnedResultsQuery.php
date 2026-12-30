@@ -92,9 +92,7 @@ final class PinnedResultsQuery
         $pinnedPosition = sprintf('FIELD(%s.uid, %s)', self::TABLE, implode(',', array_reverse($pinned)));
         $queryParts['SELECT'] .= ', ' . $pinnedPosition . ' AS ' . self::COLUMN;
         if (trim((string)($queryParts['ORDERBY'] ?? '')) !== '') {
-            // SearchService::searchUids() drops the column added above, so sort by the uid. ke_search splits each entry
-            // at the space into a quoted column and the rest. With a table joined by another hook "uid" is ambiguous.
-            $pinnedFirst = ($queryParts['JOIN'] ?? []) === []
+            $pinnedFirst = $this->isSearchForUids()
                 ? array_map(static fn (int $uid): string => 'uid <>' . $uid, $pinned)
                 : [self::COLUMN . ' desc'];
             $queryParts['ORDERBY'] = implode(', ', [...$pinnedFirst, $queryParts['ORDERBY']]);
@@ -106,6 +104,17 @@ final class PinnedResultsQuery
         }
 
         return $queryParts;
+    }
+
+    /**
+     * SearchService::searchUids() selects only the uid, so its sorting cannot use
+     * the column of the pinned results. ke_search does not tell hooks which of its
+     * methods runs. The uid does not suit the other searches: it is ambiguous if
+     * another hook joins a table, and ke_search changes the case of a table name.
+     */
+    private function isSearchForUids(): bool
+    {
+        return in_array('getSearchResultUids', array_column(debug_backtrace(DEBUG_BACKTRACE_IGNORE_ARGS), 'function'), true);
     }
 
     private function logUnknownQuery(): void
