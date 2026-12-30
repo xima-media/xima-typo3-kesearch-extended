@@ -122,9 +122,9 @@ final readonly class ChangePlanner
 
             // A parent that was removed from the database is still known by its tracked uid.
             $parentUid = (int)($parent['uid'] ?? $own[$record->parent]['record_uid'] ?? 0);
-            // A retired translation can belong to another option of the same tag.
+            // A retired translation can belong to another option of the same tag, or an editor gave it another language.
             if ($tracked !== null && $record->parent !== '' && $record->language > 0 && $tracked['source_file'] === ''
-                && (int)($current['l10n_parent'] ?? $tracked['parent_uid']) !== $parentUid
+                && ((int)($current['l10n_parent'] ?? $tracked['parent_uid']) !== $parentUid || $this->isReusedByHand($tracked))
             ) {
                 $uid = (int)$tracked['record_uid'];
                 $removed[$table][$uid] = $tracked;

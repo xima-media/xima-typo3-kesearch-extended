@@ -1311,26 +1311,30 @@ final class FilterSyncTest extends FunctionalTestCase
      * @param array<string, int> $reuse
      */
     #[Test]
-    #[TestWith([['l10n_parent' => 7]])]
-    #[TestWith([['sys_language_uid' => 2]])]
-    public function deletedTranslationAnEditorReusedStaysAsItIs(array $reuse): void
+    #[TestWith(['subject', ['l10n_parent' => 7, 'deleted' => 1]])]
+    #[TestWith(['subject', ['sys_language_uid' => 2, 'deleted' => 1]])]
+    #[TestWith(['topic', ['l10n_parent' => 7, 'deleted' => 1]])]
+    #[TestWith(['topic', ['sys_language_uid' => 2, 'deleted' => 1]])]
+    #[TestWith(['topic', ['sys_language_uid' => 2, 'hidden' => 0]])]
+    public function retiredTranslationAnEditorReusedStaysAsItIs(string $key, array $reuse): void
     {
         $translated = str_replace("    title: 'Topic'", "    title: 'Topic'\n    translations: { de: { title: 'Thema' } }", self::TOPIC);
         $this->createSiteWithFile($translated);
         $this->sync();
         $translation = array_column($this->filters(), 'uid', 'title')['Thema'];
-        $this->writeFile(str_replace('  topic:', '  subject:', self::TOPIC));
+        $this->writeFile(str_replace('  topic:', '  ' . $key . ':', self::TOPIC));
         $this->sync();
         $this->addFilter(7, 'Other', '');
-        $this->getConnectionPool()->getConnectionForTable(FilterRecords::TABLE)->update(FilterRecords::TABLE, ['title' => 'By hand', 'deleted' => 1, ...$reuse], ['uid' => $translation]);
-        $identify = fn (): array => array_intersect_key(array_column($this->filters(), null, 'uid')[$translation], array_flip(['title', 'deleted', 'l10n_parent', 'sys_language_uid']));
+        $this->getConnectionPool()->getConnectionForTable(FilterRecords::TABLE)->update(FilterRecords::TABLE, ['title' => 'By hand', ...$reuse], ['uid' => $translation]);
+        $identify = fn (): array => array_intersect_key(array_column($this->filters(), null, 'uid')[$translation], array_flip(['title', 'deleted', 'hidden', 'l10n_parent', 'sys_language_uid']));
         $reused = $identify();
 
-        $this->writeFile(str_replace('  topic:', '  subject:', $translated));
+        $this->writeFile(str_replace('  topic:', '  ' . $key . ':', $translated));
         $this->sync();
 
         self::assertSame($reused, $identify());
         self::assertContains('Thema', array_column($this->filters(), 'title'));
+        self::assertStringContainsString('Nothing to change.', $this->sync());
     }
 
     #[Test]
