@@ -311,6 +311,71 @@ final class PinnedResultsTest extends FunctionalTestCase
         self::assertCount(1, $this->get(PinnedResults::class)->find('notebook', [20, 30], 0));
     }
 
+    /**
+     * @return \Generator<string, array{list<string>}>
+     */
+    public static function severalIndexRowsProvider(): \Generator
+    {
+        yield 'the search finds every pinned record' => [[self::SHOULDER_BAG]];
+        yield 'the search does not find every pinned record' => [[self::SHOULDER_BAG, self::KITCHEN]];
+    }
+
+    /**
+     * @param list<string> $records
+     */
+    #[Test]
+    #[DataProvider('severalIndexRowsProvider')]
+    public function recordIndexedInSeveralFoldersIsListedAndCountedOnce(array $records): void
+    {
+        $this->pin('notebook', $records);
+        $titles = array_keys($this->searchResults('notebook'));
+        $tagCounts = $this->tagCounts('notebook');
+        $index = $this->getConnectionPool()->getConnectionForTable(self::INDEX);
+        $index->insert(self::INDEX, ['pid' => 30, 'title' => 'Shoulder bag', 'content' => 'Fits a notebook', 'type' => 'page', 'tags' => '#product#', 'targetpid' => '102']);
+        $index->insert(self::INDEX, ['pid' => 30, 'title' => 'Kitchen', 'content' => 'Text', 'type' => 'page', 'tags' => '#product#', 'targetpid' => '114']);
+
+        $result = $this->get(SearchService::class)->search($this->searchRequest('notebook', [], '20,30'));
+
+        self::assertSame($titles, array_column($result->getResults(), 'title'));
+        self::assertSame(count($titles), $result->getTotalCount());
+        self::assertSame($tagCounts, $this->tagCounts('notebook', [], '20,30'));
+    }
+
+    #[Test]
+    public function recordWithSeveralIndexRowsStaysAsItIsWithoutAPin(): void
+    {
+        $this->getConnectionPool()->getConnectionForTable(self::INDEX)
+            ->insert(self::INDEX, ['pid' => 30, 'title' => 'Shoulder bag', 'content' => 'Fits a notebook', 'type' => 'page', 'tags' => '#product#', 'targetpid' => '102']);
+        $this->pin('notebook sale', [self::SHOULDER_BAG]);
+
+        $titles = array_column($this->get(SearchService::class)->search($this->searchRequest('notebook', [], '20,30'))->getResults(), 'title');
+
+        self::assertCount(2, array_keys($titles, 'Shoulder bag', true));
+    }
+
+    #[Test]
+    public function pinnedResultsComeFirstWithoutAnySorting(): void
+    {
+        $this->pin('notebook', [self::KITCHEN, self::SHOULDER_BAG]);
+
+        $titles = [];
+        foreach ([1, 2] as $page) {
+            $result = $this->get(SearchService::class)->search($this->pagedRequest($page, ''));
+            self::assertSame(3, $result->getTotalCount());
+            $titles[] = array_column($result->getResults(), 'title');
+        }
+
+        self::assertSame([['Kitchen', 'Shoulder bag'], ['Notebook fair']], $titles);
+    }
+
+    #[Test]
+    public function searchUidsReturnsPinnedResultsFirstWithoutAnySorting(): void
+    {
+        $this->pin('notebook', [self::KITCHEN, self::SHOULDER_BAG]);
+
+        self::assertSame([14, 2, 1], $this->get(SearchService::class)->searchUids($this->pagedRequest(1, '')));
+    }
+
     #[Test]
     public function finalQueryKeepsTheAccessConditions(): void
     {

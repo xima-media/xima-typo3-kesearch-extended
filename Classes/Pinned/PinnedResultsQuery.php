@@ -63,16 +63,18 @@ final class PinnedResultsQuery
             }
             $where = substr_replace($where, '1=1', $position, strlen($keywordMatch));
         }
-        $pinned = $this->pinnedResults->findForSearch(
+        $pinnedRows = $this->pinnedResults->findForSearch(
             $searchWord,
             $db->searchContext,
             (int)$this->context->getPropertyFromAspect('language', 'id', 0),
             $where,
         );
         $isExclusive = $this->isExclusive($db);
-        if ($pinned === []) {
+        if ($pinnedRows === []) {
             return $isExclusive ? ['WHERE' => '1 = 0'] + $queryParts : $queryParts;
         }
+        $pinned = array_map(min(...), $pinnedRows);
+        $duplicates = array_diff(array_merge(...$pinnedRows), $pinned);
 
         // An OR with the pinned uids would keep MySQL from using the FULLTEXT index.
         $found = $isExclusive ? [] : array_map(intval(...), $this->connectionPool->getConnectionForTable(self::TABLE)
@@ -80,13 +82,20 @@ final class PinnedResultsQuery
             ->fetchFirstColumn());
         $missing = array_diff($pinned, $found);
         if ($missing !== []) {
-            $queryParts['WHERE'] = sprintf('(%s) AND %s.uid IN (%s)', $where, self::TABLE, implode(',', [...$found, ...$missing]));
+            $queryParts['WHERE'] = sprintf('(%s) AND %s.uid IN (%s)', $where, self::TABLE, implode(',', [...array_diff($found, $duplicates), ...$missing]));
+        } elseif ($duplicates !== []) {
+            $queryParts['WHERE'] = sprintf('(%s) AND %s.uid NOT IN (%s)', $queryParts['WHERE'], self::TABLE, implode(',', $duplicates));
         }
 
-        $queryParts['SELECT'] .= sprintf(', FIELD(%s.uid, %s) AS %s', self::TABLE, implode(',', array_reverse($pinned)), self::COLUMN);
-        // SearchService::searchUids() drops the column, so a search without sorting must not need it.
+        $pinnedPosition = sprintf('FIELD(%s.uid, %s)', self::TABLE, implode(',', array_reverse($pinned)));
+        $queryParts['SELECT'] .= ', ' . $pinnedPosition . ' AS ' . self::COLUMN;
         if (trim((string)($queryParts['ORDERBY'] ?? '')) !== '') {
             $queryParts['ORDERBY'] = self::COLUMN . ' desc, ' . $queryParts['ORDERBY'];
+        } else {
+            // ke_search only sorts by column names, and SearchService::searchUids() drops the column added above. The
+            // HAVING is literal SQL right before the ORDER BY, and the facet query does not use it.
+            $having = trim((string)($queryParts['HAVING'] ?? ''));
+            $queryParts['HAVING'] = sprintf('%s ORDER BY %s DESC, %s.uid', $having === '' ? '1=1' : $having, $pinnedPosition, self::TABLE);
         }
 
         return $queryParts;
