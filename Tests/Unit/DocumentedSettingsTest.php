@@ -31,24 +31,24 @@ final class DocumentedSettingsTest extends UnitTestCase
     }
 
     #[Test]
-    public function theManualListsEveryExtensionSettingWithItsDefault(): void
+    public function theManualListsEveryExtensionSettingWithTypeAndDefault(): void
     {
         $template = (string)file_get_contents(self::ROOT . '/ext_conf_template.txt');
-        preg_match_all('/^(\w+) =(.*)$/m', $template, $matches, PREG_SET_ORDER);
+        preg_match_all('/^# .*\btype=(\w+)\+?;.*\n(\w+) =(.*)$/m', $template, $matches, PREG_SET_ORDER);
         $settings = [];
-        foreach ($matches as [, $name, $default]) {
-            $settings[$name] = trim($default);
+        foreach ($matches as [, $type, $name, $default]) {
+            $settings[$name] = ['type' => $type, 'default' => trim($default)];
         }
         $documented = array_map(
-            static fn (array $setting): string => trim($setting['default'], "'"),
+            static fn (array $setting): array => ['type' => $setting['type'], 'default' => trim($setting['default'], "'")],
             $this->documentedSettings('extconf-'),
         );
 
-        self::assertNotSame([], $settings);
-        self::assertEqualsCanonicalizing(array_keys($settings), array_keys($documented));
-        foreach ($settings as $name => $default) {
-            self::assertSame($default, $documented[$name], $name);
-        }
+        ksort($settings);
+        ksort($documented);
+
+        self::assertSame(preg_match_all('/^\w+ =/m', $template), count($settings));
+        self::assertSame($settings, $documented);
     }
 
     /**

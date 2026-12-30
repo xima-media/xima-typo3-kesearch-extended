@@ -490,10 +490,10 @@ extension ``xima_typo3_kesearch_extended``. All settings except
 
 ..  confval:: semanticMaxDistance
     :name: extconf-semantic-max-distance
-    :type: float
+    :type: string
     :default: 0
 
-    Cosine distance, from ``0`` (same meaning) to ``2``, that a record may have
+    A number: the cosine distance, from ``0`` (same meaning) to ``2``, that a record may have
     from the search at most to join the results as a
     :ref:`semantic result <hybrid>` or the
     :ref:`autocomplete suggestions <autocomplete-semantic>`. Distances depend
@@ -557,3 +557,11 @@ visitors are protected by this extension:
 
 Listeners of AiM's own events receive the search words; check that such
 listeners log no request content.
+
+AI answers
+==========
+
+See the chapter :ref:`AI answers <configuration-answers>` with the
+:ref:`sources <configuration-answer-sources>`, the
+:ref:`request <configuration-answer-endpoint>` and the
+:ref:`script <configuration-answer-script>`.

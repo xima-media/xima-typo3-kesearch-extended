@@ -152,17 +152,17 @@ Going back
 
 Per site
     Switch off every feature of the site set, see
-    :ref:`configuration-site-settings`. ke_search then returns the same results
-    with the same scores as without the extension, and all values stay
-    stored. :ref:`Word parts <word-parts>` are switched off for all sites
-    together, in the extension configuration.
+    :ref:`configuration-site-settings`. If :ref:`word parts <word-parts>` are off
+    as well, ke_search then returns the same results with the same scores as
+    without the extension. Word parts cannot be switched off for a single site,
+    only for all sites in the extension configuration. All values stay stored.
 
 Uninstalling
-    #.  Pause the scheduler task of the indexer, and delete the tasks that run a
-        ``kesearch-extended:`` command.
-    #.  If you may come back, :ref:`export <configuration-as-code-export>` the
-        records into files and keep a copy. The next request imports these files,
-        so the step for configuration as code below applies to you too.
+    #.  Pause the scheduler task or cron job of the indexer, and delete those that
+        run a ``kesearch-extended:`` command.
+    #.  If you may come back, back up the database, the site configurations and the
+        :file:`kesearch` folders. An export into files is not enough, it leaves
+        out hidden records such as synonym proposals.
     #.  Delete the content elements
         :ref:`Most searched pages <most-searched>`.
     #.  Remove the sets :guilabel:`ke_search extended`,
@@ -183,8 +183,7 @@ Uninstalling
         others in the backend. Filters from files stay as ordinary records. Then
         delete the :file:`kesearch` folders.
     #.  Delete the indexer configurations of
-        :ref:`external sources <external-sources>`. The next full indexing run
-        removes their records.
+        :ref:`external sources <external-sources>`.
     #.  Open :guilabel:`System > Maintenance > Analyze Database Structure` in
         TYPO3 14, :guilabel:`Admin Tools > Maintenance > Analyze Database
         Structure` in TYPO3 13, and apply the entries whose names start with
@@ -193,7 +192,14 @@ Uninstalling
         front. The first run deletes the indexes and renames the columns and
         tables, the second one deletes them. This deletes the ranking factors,
         synonym groups, pinned results and search expectations.
-    #.  Start the scheduler task of the indexer again.
+    #.  If you changed indexer configurations in these steps, start a full
+        indexing run. It removes the records of external sources:
 
-    ke_search works with the index as it is, a new indexing run is not needed for
-    its own records.
+        ..  code-block:: bash
+
+            vendor/bin/typo3 ke_search:indexing
+
+    #.  Start the scheduler task or cron job of the indexer again.
+
+    Without changed indexer configurations, ke_search works with the index as it
+    is.

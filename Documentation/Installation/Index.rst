@@ -50,6 +50,13 @@ until then:
     vendor/bin/typo3 extension:setup
     vendor/bin/typo3 cache:flush
 
+``composer update`` stays within the version constraint of your project. For a new
+major version, replace the first command and raise the constraint, for example:
+
+..  code-block:: bash
+
+    composer require 'xima/xima-typo3-kesearch-extended:^1.0' --with-all-dependencies
+
 With :ref:`word parts <word-parts>` switched on, run a full indexing run as well.
 
 ..  _installation-ai:
