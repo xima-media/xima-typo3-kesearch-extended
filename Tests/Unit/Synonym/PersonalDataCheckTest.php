@@ -32,6 +32,7 @@ final class PersonalDataCheckTest extends TestCase
         yield 'URL' => ['http://intranet/profile'];
         yield 'domain' => ['www.example.com'];
         yield 'domain with umlaut' => ['bücher.example'];
+        yield 'domain with combining marks' => ['उदाहरण.भारत'];
         yield 'account name' => ['erika.mustermann'];
         yield 'phone number' => ['03511234567'];
         yield 'grouped phone number' => ['+49 (351) 12-34'];

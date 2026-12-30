@@ -142,8 +142,9 @@ A phrase is sent only if all of these rules allow it:
     without a run of ``kesearch-extended:vocabulary``, misspelled phrases are
     sent.
 
-A phrase that finds public content by now is a frequent phrase and follows the
-rules above for these.
+These rules are for phrases without public content. A phrase whose words all
+occur in one public record is a frequent phrase, as with the setting off, even
+if its own search found nothing, for example because of an operator like ``-``.
 
 ..  warning::
     The rules look at the form of a phrase only. They do not recognise names of
