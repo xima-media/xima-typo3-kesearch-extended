@@ -25,7 +25,7 @@ Extends [ke_search](https://extensions.typo3.org/extension/ke_search), the facet
 * **Freshness:** let old results lose weight, with a half-life per index type.
 * **Pinned results:** put the right page or record first for a search phrase, marked as recommended.
 * **Synonyms:** let a search for one term also find the other terms of a synonym group, abbreviations included. AI can propose groups for frequent searches and, if you allow it, for searches without results; editors review them.
-* **Configuration as code:** keep synonym groups, filters, indexer configurations and page ranking factors as YAML files in version control, and export an existing setup into them, see [the manual](https://docs.typo3.org/p/xima/xima-typo3-kesearch-extended/main/en-us/ConfigurationAsCode/Index.html).
+* **Configuration as code:** keep synonym groups, pinned results, filters, indexer configurations, page ranking factors and search expectations as YAML files in version control, and export an existing setup into them, see [the manual](https://docs.typo3.org/p/xima/xima-typo3-kesearch-extended/main/en-us/ConfigurationAsCode/Index.html).
 * **Keywords:** lift pages and news for their keywords, which also find them when the text does not contain the term.
 * **Autocomplete:** suggest titles with their link and frequent search phrases while visitors type, with an accessible script for the ke_search form.
 * **Spelling suggestions:** offer a corrected search phrase when a search finds nothing.
@@ -41,7 +41,7 @@ Extends [ke_search](https://extensions.typo3.org/extension/ke_search), the facet
 
 | Extension | TYPO3 | ke_search | PHP |
 |-----------|-------|-----------|-----|
-| 0.1 to 0.7 | 13.4 or 14.3 LTS | ^7.5 | ^8.2, within TYPO3's supported range |
+| 0.1 to 0.8 | 13.4 or 14.3 LTS | ^7.5 | ^8.2, within TYPO3's supported range |
 
 The hybrid search also needs [AiM](https://github.com/b13/aim) (`b13/aim` 0.5.1 or later 0.5 releases) and MariaDB 11.8 or later. AI answers and synonym proposals need AiM as well. All other features work without them.
 

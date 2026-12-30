@@ -133,7 +133,8 @@ A phrase is sent only if all of these rules allow it:
 *   It contains no ``@``, also written as ``(at)``, ``[at]`` or ``%40``.
 *   It contains no ``://`` and no dot between a letter or digit and two letters.
     This leaves out URLs, domains and names like ``first.last``, but also
-    "node.js".
+    "node.js". Domains with other dot characters, like ``example。com``, are not
+    recognised.
 *   It has at most four digits altogether. This leaves out phone and account
     numbers, dates of birth and postcodes.
 *   It has at most four words.
