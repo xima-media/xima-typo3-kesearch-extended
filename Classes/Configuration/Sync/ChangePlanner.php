@@ -76,7 +76,7 @@ final readonly class ChangePlanner
             if ($isClaim) {
                 $key = $spell($key);
             }
-            if ($isClaim && (isset($defined[$key]) || isset($disabled[explode('@', $key)[0]]))) {
+            if ($isClaim && ((isset($defined[$key]) && !$this->isReusedByHand($row)) || isset($disabled[explode('@', $key)[0]]))) {
                 $own[$key] = $row;
                 $linked[$table][$uid] = true;
             } elseif ($isOwn && $row['source_file'] !== '') {
@@ -122,9 +122,9 @@ final readonly class ChangePlanner
 
             // A parent that was removed from the database is still known by its tracked uid.
             $parentUid = (int)($parent['uid'] ?? $own[$record->parent]['record_uid'] ?? 0);
-            // A retired translation can belong to another option of the same tag, or an editor gave it another language.
+            // A retired translation can belong to another option of the same tag.
             if ($tracked !== null && $record->parent !== '' && $record->language > 0 && $tracked['source_file'] === ''
-                && ((int)($current['l10n_parent'] ?? $tracked['parent_uid']) !== $parentUid || $this->isReusedByHand($tracked))
+                && (int)($current['l10n_parent'] ?? $tracked['parent_uid']) !== $parentUid
             ) {
                 $uid = (int)$tracked['record_uid'];
                 $removed[$table][$uid] = $tracked;
@@ -474,9 +474,12 @@ final readonly class ChangePlanner
      */
     private function isReusedByHand(array $tracked): bool
     {
+        if ($tracked['source_file'] !== '' || (int)$tracked['language'] <= 0) {
+            return false;
+        }
         $current = $this->repository->findRecord((string)$tracked['tablename'], (int)$tracked['record_uid']);
 
-        return $tracked['source_file'] === '' && $current !== null
+        return $current !== null
             && ((int)$current['l10n_parent'] !== (int)$tracked['parent_uid'] || (int)$current['sys_language_uid'] !== (int)$tracked['language']);
     }
 

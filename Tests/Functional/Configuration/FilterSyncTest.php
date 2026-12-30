@@ -1340,7 +1340,10 @@ final class FilterSyncTest extends FunctionalTestCase
     }
 
     #[Test]
-    public function retiredTranslationReusedForTheLanguageOfADeletedOneIsReported(): void
+    #[TestWith(['subject', false])]
+    #[TestWith(['topic', false])]
+    #[TestWith(['topic', true])]
+    public function retiredTranslationReusedForTheLanguageOfADeletedOneIsReported(string $key, bool $isOldLanguageBack): void
     {
         $translated = str_replace("    title: 'Topic'", "    title: 'Topic'\n    translations: { de: { title: 'Thema' }, fr: { title: 'Sujet' } }", self::TOPIC);
         $this->createSiteWithFile($translated, [
@@ -1357,7 +1360,8 @@ final class FilterSyncTest extends FunctionalTestCase
         $connection->update(FilterRecords::TABLE, ['title' => 'By hand', 'sys_language_uid' => 1, 'hidden' => 0], ['uid' => $uids['Sujet']]);
         $filters = $this->filters();
 
-        $this->writeFile(str_replace(['  topic:', ", fr: { title: 'Sujet' }"], ['  subject:', ''], $translated));
+        $returning = $isOldLanguageBack ? $translated : str_replace(", fr: { title: 'Sujet' }", '', $translated);
+        $this->writeFile(str_replace('  topic:', '  ' . $key . ':', $returning));
         $output = $this->sync(expectedExitCode: 1);
 
         self::assertStringContainsString('The translation with uid ' . $uids['Sujet'] . ' took the place of the deleted uid ' . $uids['Thema'], $output);
