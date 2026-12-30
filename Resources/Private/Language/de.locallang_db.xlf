@@ -75,6 +75,50 @@
                 <source>Shown first, in this order, and marked as recommended. Choose records of the default language, their translations are found by themselves. A record has to be in the search index, and visitors only see what they may find in the search.</source>
                 <target>Erscheinen zuerst, in dieser Reihenfolge, und sind als empfohlen gekennzeichnet. Wählen Sie Datensätze der Standardsprache, ihre Übersetzungen werden von selbst gefunden. Ein Datensatz muss im Suchindex stehen, und Besucher sehen nur, was sie in der Suche finden dürfen.</target>
             </trans-unit>
+            <trans-unit id="tx_ximatypo3kesearchextended_expectation">
+                <source>Search expectation</source>
+                <target>Erwartung an die Suche</target>
+            </trans-unit>
+            <trans-unit id="tx_ximatypo3kesearchextended_expectation.phrase">
+                <source>Search phrase</source>
+                <target>Suchphrase</target>
+            </trans-unit>
+            <trans-unit id="tx_ximatypo3kesearchextended_expectation.phrase.description">
+                <source>What a visitor types. The command "kesearch-extended:expectations" searches for it and fails if the result differs from this record.</source>
+                <target>Was ein Besucher eingibt. Der Befehl „kesearch-extended:expectations“ sucht danach und schlägt fehl, wenn das Ergebnis von diesem Datensatz abweicht.</target>
+            </trans-unit>
+            <trans-unit id="tx_ximatypo3kesearchextended_expectation.record">
+                <source>Result</source>
+                <target>Treffer</target>
+            </trans-unit>
+            <trans-unit id="tx_ximatypo3kesearchextended_expectation.record.description">
+                <source>The page or record the search has to find. Choose the record of the default language, its translations are found by themselves.</source>
+                <target>Die Seite oder der Datensatz, den die Suche finden muss. Wählen Sie den Datensatz der Standardsprache, seine Übersetzungen werden von selbst gefunden.</target>
+            </trans-unit>
+            <trans-unit id="tx_ximatypo3kesearchextended_expectation.absent">
+                <source>Must not be found</source>
+                <target>Darf nicht gefunden werden</target>
+            </trans-unit>
+            <trans-unit id="tx_ximatypo3kesearchextended_expectation.absent.description">
+                <source>The search must not list the result at any position.</source>
+                <target>Die Suche darf den Treffer an keiner Position auflisten.</target>
+            </trans-unit>
+            <trans-unit id="tx_ximatypo3kesearchextended_expectation.max_position">
+                <source>Within the first results</source>
+                <target>Unter den ersten Treffern</target>
+            </trans-unit>
+            <trans-unit id="tx_ximatypo3kesearchextended_expectation.max_position.description">
+                <source>The lowest position the result may have. 1 stands for the top.</source>
+                <target>Die niedrigste Position, die der Treffer haben darf. 1 steht für ganz oben.</target>
+            </trans-unit>
+            <trans-unit id="tx_ximatypo3kesearchextended_expectation.user_groups">
+                <source>User groups</source>
+                <target>Benutzergruppen</target>
+            </trans-unit>
+            <trans-unit id="tx_ximatypo3kesearchextended_expectation.user_groups.description">
+                <source>Searches as a visitor who is logged in with these groups. Without a group, as an anonymous visitor.</source>
+                <target>Sucht als Besucher, der mit diesen Gruppen angemeldet ist. Ohne Gruppe als anonymer Besucher.</target>
+            </trans-unit>
             <trans-unit id="tt_content.CType.most_searched">
                 <source>Most searched pages</source>
                 <target>Meistgesuchte Seiten</target>

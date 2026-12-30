@@ -90,6 +90,10 @@ reports and configuration as code.
 
         Link the pages that searches lead to most often, after editorial links.
 
+    ..  card:: :ref:`Search expectations <expectations>`
+
+        Check from the command line that important searches still find their page.
+
     ..  card:: :ref:`Embeddings <embeddings>`
 
         Store embeddings of the index records for semantic search.
@@ -130,6 +134,7 @@ reports and configuration as code.
     Spelling/Index
     ZeroResults/Index
     MostSearched/Index
+    Expectations/Index
     Embeddings/Index
     Hybrid/Index
     HybridSearch/Index

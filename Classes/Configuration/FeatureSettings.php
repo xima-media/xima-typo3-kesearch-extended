@@ -49,6 +49,8 @@ final class FeatureSettings
     public const MOST_SEARCHED_DAYS = 'kesearchExtended.mostSearched.days';
     public const MOST_SEARCHED_CACHE_LIFETIME = 'kesearchExtended.mostSearched.cacheLifetime';
 
+    public const EXPECTATIONS_STARTING_POINTS = 'kesearchExtended.expectations.startingPoints';
+
     public const STORAGE_PID = 'kesearchExtended.storagePid';
 
     private const DEFAULTS = [
@@ -84,6 +86,7 @@ final class FeatureSettings
         self::MOST_SEARCHED_STARTING_POINTS => '',
         self::MOST_SEARCHED_DAYS => 30,
         self::MOST_SEARCHED_CACHE_LIFETIME => 86400,
+        self::EXPECTATIONS_STARTING_POINTS => '',
         self::STORAGE_PID => 0,
     ];
 
@@ -261,6 +264,14 @@ final class FeatureSettings
     public function getMostSearchedCacheLifetime(?Site $site = null): int
     {
         return max(60, (int)$this->get(self::MOST_SEARCHED_CACHE_LIFETIME, $site));
+    }
+
+    /**
+     * @return list<int>
+     */
+    public function getExpectationsStartingPoints(?Site $site = null): array
+    {
+        return $this->getPageIds(self::EXPECTATIONS_STARTING_POINTS, $site);
     }
 
     /**

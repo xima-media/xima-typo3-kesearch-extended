@@ -54,6 +54,7 @@ final class DocumentationExampleTest extends FunctionalTestCase
                 'main: would be created: indexer configuration docs',
                 'main: would be created: indexer configuration pages',
                 'main: would be created: laptop@0',
+                'main: would be created: opening-hours-first@0',
                 'main: would be created: opening-hours@0',
                 'main: would be created: option events@0',
                 'main: would be created: option events@1',

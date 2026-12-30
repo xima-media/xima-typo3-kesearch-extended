@@ -1,0 +1,91 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Xima\XimaTypo3KesearchExtended\Configuration\Export;
+
+use Xima\XimaTypo3KesearchExtended\Configuration\Sync\ConfigurationError;
+use Xima\XimaTypo3KesearchExtended\Configuration\Sync\ConfigurationFile;
+use Xima\XimaTypo3KesearchExtended\Configuration\Sync\Definition;
+use Xima\XimaTypo3KesearchExtended\Configuration\Sync\ExpectationRecords;
+use Xima\XimaTypo3KesearchExtended\Configuration\Sync\FilterOptions;
+use Xima\XimaTypo3KesearchExtended\Configuration\Sync\LanguageCodes;
+use Xima\XimaTypo3KesearchExtended\Configuration\Sync\ManagedRecordRepository;
+use Xima\XimaTypo3KesearchExtended\Quality\Expectation;
+use Xima\XimaTypo3KesearchExtended\Quality\ExpectationRepository;
+
+final readonly class ExpectationExporter implements RecordExporter
+{
+    private const TABLE = ExpectationRepository::TABLE;
+
+    public function __construct(
+        private ManagedRecordRepository $repository,
+        private ExpectationRecords $expectationRecords,
+    ) {
+    }
+
+    public function export(ExportContext $context): array
+    {
+        $exports = [];
+        foreach ($this->repository->findRecords(self::TABLE, $context->storagePid) as $row) {
+            $uid = (int)$row['uid'];
+            if ($row['hidden'] || $context->isLinked(self::TABLE, $uid)) {
+                continue;
+            }
+            $expectation = Expectation::fromRow($row);
+            $code = $expectation->languageId === LanguageCodes::ALL_LANGUAGES ? '' : $context->languageCode($expectation->languageId);
+            if ($code === null) {
+                $context->skip('expectation ' . $uid, 'the site has no code for its language ' . $expectation->languageId . '.');
+                continue;
+            }
+            $values = ['phrase' => $expectation->phrase, 'result' => $context->record($expectation->record)];
+            $values += $expectation->isAbsent ? ['absent' => true] : ['within' => $expectation->maxPosition];
+            if ($expectation->userGroups !== []) {
+                $values['user_groups'] = $expectation->userGroups;
+            }
+            // The same values in several languages are one definition.
+            $signature = json_encode([$values, $code === ''], JSON_THROW_ON_ERROR);
+            $exports[$signature] ??= ['values' => $values, 'codes' => [], 'languageIds' => []];
+            $exports[$signature]['codes'][$uid] = $code;
+            $exports[$signature]['languageIds'][$uid] = $expectation->languageId;
+        }
+
+        $definitions = [];
+        foreach ($exports as ['values' => $values, 'codes' => $codes, 'languageIds' => $languageIds]) {
+            if (array_filter($codes) !== []) {
+                $values['languages'] = array_values(array_unique($codes));
+            }
+            $error = $this->findError($context, $values);
+            if ($error instanceof ConfigurationError) {
+                $context->skip('expectation ' . implode(', ', array_keys($codes)), $error->message);
+                continue;
+            }
+            $key = $context->uniqueKey($values['phrase'], 'expectation');
+            $definitions[$key] = $values;
+            foreach ($languageIds as $uid => $languageId) {
+                $context->exported(self::TABLE, $uid, $key . '@' . $languageId);
+            }
+        }
+
+        return $definitions;
+    }
+
+    /**
+     * @param array<string, mixed> $values
+     * @return ConfigurationError|null why the synchronisation would reject the values
+     */
+    private function findError(ExportContext $context, array $values): ?ConfigurationError
+    {
+        $definition = new Definition($this->expectationRecords->section(), 'export', $values, new ConfigurationFile('', 'export', true));
+        [$records, $errors] = $this->expectationRecords->build([$definition], $context->site, $context->storagePid);
+        $isFree = static fn (int $uid): bool => !$context->isLinked(self::TABLE, $uid);
+        foreach ($records as $record) {
+            $found = $this->expectationRecords->findAdoptable($record, null, $isFree, static fn (): bool => false, new FilterOptions($this->repository));
+            if ($found instanceof ConfigurationError) {
+                $errors[] = $found;
+            }
+        }
+
+        return $errors[0] ?? null;
+    }
+}

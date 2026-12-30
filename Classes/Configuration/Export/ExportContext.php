@@ -8,6 +8,7 @@ use TYPO3\CMS\Core\Charset\CharsetConverter;
 use TYPO3\CMS\Core\Site\Entity\Site;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
 use Xima\XimaTypo3KesearchExtended\Configuration\Sync\LanguageCodes;
+use Xima\XimaTypo3KesearchExtended\Pinned\PinnedRecordType;
 
 /**
  * What the exporters of one site share: the records no file owns yet, the keys
@@ -78,6 +79,17 @@ final class ExportContext
             $this->storagePid => '@storage',
             default => $pageId,
         };
+    }
+
+    /**
+     * @param string $record table and uid, like "pages_12"
+     * @return int|string a page as in page(), other records as they are
+     */
+    public function record(string $record): int|string
+    {
+        $prefix = PinnedRecordType::Page->value . '_';
+
+        return str_starts_with($record, $prefix) ? $this->page((int)substr($record, strlen($prefix))) : $record;
     }
 
     /**

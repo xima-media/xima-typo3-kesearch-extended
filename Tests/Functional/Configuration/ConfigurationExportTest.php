@@ -22,6 +22,7 @@ use Xima\XimaTypo3KesearchExtended\Configuration\Sync\ConfigurationFiles;
 use Xima\XimaTypo3KesearchExtended\Configuration\Sync\FilterRecords;
 use Xima\XimaTypo3KesearchExtended\Configuration\Sync\ManagedRecordRepository;
 use Xima\XimaTypo3KesearchExtended\Pinned\PinnedResultRepository;
+use Xima\XimaTypo3KesearchExtended\Quality\ExpectationRepository;
 use Xima\XimaTypo3KesearchExtended\Ranking\RankingField;
 use Xima\XimaTypo3KesearchExtended\Synonym\SynonymRepository;
 
@@ -94,6 +95,29 @@ final class ConfigurationExportTest extends FunctionalTestCase
             ],
         ]], $this->exportedFile('pinned_results'));
         $this->assertSyncAdopts(PinnedResultRepository::TABLE, [1, 2]);
+    }
+
+    #[Test]
+    public function expectationsAreExportedAndAdopted(): void
+    {
+        $this->insert('fe_groups', ['uid' => 1, 'pid' => 1, 'title' => 'Members']);
+        $columns = ['pid' => 20, 'phrase' => 'Opening hours', 'record' => 'pages_1', 'max_position' => 3];
+        $this->insert(ExpectationRepository::TABLE, ['uid' => 1, 'sys_language_uid' => 0] + $columns);
+        $this->insert(ExpectationRepository::TABLE, ['uid' => 2, 'sys_language_uid' => 1] + $columns);
+        $this->insert(ExpectationRepository::TABLE, ['uid' => 3, 'sys_language_uid' => -1, 'phrase' => 'prices', 'record' => 'pages_30', 'absent' => 1] + $columns);
+        $this->insert(ExpectationRepository::TABLE, ['uid' => 4, 'sys_language_uid' => -1, 'phrase' => 'prices', 'record' => 'pages_30', 'user_groups' => '1'] + $columns);
+        $this->insert(ExpectationRepository::TABLE, ['uid' => 5, 'hidden' => 1, 'phrase' => 'hidden'] + $columns);
+        $this->insert(ExpectationRepository::TABLE, ['uid' => 6, 'record' => 'pages_999'] + $columns);
+
+        $output = $this->export();
+
+        self::assertStringContainsString('expectation 6 skipped: Page 999 does not exist.', $output);
+        self::assertSame(['expectations' => [
+            'opening-hours' => ['phrase' => 'Opening hours', 'result' => '@root', 'within' => 3, 'languages' => ['en', 'de']],
+            'prices' => ['phrase' => 'prices', 'result' => 30, 'absent' => true],
+            'prices-2' => ['phrase' => 'prices', 'result' => 30, 'within' => 3, 'user_groups' => [1]],
+        ]], $this->exportedFile('expectations'));
+        $this->assertSyncAdopts(ExpectationRepository::TABLE, [1, 2, 3, 4]);
     }
 
     #[Test]
@@ -607,6 +631,8 @@ final class ConfigurationExportTest extends FunctionalTestCase
         $indexer = "indexer_configurations:\n  old:\n    title: Old\n    type: page\n    startingpoints_recursive: [30]\n";
         $ranking = "ranking:\n  pages:\n    30: 3\n";
         yield 'synonym group' => ['synonyms', $synonyms, $synonyms];
+        $expectation = "expectations:\n  old:\n    phrase: old\n    result: 30\n";
+        yield 'expectation' => ['expectations', $expectation, $expectation];
         yield 'renamed synonym group' => ['synonyms', $synonyms, str_replace('  tv:', '  television:', $synonyms)];
         yield 'filter' => ['filters', $filter, $filter];
         yield 'option of a renamed filter' => ['filters', $filter, str_replace('  old:', '  renamed:', $filter)];
@@ -804,6 +830,7 @@ final class ConfigurationExportTest extends FunctionalTestCase
     private function addBackendRecords(): void
     {
         $this->addSynonym(91, "laptop\nnotebook", 0);
+        $this->insert(ExpectationRepository::TABLE, ['uid' => 91, 'pid' => 20, 'phrase' => 'news', 'record' => 'pages_30', 'max_position' => 1]);
         $this->addOption(91, 'news', 'News');
         $this->addFilter(91, 'Topic', '91');
         $this->addRecord(91, ['title' => 'Backend']);

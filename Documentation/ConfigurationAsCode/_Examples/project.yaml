@@ -15,6 +15,13 @@ pinned_results:
     languages: [en]
     endtime: '2027-12-31'
 
+expectations:
+  opening-hours-first:
+    phrase: 'opening hours'
+    result: 42
+    within: 1
+    languages: [en]
+
 indexer_configurations:
   # Replaces the configuration of the set, so it names every field again.
   pages:

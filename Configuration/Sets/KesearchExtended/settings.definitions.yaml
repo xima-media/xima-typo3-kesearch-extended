@@ -162,6 +162,11 @@ settings:
     default: 86400
     category: kesearchExtended
 
+  kesearchExtended.expectations.startingPoints:
+    type: string
+    default: ''
+    category: kesearchExtended
+
   kesearchExtended.storagePid:
     type: int
     default: 0

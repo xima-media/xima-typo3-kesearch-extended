@@ -25,6 +25,7 @@ final readonly class ConfigurationSynchronizer
         private ConfigurationReader $reader,
         private SynonymRecords $synonymRecords,
         private PinnedRecords $pinnedRecords,
+        private ExpectationRecords $expectationRecords,
         private FilterRecords $filterRecords,
         private ChangePlanner $planner,
         private IndexerDefinitions $indexerDefinitions,
@@ -119,6 +120,7 @@ final readonly class ConfigurationSynchronizer
             $types = [
                 $this->synonymRecords->table() => $this->synonymRecords,
                 $this->pinnedRecords->table() => $this->pinnedRecords,
+                $this->expectationRecords->table() => $this->expectationRecords,
                 $this->filterRecords->table() => $this->filterRecords,
                 FilterRecords::OPTION_TABLE => $this->filterRecords,
             ];
@@ -126,7 +128,7 @@ final readonly class ConfigurationSynchronizer
                 [$definitions, $errors] = $this->reader->read($files);
                 $storagePid = $this->featureSettings->getStoragePid($site);
                 array_push($errors, ...$this->validateStoragePid($identifier, $storagePid, $sharingSites));
-                foreach ([$this->synonymRecords, $this->pinnedRecords, $this->filterRecords] as $type) {
+                foreach ([$this->synonymRecords, $this->pinnedRecords, $this->expectationRecords, $this->filterRecords] as $type) {
                     $ofType = array_values(array_filter($definitions, static fn (Definition $definition): bool => $definition->section === $type->section()));
                     [$typeRecords, $typeErrors, $typeWarnings] = $type->build($ofType, $site, $storagePid);
                     array_push($records, ...$typeRecords);

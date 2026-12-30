@@ -25,6 +25,12 @@ use TYPO3\CMS\Core\Http\NormalizedParams;
  */
 final readonly class VisitorRequestLimiter
 {
+    /**
+     * Request attribute for searches run by the operator of the site. They count
+     * against no visitor, but a limit of 0 still sends nothing to the provider.
+     */
+    public const UNCOUNTED = 'kesearch_extended.uncounted_ai_requests';
+
     private const IPV4_MAPPED_PREFIX = "\0\0\0\0\0\0\0\0\0\0\xff\xff";
 
     public function __construct(
@@ -47,6 +53,9 @@ final readonly class VisitorRequestLimiter
         $requestsPerDay = $this->limit($this->scope . 'RequestsPerDay', $this->defaultRequestsPerDay);
         if ($requestsPerMinute === 0 || $requestsPerDay === 0) {
             return false;
+        }
+        if ($request->getAttribute(self::UNCOUNTED) === true) {
+            return true;
         }
 
         try {

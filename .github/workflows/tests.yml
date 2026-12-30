@@ -85,6 +85,30 @@ jobs:
       - name: Run functional tests
         run: ddev composer test:functional -- ${{ matrix.aim && '--fail-on-skipped' || '' }}
 
+  search-expectations:
+    name: Search expectations (TYPO3 ${{ matrix.typo3-version }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        typo3-version: ["13.4", "14.3"]
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Setup DDEV
+        uses: ddev/github-action-setup-ddev@v1
+
+      - name: Install Composer dependencies
+        run: |
+          ddev composer config github-oauth.github.com ${{ secrets.GITHUB_TOKEN }}
+          ddev composer update --no-progress --with=typo3/cms-core:"^${{ matrix.typo3-version }}"
+
+      - name: Set up the demo with its search index
+        run: ddev init-typo3
+
+      - name: Check the search expectations
+        run: ddev exec vendor/bin/typo3 kesearch-extended:expectations
+
   coverage:
     name: Coverage
     runs-on: ubuntu-latest

@@ -17,6 +17,7 @@ Records whose only purpose is to configure the search:
 
 *   :ref:`synonym groups <configuration-as-code-synonyms>`
 *   :ref:`pinned results <configuration-as-code-pinned-results>`
+*   :ref:`search expectations <configuration-as-code-expectations>`
 *   :ref:`filters and filter options <configuration-as-code-filters>`
 *   :ref:`indexer configurations <configuration-as-code-indexers>`
 *   :ref:`ranking factors of pages <configuration-as-code-ranking>`
