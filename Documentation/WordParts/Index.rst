@@ -13,7 +13,7 @@ parts, in their own order. The :ref:`ranking factor <ranking>` and the
 :ref:`keywords boost <keywords>` keep weighting each group. The score only
 changes the order when the plugin sorts by relevance (:guilabel:`score desc`).
 
-With :guilabel:`Highlight search words` of the plugin, the search words are
+With :guilabel:`Highlight search word in result preview` of the plugin, the search words are
 highlighted inside words as well.
 
 Switching word parts on

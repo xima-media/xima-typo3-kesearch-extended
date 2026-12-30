@@ -364,8 +364,8 @@ the records of an :ref:`external source <external-sources>` with the key
 ``docs`` have the type ``external_main.docs``.
 
 No record is created: ke_search reads these configurations from the last
-successful import and shows them with its "YAML" badge in the backend module
-"Search (ke_search)". A broken file therefore never removes a configuration from
+successful import and shows them with its "YAML" badge in its backend module
+:guilabel:`Faceted Search`. A broken file therefore never removes a configuration from
 an indexing run, which would delete its index records.
 
 A change that ends ``index_content_with_restrictions`` for a storage folder,

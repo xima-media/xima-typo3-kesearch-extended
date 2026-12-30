@@ -9,6 +9,11 @@ misspelled words corrected, for example :samp:`Did you mean Notebook?` for
 :samp:`Notebok`. The link searches again for the corrected phrase. The words come
 from a vocabulary built from the search index of ke_search.
 
+..  figure:: /Images/Spelling.png
+    :alt: Result page without results that offers a corrected search phrase as a link
+
+    A corrected search phrase in the demo shop
+
 ..  _spelling-setup:
 
 Switching it on

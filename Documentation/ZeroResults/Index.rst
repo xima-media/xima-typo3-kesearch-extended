@@ -4,8 +4,8 @@
 Searches without results
 ========================
 
-The backend module :guilabel:`Searches without results` in :guilabel:`Web`
-(:guilabel:`Content` in TYPO3 14) lists the search phrases that found nothing,
+The backend module :guilabel:`Searches without results` in :guilabel:`Content`
+(:guilabel:`Web` in TYPO3 13) lists the search phrases that found nothing,
 so editors see where the search fails and can fix it with a synonym group or a
 keyword.
 

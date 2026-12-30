@@ -30,6 +30,11 @@ as ``@internal`` are not part of the API either.
     Implement it to index another kind of source, see
     :ref:`external-sources-adapter`.
 
+Registering your class is public too: autoconfiguration finds both kinds of
+classes. The order of score modifiers by their priority, with the priorities of
+the modifiers in this extension, and the identifier that selects an adapter work
+as described in the linked chapters.
+
 An adapter uses these classes:
 
 *   :php:`\Xima\XimaTypo3KesearchExtended\Integration\External\ExternalDocument`

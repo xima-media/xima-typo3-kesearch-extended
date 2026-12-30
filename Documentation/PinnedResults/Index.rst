@@ -11,8 +11,9 @@ page does not contain the word.
 Pinning a result
 ================
 
-#.  Open the :guilabel:`List` module on the folder that stores the search index,
-    the starting point of the search plugin.
+#.  Open the :guilabel:`Records` module (:guilabel:`List` in TYPO3 13) on the
+    folder that stores the search index, the starting point of the search
+    plugin.
 #.  Create a record :guilabel:`Pinned result`.
 #.  Enter one phrase per line in :guilabel:`Search phrases`.
 #.  Choose the :guilabel:`Results` in the order they should appear: pages,
@@ -65,6 +66,12 @@ How the results change
 *   The result list marks them with "Recommended" after the title, in an element
     with the class ``tx-ximatypo3kesearchextended-pinned``. In your own
     :file:`ResultRow` template, ``{resultrow.pinned}`` tells whether a result is pinned.
+
+    ..  figure:: /Images/PinnedResult.png
+        :alt: Result list with the page "Contact", marked as recommended
+
+        The page pinned for "opening hours", which does not contain these words
+
 *   The :ref:`JSON search <search-api>` returns them with ``"pinned": true``.
 *   The :ref:`autocomplete <autocomplete>` suggests them first once the whole
     phrase is typed.

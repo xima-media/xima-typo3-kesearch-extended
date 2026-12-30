@@ -41,7 +41,7 @@ as code.
 
     ..  card:: :ref:`Configuration <configuration>`
 
-        Switch the features on and off per site.
+        All settings with their defaults, and the commands to run regularly.
 
     ..  card:: :ref:`Ranking <ranking>`
 
@@ -144,5 +144,6 @@ as code.
     Embeddings/Index
     Hybrid/Index
     HybridSearch/Index
+    Answers/Index
     Developer/Index
     PublicApi/Index

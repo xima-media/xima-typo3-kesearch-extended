@@ -12,13 +12,14 @@ command checks them all. It fails if one is not met, so it can stop a deployment
 Adding an expectation
 =====================
 
-#.  Open the :guilabel:`List` module on the folder that stores the search index.
+#.  Open the :guilabel:`Records` module (:guilabel:`List` in TYPO3 13) on the
+    folder that stores the search index.
 #.  Create a record :guilabel:`Search expectation`.
 #.  Enter the :guilabel:`Search phrase` as a visitor types it.
 #.  Choose the :guilabel:`Result`: a page, content element, news record
     (EXT:news) or address (EXT:tt_address), in the default language.
 #.  Enter the lowest position it may have in :guilabel:`Within the first
-    results`, or switch on :guilabel:`Must not be found`. Such a result fails at
+    results`, 10 by default, or switch on :guilabel:`Must not be found`. Such a result fails at
     any position, which suits pages only some visitors may find.
 #.  Optionally choose :guilabel:`User groups` to search as a visitor who is
     logged in with them. Their subgroups count too. Without a group, the search

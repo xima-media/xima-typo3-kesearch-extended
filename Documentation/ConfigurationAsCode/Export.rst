@@ -5,7 +5,7 @@ Moving an existing setup into files
 ===================================
 
 Records you created in the backend do not have to be typed again. Set
-``kesearchExtended.storagePid`` to the folder of the index, then write the
+:confval:`setting-storage-pid` to the folder of the index, then write the
 records of a site into files:
 
 ..  code-block:: bash

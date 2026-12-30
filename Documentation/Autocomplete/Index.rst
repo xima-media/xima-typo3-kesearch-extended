@@ -13,6 +13,11 @@ index of ke_search and needs no further package.
 Switching it on
 ===============
 
+..  figure:: /Images/Autocomplete.png
+    :alt: Search field with a list of two suggested page titles for the typed text "note"
+
+    Suggestions below the search field
+
 Autocomplete is off by default. Switch it on per site in the
 :ref:`site settings <configuration-site-settings>` and enter the pages that
 hold the search index of the site, usually the storage folders of the indexer

@@ -10,8 +10,9 @@ group. A search for "laptop" then finds pages that only say "notebook".
 Adding a synonym group
 ======================
 
-#.  Open the :guilabel:`List` module on the folder that stores the search index,
-    the starting point of the search plugin.
+#.  Open the :guilabel:`Records` module (:guilabel:`List` in TYPO3 13) on the
+    folder that stores the search index, the starting point of the search
+    plugin.
 #.  Create a record :guilabel:`Synonym group`.
 #.  Enter one term per line in :guilabel:`Terms`. A term may have several words,
     for example "portable computer".
@@ -24,6 +25,11 @@ Adding a synonym group
         Only the first term also finds the other terms. A group "cycling",
         "bicycle" lets "cycling" find bicycles, but a search for "bicycle" stays
         as it is.
+
+..  figure:: /Images/SynonymGroup.png
+    :alt: Backend form of a synonym group with three terms and the mode "Equivalent"
+
+    A synonym group of the demo shop
 
 Groups take effect immediately, no indexing run is needed.
 
@@ -54,9 +60,10 @@ The command asks an AI model for synonyms of frequent search phrases. It needs
 provider for conversations.
 
 The phrases are those the :ref:`autocomplete <autocomplete>` could suggest, also
-if the autocomplete itself is switched off. They need the site settings
-``kesearchExtended.autocomplete.startingPoints`` and follow
-``kesearchExtended.autocomplete.phrases.minDays`` and ``.blocklist``: a phrase
+if the autocomplete itself is switched off. They need its
+:confval:`starting points <setting-autocomplete-starting-points>` and follow its
+:confval:`minimum days <setting-autocomplete-phrases-min-days>` and
+:confval:`blocklist <setting-autocomplete-phrases-blocklist>`: a phrase
 was searched on several days, finds public content and is not blocked. Pages of
 a folder whose page indexer includes restricted content do not count as public
 content, see :ref:`autocomplete-phrases`.
@@ -80,10 +87,10 @@ content, see :ref:`autocomplete-phrases`.
     the requests count against the budgets of AiM.
 
 A normal run prints only counts, so search phrases do not end up in cron or
-Scheduler logs; add ``-v`` to list the proposals. A run stops with an error while
+scheduler logs; add ``-v`` to list the proposals. A run stops with an error while
 another one is still working.
 
-To run it regularly, add a Scheduler task :guilabel:`Execute console commands`,
+To run it regularly, add a scheduler task :guilabel:`Execute console commands`,
 choose ``kesearch-extended:synonyms`` and a weekly frequency.
 
 Each group is stored on a starting point the phrase was searched on.
@@ -128,10 +135,12 @@ A phrase is sent only if all of these rules allow it:
     <zero-results>`: it was searched on enough days and is not dismissed. The
     report lists only 100 phrases per starting point, the command has no such
     limit.
-*   Its starting point is in ``kesearchExtended.autocomplete.startingPoints``.
+*   Its starting point is one of the
+    :confval:`autocomplete starting points <setting-autocomplete-starting-points>`.
 *   Only searches on pages of the site count that an anonymous visitor may open
     now, in the language of the search.
-*   It contains no entry of ``kesearchExtended.autocomplete.phrases.blocklist``.
+*   It contains no entry of the
+    :confval:`blocklist <setting-autocomplete-phrases-blocklist>`.
 *   It contains no ``@``, also written as ``(at)``, ``[at]`` or ``%40``.
 *   It contains no ``://`` and no dot between a letter or digit and two letters.
     This leaves out URLs, domains and names like ``first.last``, but also
