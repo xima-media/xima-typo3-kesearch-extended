@@ -16,9 +16,6 @@
 
 Extends [ke_search](https://extensions.typo3.org/extension/ke_search), the faceted search for TYPO3.
 
-> [!NOTE]
-> The extension is in early development. The [milestones](https://github.com/xima-media/xima-typo3-kesearch-extended/milestones) show what is planned.
-
 ## Features
 
 * **Ranking factor:** weight the relevance of results per indexer configuration or per page. A page passes its factor on to its subpages.
@@ -41,7 +38,7 @@ Extends [ke_search](https://extensions.typo3.org/extension/ke_search), the facet
 
 | Extension | TYPO3 | ke_search | PHP |
 |-----------|-------|-----------|-----|
-| 0.1 to 0.8 | 13.4 or 14.3 LTS | ^7.5 | ^8.2, within TYPO3's supported range |
+| 0.1 to 1.0 | 13.4 or 14.3 LTS | ^7.5 | ^8.2, within TYPO3's supported range |
 
 The hybrid search also needs [AiM](https://github.com/b13/aim) (`b13/aim` 0.5.1 or later 0.5 releases) and MariaDB 11.8 or later. AI answers and synonym proposals need AiM as well. All other features work without them.
 
@@ -58,7 +55,7 @@ Set a ranking factor in an indexer configuration or in the search tab of a page,
 
 ## Documentation
 
-Read the [extension documentation](https://docs.typo3.org/p/xima/xima-typo3-kesearch-extended/main/en-us/). The RST sources are in [`Documentation/`](Documentation/Index.rst).
+Read the [extension documentation](https://docs.typo3.org/p/xima/xima-typo3-kesearch-extended/main/en-us/). The RST sources are in [`Documentation/`](Documentation/Index.rst). The [public API](https://docs.typo3.org/p/xima/xima-typo3-kesearch-extended/main/en-us/PublicApi/Index.html) stays compatible within a major version.
 
 ## Contributing
 

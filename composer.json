@@ -95,7 +95,7 @@
 				"providesPackages": {}
 			},
 			"extension-key": "xima_typo3_kesearch_extended",
-			"version": "0.8.1",
+			"version": "1.0.0",
 			"web-dir": "public"
 		}
 	},
