@@ -19,6 +19,8 @@ use Xima\XimaTypo3KesearchExtended\Ranking\RankingField;
  * columns changed by someone else stay as they are. Without that index the
  * whole search would fail, so the columns also stay as they are until the
  * database schema has been updated.
+ *
+ * @internal
  */
 final class AddKeywordsToMatchColumns
 {

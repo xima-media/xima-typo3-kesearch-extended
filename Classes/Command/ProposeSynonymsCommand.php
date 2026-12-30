@@ -21,6 +21,9 @@ use Xima\XimaTypo3KesearchExtended\Ai\Synonym\SynonymSuggesterInterface;
 use Xima\XimaTypo3KesearchExtended\Synonym\ProposalRun;
 use Xima\XimaTypo3KesearchExtended\Synonym\SynonymProposer;
 
+/**
+ * @internal
+ */
 #[AsCommand(
     name: 'kesearch-extended:synonyms',
     description: 'Lets AiM propose hidden synonym groups for frequent search phrases, for editors to review.',

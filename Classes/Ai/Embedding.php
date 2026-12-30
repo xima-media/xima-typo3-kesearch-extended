@@ -7,6 +7,8 @@ namespace Xima\XimaTypo3KesearchExtended\Ai;
 /**
  * Vectors are only comparable with vectors of the same model, so the model travels
  * with the numbers.
+ *
+ * @internal
  */
 final readonly class Embedding
 {

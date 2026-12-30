@@ -15,6 +15,8 @@ use TYPO3\CMS\Core\Utility\GeneralUtility;
  *
  * Incremental runs skip external sources: they delete nothing, so the rows of
  * the last full run stay as they are.
+ *
+ * @internal
  */
 final class ExternalSourceIndexerHook extends IndexerBase
 {

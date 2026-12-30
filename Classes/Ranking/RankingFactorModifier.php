@@ -10,6 +10,8 @@ use Xima\XimaTypo3KesearchExtended\Query\ScoreModifierInterface;
 /**
  * Weights the relevance score of each result with the ranking factor stored on
  * its index row.
+ *
+ * @internal
  */
 final readonly class RankingFactorModifier implements ScoreModifierInterface
 {

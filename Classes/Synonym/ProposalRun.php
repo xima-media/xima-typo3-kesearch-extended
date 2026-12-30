@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace Xima\XimaTypo3KesearchExtended\Synonym;
 
+/**
+ * @internal
+ */
 final class ProposalRun
 {
     private const MAX_FAILURES_IN_A_ROW = 3;

@@ -10,6 +10,8 @@ namespace Xima\XimaTypo3KesearchExtended\Ai\Index;
  * passage from the middle of a document says nothing about what it belongs to. Cuts
  * prefer paragraph, sentence and word boundaries, and chunks overlap so a passage on a
  * boundary is complete in one of them.
+ *
+ * @internal
  */
 final readonly class ContentChunker
 {

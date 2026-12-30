@@ -6,6 +6,9 @@ namespace Xima\XimaTypo3KesearchExtended\Configuration\Sync;
 
 use Xima\XimaTypo3KesearchExtended\IndexerConfiguration\IndexerDefinitions;
 
+/**
+ * @internal
+ */
 final readonly class SiteResult
 {
     /**

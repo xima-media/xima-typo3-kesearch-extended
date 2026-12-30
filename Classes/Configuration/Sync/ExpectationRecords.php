@@ -12,6 +12,8 @@ use Xima\XimaTypo3KesearchExtended\Quality\ExpectationRepository;
 /**
  * The search expectations of the files: validation, one row per language and
  * the comparison that lets a definition adopt a record created by hand.
+ *
+ * @internal
  */
 final readonly class ExpectationRecords implements RecordType
 {

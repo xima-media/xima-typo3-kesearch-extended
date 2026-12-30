@@ -11,6 +11,8 @@ use Xima\XimaTypo3KesearchExtended\Configuration\Sync\ManagedRecordRepository;
 /**
  * Gives ke_search the last valid state of the indexer configuration files. It
  * never reads the files, so a broken one cannot change an indexing run.
+ *
+ * @internal
  */
 final readonly class FileIndexerConfigurationProvider implements IndexerConfigurationProviderInterface
 {

@@ -39,6 +39,8 @@ final readonly class SourceConfiguration
     }
 
     /**
+     * @internal
+     *
      * @param array<array-key, mixed> $indexerConfiguration
      */
     public static function isExternalSource(array $indexerConfiguration): bool
@@ -85,6 +87,8 @@ final readonly class SourceConfiguration
      * The type of the index records of this source, null if the identifier
      * cannot name one.
      *
+     * @internal
+     *
      * @param array<array-key, mixed> $indexerConfiguration
      */
     public static function recordTypeOf(array $indexerConfiguration): ?string
@@ -98,6 +102,8 @@ final readonly class SourceConfiguration
 
     /**
      * Also for a configuration with other errors, whose rows are kept.
+     *
+     * @internal
      *
      * @param array<array-key, mixed> $indexerConfiguration
      */

@@ -6,6 +6,8 @@ namespace Xima\XimaTypo3KesearchExtended\Configuration\Export;
 
 /**
  * Writes the records of one section that no file owns yet.
+ *
+ * @internal
  */
 interface RecordExporter
 {

@@ -14,6 +14,8 @@ use Xima\XimaTypo3KesearchExtended\IndexerConfiguration\IndexerDefinitions;
  * What the indexer configurations no longer tell about the page rows with
  * restricted content they wrote: since when the rows of a storage folder are
  * stale, and which folders lost a configuration since then.
+ *
+ * @internal
  */
 final readonly class PageProtectionRegistry
 {

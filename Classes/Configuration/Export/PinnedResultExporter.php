@@ -14,6 +14,9 @@ use Xima\XimaTypo3KesearchExtended\Configuration\Sync\PinnedRecords;
 use Xima\XimaTypo3KesearchExtended\Pinned\PinnedResult;
 use Xima\XimaTypo3KesearchExtended\Pinned\PinnedResultRepository;
 
+/**
+ * @internal
+ */
 final readonly class PinnedResultExporter implements RecordExporter
 {
     private const TABLE = PinnedResultRepository::TABLE;

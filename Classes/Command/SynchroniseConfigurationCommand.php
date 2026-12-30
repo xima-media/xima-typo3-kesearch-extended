@@ -12,6 +12,9 @@ use Symfony\Component\Console\Output\OutputInterface;
 use TYPO3\CMS\Core\Locking\LockFactory;
 use Xima\XimaTypo3KesearchExtended\Configuration\Sync\ConfigurationSynchronizer;
 
+/**
+ * @internal
+ */
 #[AsCommand(
     name: self::NAME,
     description: 'Imports the search configuration from the YAML files of all sites.',

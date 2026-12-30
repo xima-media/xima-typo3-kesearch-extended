@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace Xima\XimaTypo3KesearchExtended\Ranking;
 
+/**
+ * @internal
+ */
 final class RankingField
 {
     /**

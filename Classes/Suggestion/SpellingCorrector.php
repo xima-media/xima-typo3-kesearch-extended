@@ -15,6 +15,8 @@ use TYPO3\CMS\Core\Database\ConnectionPool;
  * Closest means the fewest inserted, deleted, replaced or swapped letters: one
  * for words up to five letters, two for longer ones. Among equally close words
  * the one found in more records wins.
+ *
+ * @internal
  */
 final readonly class SpellingCorrector
 {

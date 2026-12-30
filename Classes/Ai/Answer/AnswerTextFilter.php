@@ -12,6 +12,8 @@ namespace Xima\XimaTypo3KesearchExtended\Ai\Answer;
  *
  * A chunk can end inside a citation or URL, so the text after the last whitespace
  * is held back until the next chunk or finish().
+ *
+ * @internal
  */
 final class AnswerTextFilter
 {

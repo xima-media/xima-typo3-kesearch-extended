@@ -17,6 +17,8 @@ use TYPO3\CMS\Core\Site\Entity\SiteLanguage;
  * same instruction and sources. Sources are searched for every question, so a
  * source that expired or was restricted since changes the key instead of being
  * answered from the cache. The question is part of the key as a keyed hash only.
+ *
+ * @internal
  */
 final readonly class AnswerCache
 {

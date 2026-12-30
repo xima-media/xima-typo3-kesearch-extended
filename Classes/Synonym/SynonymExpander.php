@@ -15,6 +15,8 @@ use Tpwd\KeSearch\Utility\SearchPhraseUtility;
  * below the minimum length from its phrases, and abbreviations are often that
  * short. Words without a group are processed by ke_search itself, one at a time,
  * so they end up exactly as without synonyms.
+ *
+ * @internal
  */
 final readonly class SynonymExpander
 {

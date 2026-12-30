@@ -8,6 +8,8 @@ use TYPO3\CMS\Core\Site\Entity\Site;
 
 /**
  * The records of one section of the files.
+ *
+ * @internal
  */
 interface RecordType
 {

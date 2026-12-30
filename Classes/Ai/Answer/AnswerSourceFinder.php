@@ -22,6 +22,8 @@ use Xima\XimaTypo3KesearchExtended\Query\ResultUrlBuilder;
  * elements and news are checked live, see SourceRecordAccess. Records of other
  * types only carry the access of the last indexing run. Page records that may
  * hold restricted content are never used, see PageProtection.
+ *
+ * @internal
  */
 final readonly class AnswerSourceFinder
 {

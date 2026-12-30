@@ -11,6 +11,8 @@ use Xima\XimaTypo3KesearchExtended\Synonym\SynonymRepository;
 /**
  * The synonym groups of the files: validation, one row per language and the
  * comparison that lets a group adopt a record created by hand.
+ *
+ * @internal
  */
 final readonly class SynonymRecords implements RecordType
 {

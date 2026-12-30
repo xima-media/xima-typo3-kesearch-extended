@@ -9,6 +9,8 @@ use TYPO3\CMS\Core\Utility\GeneralUtility;
 /**
  * What a search for a phrase has to return: a record within the first results,
  * or no result for this record at all.
+ *
+ * @internal
  */
 final readonly class Expectation
 {

@@ -12,6 +12,8 @@ use Tpwd\KeSearch\Service\IndexerConfigurationService;
  * Hidden and deleted configurations count too, because the rows they wrote stay
  * in the index until a full indexing run. Once the protection of the folder
  * ended, only marked edits and indexing runs can leave such rows behind.
+ *
+ * @internal
  */
 final readonly class PageProtection
 {

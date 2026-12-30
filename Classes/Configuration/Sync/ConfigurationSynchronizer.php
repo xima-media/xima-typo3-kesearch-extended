@@ -15,6 +15,8 @@ use Xima\XimaTypo3KesearchExtended\Ranking\PageRankingPlanner;
 /**
  * Brings the records in line with the files, site by site. A site with an error
  * is not written at all, so it keeps its last valid state.
+ *
+ * @internal
  */
 final readonly class ConfigurationSynchronizer
 {

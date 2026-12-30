@@ -8,6 +8,8 @@ use TYPO3\CMS\Core\Site\Entity\Site;
 
 /**
  * A page of the files is a uid or a token, as uids differ per project.
+ *
+ * @internal
  */
 final readonly class PageReferences
 {

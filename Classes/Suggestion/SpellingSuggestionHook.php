@@ -16,6 +16,8 @@ use Xima\XimaTypo3KesearchExtended\Configuration\FeatureSettings;
 /**
  * Adds a link with the corrected search phrase to the text ke_search shows when
  * a search finds nothing, looked up in the starting points of the plugin.
+ *
+ * @internal
  */
 final readonly class SpellingSuggestionHook
 {

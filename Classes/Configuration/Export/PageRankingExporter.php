@@ -9,6 +9,9 @@ use TYPO3\CMS\Core\Site\SiteFinder;
 use Xima\XimaTypo3KesearchExtended\Configuration\Sync\ManagedRecordRepository;
 use Xima\XimaTypo3KesearchExtended\Ranking\RankingField;
 
+/**
+ * @internal
+ */
 final readonly class PageRankingExporter implements RecordExporter
 {
     private const TABLE = 'pages';

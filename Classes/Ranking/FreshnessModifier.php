@@ -16,6 +16,8 @@ use Xima\XimaTypo3KesearchExtended\Query\ScoreModifierInterface;
  * Lowers the score of results with their age: by half per half-life, down to
  * the minimum of their index type. Results with a future date or without a
  * date keep their score.
+ *
+ * @internal
  */
 final class FreshnessModifier implements ScoreModifierInterface
 {

@@ -12,6 +12,8 @@ use Xima\XimaTypo3KesearchExtended\Query\ScoreModifierInterface;
  * Adds the relevance of the search word within the keywords of a result to its
  * score, the same way ke_search adds the relevance within the title. It runs
  * before the ranking factor, which then weights the boosted score.
+ *
+ * @internal
  */
 final readonly class BoostKeywordsModifier implements ScoreModifierInterface
 {

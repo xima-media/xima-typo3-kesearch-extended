@@ -20,6 +20,8 @@ use Xima\XimaTypo3KesearchExtended\Configuration\Sync\ConfigurationSynchronizer;
  * Imports the configuration files when they changed or the caches were flushed,
  * so a deployment needs no extra step. Runs on every boot: without a change it
  * costs a stat per file and a cache read, and it never fails the request.
+ *
+ * @internal
  */
 #[AsEventListener(identifier: 'ximaTypo3KesearchExtendedSynchroniseConfiguration')]
 final readonly class SynchroniseConfigurationOnBoot

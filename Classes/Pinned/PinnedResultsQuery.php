@@ -16,6 +16,8 @@ use Xima\XimaTypo3KesearchExtended\Query\KeywordMatch;
  * pass all conditions of the search except the one for the search words, so the
  * access rules and the selected filters apply to them, and the facets, which
  * reuse the WHERE, count them.
+ *
+ * @internal
  */
 final class PinnedResultsQuery
 {

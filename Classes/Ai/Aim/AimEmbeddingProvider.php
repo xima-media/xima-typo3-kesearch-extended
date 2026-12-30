@@ -14,6 +14,8 @@ use Xima\XimaTypo3KesearchExtended\Ai\EmbeddingProviderInterface;
  * AiM reports two failures as success: a different model when its auto model switch
  * fires, and vectors of another length. Both would corrupt the index silently, so both
  * are rejected here.
+ *
+ * @internal
  */
 final readonly class AimEmbeddingProvider implements EmbeddingProviderInterface
 {

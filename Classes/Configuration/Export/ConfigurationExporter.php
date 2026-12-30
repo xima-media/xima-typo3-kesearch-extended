@@ -29,6 +29,8 @@ use Xima\XimaTypo3KesearchExtended\Ranking\PageRankingPlanner;
  * Writes the records of a site that no file owns into
  * config/sites/<site>/kesearch/<type>.yaml, so that the next synchronisation
  * takes them over.
+ *
+ * @internal
  */
 final readonly class ConfigurationExporter
 {

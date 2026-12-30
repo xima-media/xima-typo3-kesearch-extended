@@ -10,6 +10,9 @@ use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Output\OutputInterface;
 use Xima\XimaTypo3KesearchExtended\Suggestion\VocabularyBuilder;
 
+/**
+ * @internal
+ */
 #[AsCommand(
     name: 'kesearch-extended:vocabulary',
     description: 'Rebuilds the vocabulary for spelling suggestions from the search index. Run it after ke_search:indexing.',

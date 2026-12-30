@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace Xima\XimaTypo3KesearchExtended\Configuration\Sync;
 
+/**
+ * @internal
+ */
 final readonly class ConfigurationFile
 {
     /**

@@ -7,6 +7,8 @@ namespace Xima\XimaTypo3KesearchExtended\Synonym;
 /**
  * Terms that find each other. In an equivalent group every term finds all
  * others, in a one-way group only the first term does.
+ *
+ * @internal
  */
 final readonly class SynonymGroup
 {

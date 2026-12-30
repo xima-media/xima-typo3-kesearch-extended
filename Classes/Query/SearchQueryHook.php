@@ -21,6 +21,8 @@ use Xima\XimaTypo3KesearchExtended\WordParts\WordPartsQuery;
  * pinned results change the WHERE on purpose, so the facets count their results
  * too. The word parts come after the hybrid results, which look for the WHERE of
  * ke_search, and the pinned results last, because they come before all others.
+ *
+ * @internal
  */
 final class SearchQueryHook
 {

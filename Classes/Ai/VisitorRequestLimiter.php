@@ -22,6 +22,8 @@ use TYPO3\CMS\Core\Http\NormalizedParams;
  *
  * Each scope has its own counters and settings `<scope>RequestsPerMinute` and
  * `<scope>RequestsPerDay`, because an answer costs far more than an embedding.
+ *
+ * @internal
  */
 final readonly class VisitorRequestLimiter
 {

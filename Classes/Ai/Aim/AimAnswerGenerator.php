@@ -25,6 +25,8 @@ use Xima\XimaTypo3KesearchExtended\Ai\EmbeddingConfiguration;
  * no default, AiM may not reroute them, and there is no fallback chain. AiM logs them
  * without content and adds no system prompt of its own. Exceptions carry no previous
  * exception, because provider messages may quote the prompt.
+ *
+ * @internal
  */
 final readonly class AimAnswerGenerator implements AnswerGeneratorInterface
 {

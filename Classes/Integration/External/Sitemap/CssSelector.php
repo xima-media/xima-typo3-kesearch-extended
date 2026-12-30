@@ -11,6 +11,8 @@ use Xima\XimaTypo3KesearchExtended\Integration\External\InvalidSourceConfigurati
  * #id, .class, [attribute] and [attribute=value], the descendant and the child
  * combinator and comma separated lists. Other selectors are rejected, so a
  * selector never matches something else than it says.
+ *
+ * @internal
  */
 final class CssSelector
 {

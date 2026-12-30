@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace Xima\XimaTypo3KesearchExtended\Ai\Synonym;
 
+/**
+ * @internal
+ */
 final class UnavailableSynonymSuggester implements SynonymSuggesterInterface
 {
     private const REASON = 'Synonym proposals need the extension b13/aim, install it with "composer require b13/aim".';

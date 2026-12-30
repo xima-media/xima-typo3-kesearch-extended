@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace Xima\XimaTypo3KesearchExtended\Ai\Answer;
 
+/**
+ * @internal
+ */
 final readonly class UnavailableAnswerGenerator implements AnswerGeneratorInterface
 {
     public function isAvailable(): bool

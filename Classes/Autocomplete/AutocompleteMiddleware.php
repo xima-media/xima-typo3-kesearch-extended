@@ -18,6 +18,8 @@ use Xima\XimaTypo3KesearchExtended\Pinned\PinnedResults;
 /**
  * Answers any page URL of a site with the parameter below with suggestions as
  * JSON, after site, language, frontend user and TypoScript are resolved.
+ *
+ * @internal
  */
 final readonly class AutocompleteMiddleware implements MiddlewareInterface
 {

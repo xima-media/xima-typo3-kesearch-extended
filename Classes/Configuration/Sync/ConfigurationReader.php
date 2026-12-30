@@ -11,6 +11,8 @@ use Xima\XimaTypo3KesearchExtended\Ranking\PageRankingPlanner;
 /**
  * Merges the files of a site by section and key. A key of a project file
  * replaces the record a set ships under that key.
+ *
+ * @internal
  */
 final readonly class ConfigurationReader
 {

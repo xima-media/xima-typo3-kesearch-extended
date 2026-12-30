@@ -18,6 +18,8 @@ use Xima\XimaTypo3KesearchExtended\WordParts\WordParts;
  * the combined FULLTEXT index, and word parts would fold letters differently
  * than the columns they are built from. A new table gets all columns at once
  * and needs nothing.
+ *
+ * @internal
  */
 final readonly class AlignIndexColumnsCollation
 {

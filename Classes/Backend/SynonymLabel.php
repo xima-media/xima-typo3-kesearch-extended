@@ -9,6 +9,8 @@ use TYPO3\CMS\Core\Localization\LanguageService;
 
 /**
  * Names the origin of AI proposals in the title of a synonym group.
+ *
+ * @internal
  */
 final class SynonymLabel
 {

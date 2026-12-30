@@ -13,6 +13,8 @@ use Xima\XimaTypo3KesearchExtended\Ranking\RankingField;
 /**
  * Stores the keywords of indexed pages and news on their index row. Each
  * language stores the keywords of its own record.
+ *
+ * @internal
  */
 final readonly class StoreKeywords
 {

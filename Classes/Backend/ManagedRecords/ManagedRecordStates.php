@@ -11,6 +11,8 @@ use Xima\XimaTypo3KesearchExtended\IndexerConfiguration\IndexerDefinitions;
 
 /**
  * What the tracking table says about a record, compared with the record as it is now.
+ *
+ * @internal
  */
 final readonly class ManagedRecordStates
 {

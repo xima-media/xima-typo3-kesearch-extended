@@ -14,6 +14,8 @@ use Xima\XimaTypo3KesearchExtended\Configuration\Sync\PageReferences;
 /**
  * The page ranking factors of the files live in their tracking rows: writing
  * them to the pages would have to follow workspace versions and translations.
+ *
+ * @internal
  */
 final readonly class PageRankingPlanner
 {

@@ -18,6 +18,8 @@ use Xima\XimaTypo3KesearchExtended\Ranking\RankingField;
  * page in their rootline that sets one, falling back to the indexer
  * configuration. On one page, a configuration file wins over the page field.
  * Files stay neutral unless the configuration applies the factor to them.
+ *
+ * @internal
  */
 final readonly class StoreRankingFactor
 {

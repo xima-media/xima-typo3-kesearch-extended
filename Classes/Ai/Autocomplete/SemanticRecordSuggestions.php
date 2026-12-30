@@ -18,6 +18,8 @@ use Xima\XimaTypo3KesearchExtended\Autocomplete\RecordSuggestionFinder;
  * Fills the record suggestions the title matches leave free with the records nearest
  * in meaning to the input. Only these slots cost a provider request, and whenever the
  * input cannot be embedded or compared, the title matches answer alone.
+ *
+ * @internal
  */
 final readonly class SemanticRecordSuggestions
 {

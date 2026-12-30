@@ -14,6 +14,9 @@ use Xima\XimaTypo3KesearchExtended\Configuration\Sync\ManagedRecordRepository;
 use Xima\XimaTypo3KesearchExtended\Quality\Expectation;
 use Xima\XimaTypo3KesearchExtended\Quality\ExpectationRepository;
 
+/**
+ * @internal
+ */
 final readonly class ExpectationExporter implements RecordExporter
 {
     private const TABLE = ExpectationRepository::TABLE;

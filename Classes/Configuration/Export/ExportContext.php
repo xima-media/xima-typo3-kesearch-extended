@@ -13,6 +13,8 @@ use Xima\XimaTypo3KesearchExtended\Pinned\PinnedRecordType;
 /**
  * What the exporters of one site share: the records no file owns yet, the keys
  * and option tags the files already use, and what gets written.
+ *
+ * @internal
  */
 final class ExportContext
 {

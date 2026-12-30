@@ -14,6 +14,8 @@ use TYPO3\CMS\Frontend\ContentObject\ContentObjectRenderer;
  * language of the request, and reads its configuration like the plugin does: a
  * result list that loads the configuration of a search box gets it from there,
  * including the starting points, and empty values keep the defaults.
+ *
+ * @internal
  */
 final readonly class SearchPluginFinder
 {

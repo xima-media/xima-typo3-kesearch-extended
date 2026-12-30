@@ -8,6 +8,8 @@ namespace Xima\XimaTypo3KesearchExtended\Ai\Synonym;
  * The instruction for the model and the reading of its reply. The phrase was
  * typed by visitors and the reply is generated, so only short plain terms are
  * taken from it.
+ *
+ * @internal
  */
 final class SynonymPrompt
 {

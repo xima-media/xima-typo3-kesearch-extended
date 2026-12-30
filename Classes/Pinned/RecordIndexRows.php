@@ -10,6 +10,8 @@ use Xima\XimaTypo3KesearchExtended\Query\IndexSearch;
 
 /**
  * Finds the index rows of pages and records, translations included.
+ *
+ * @internal
  */
 final readonly class RecordIndexRows
 {

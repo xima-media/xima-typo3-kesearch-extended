@@ -23,6 +23,8 @@ use TYPO3\CMS\Core\Utility\GeneralUtility;
  * page row when its configuration says so. Such page rows are skipped for the
  * whole storage folder, because the index does not tell which configuration
  * wrote a row.
+ *
+ * @internal
  */
 final readonly class VocabularyBuilder
 {

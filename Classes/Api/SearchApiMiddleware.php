@@ -18,6 +18,8 @@ use Xima\XimaTypo3KesearchExtended\Query\GlobalRequest;
  * Answers the page of a ke_search plugin with the parameter below with its
  * search results as JSON, after the access to the page, its language and the
  * frontend user are resolved.
+ *
+ * @internal
  */
 final readonly class SearchApiMiddleware implements MiddlewareInterface
 {

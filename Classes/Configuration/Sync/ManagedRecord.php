@@ -6,6 +6,8 @@ namespace Xima\XimaTypo3KesearchExtended\Configuration\Sync;
 
 /**
  * A row the files of a site define.
+ *
+ * @internal
  */
 final readonly class ManagedRecord
 {

@@ -12,6 +12,8 @@ use Xima\XimaTypo3KesearchExtended\Ai\Answer\AnswerSource;
  * fenced as data with a marker the text inside cannot know. Only the instruction
  * and the rules below are instructions to the model. URLs stay out of the prompt:
  * AnswerTextFilter links citations to the sources itself.
+ *
+ * @internal
  */
 final readonly class AnswerPrompt
 {

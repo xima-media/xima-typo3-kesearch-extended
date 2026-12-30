@@ -9,6 +9,9 @@ use TYPO3\CMS\Core\Database\ConnectionPool;
 use TYPO3\CMS\Core\Database\Query\Restriction\DeletedRestriction;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
 
+/**
+ * @internal
+ */
 final readonly class SynonymRepository
 {
     public const TABLE = 'tx_ximatypo3kesearchextended_synonym';

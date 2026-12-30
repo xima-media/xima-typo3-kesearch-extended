@@ -6,6 +6,8 @@ namespace Xima\XimaTypo3KesearchExtended\Api;
 
 /**
  * The configuration of a ke_search plugin as the plugin itself reads it.
+ *
+ * @internal
  */
 final readonly class SearchPlugin
 {

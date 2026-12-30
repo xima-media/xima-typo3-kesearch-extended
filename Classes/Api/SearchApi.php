@@ -33,6 +33,8 @@ use Xima\XimaTypo3KesearchExtended\Query\ResultUrlBuilder;
  * @phpstan-type FacetOption array{tag: string, title: string, results: int, selected: bool}
  * @phpstan-type Facet array{uid: int, title: string, options: list<FacetOption>}
  * @phpstan-type Response array{searchWord: string, total: int, page: int, pages: int, results: list<Result>, facets: list<Facet>}
+ *
+ * @internal
  */
 final readonly class SearchApi
 {

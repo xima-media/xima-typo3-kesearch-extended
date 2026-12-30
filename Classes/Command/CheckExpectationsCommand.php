@@ -16,6 +16,9 @@ use TYPO3\CMS\Core\Site\SiteFinder;
 use Xima\XimaTypo3KesearchExtended\Quality\ExpectationChecker;
 use Xima\XimaTypo3KesearchExtended\Quality\ExpectationResult;
 
+/**
+ * @internal
+ */
 #[AsCommand(
     name: self::NAME,
     description: 'Checks whether searches still find the results the search expectations name.',

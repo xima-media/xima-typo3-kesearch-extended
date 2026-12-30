@@ -12,6 +12,9 @@ use Symfony\Component\Console\Output\OutputInterface;
 use TYPO3\CMS\Core\Locking\LockFactory;
 use Xima\XimaTypo3KesearchExtended\Configuration\Export\ConfigurationExporter;
 
+/**
+ * @internal
+ */
 #[AsCommand(
     name: self::NAME,
     description: 'Writes the search records of a site that no YAML file owns yet into YAML files.',

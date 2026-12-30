@@ -20,6 +20,8 @@ use Xima\XimaTypo3KesearchExtended\Synonym\SynonymRepository;
 /**
  * The managed records and the tracking table that links them to their files.
  * Writes go past DataHandler, so they work during boot without a backend user.
+ *
+ * @internal
  */
 final readonly class ManagedRecordRepository
 {

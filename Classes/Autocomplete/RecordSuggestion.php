@@ -6,6 +6,8 @@ namespace Xima\XimaTypo3KesearchExtended\Autocomplete;
 
 /**
  * An indexed record a visitor can open directly from the search field.
+ *
+ * @internal
  */
 final readonly class RecordSuggestion
 {

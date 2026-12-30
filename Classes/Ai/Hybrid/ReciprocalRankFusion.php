@@ -7,6 +7,8 @@ namespace Xima\XimaTypo3KesearchExtended\Ai\Hybrid;
 /**
  * Keyword scores and vector similarities have no common scale, so only the position
  * of a record in each list counts: every list adds 1 / (k + position) to its score.
+ *
+ * @internal
  */
 final class ReciprocalRankFusion
 {

@@ -17,6 +17,8 @@ use Xima\XimaTypo3KesearchExtended\Configuration\FeatureSettings;
 /**
  * The YAML files of a site: those of its sets in Configuration/Sets/<Set>/kesearch/
  * and those of the project in config/sites/<site>/kesearch/.
+ *
+ * @internal
  */
 final readonly class ConfigurationFiles
 {

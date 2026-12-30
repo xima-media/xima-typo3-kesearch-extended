@@ -7,6 +7,8 @@ namespace Xima\XimaTypo3KesearchExtended\Integration\External;
 /**
  * The line of a source in the indexing report of ke_search and the errors
  * listed below it and in the notification mail.
+ *
+ * @internal
  */
 final readonly class ExternalSourceReport
 {

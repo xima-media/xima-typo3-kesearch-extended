@@ -6,6 +6,8 @@ namespace Xima\XimaTypo3KesearchExtended\Quality;
 
 /**
  * The outcome of an expectation in one language.
+ *
+ * @internal
  */
 final readonly class ExpectationResult
 {

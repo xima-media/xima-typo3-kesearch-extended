@@ -10,6 +10,8 @@ use Xima\XimaTypo3KesearchExtended\Configuration\Sync\ManagedRecordRepository;
  * The ranking factors the configuration files set on pages, as of the last
  * successful import. They are never written to the pages. An indexing run reads
  * them when it starts, so an import during the run cannot give siblings different factors.
+ *
+ * @internal
  */
 class FilePageRankings
 {

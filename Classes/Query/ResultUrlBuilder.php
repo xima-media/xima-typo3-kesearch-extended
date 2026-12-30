@@ -12,6 +12,8 @@ use TYPO3\CMS\Frontend\ContentObject\ContentObjectRenderer;
 /**
  * Builds the URL of an index record from the same link configuration as the
  * result list of ke_search.
+ *
+ * @internal
  */
 final readonly class ResultUrlBuilder
 {

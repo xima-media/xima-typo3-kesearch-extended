@@ -11,6 +11,9 @@ use Xima\XimaTypo3KesearchExtended\Configuration\Sync\FilterOptions;
 use Xima\XimaTypo3KesearchExtended\Configuration\Sync\FilterRecords;
 use Xima\XimaTypo3KesearchExtended\Configuration\Sync\ManagedRecordRepository;
 
+/**
+ * @internal
+ */
 final readonly class FilterExporter implements RecordExporter
 {
     private const TABLE = FilterRecords::TABLE;

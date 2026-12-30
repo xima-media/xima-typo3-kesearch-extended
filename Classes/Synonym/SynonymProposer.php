@@ -20,6 +20,8 @@ use Xima\XimaTypo3KesearchExtended\Configuration\SiteStartingPoints;
  * Proposes synonym groups for the phrases the autocomplete could suggest and,
  * if the site wants it, for phrases without results. The groups are created
  * hidden, so the search uses none before an editor does.
+ *
+ * @internal
  */
 final readonly class SynonymProposer
 {

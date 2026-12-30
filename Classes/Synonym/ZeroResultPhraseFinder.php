@@ -23,6 +23,8 @@ use Xima\XimaTypo3KesearchExtended\Suggestion\SpellingCorrector;
  * No public content vouches for such a phrase, unlike for the phrases of the
  * autocomplete. It has to come from pages every visitor may open and must not
  * look like personal data.
+ *
+ * @internal
  */
 final readonly class ZeroResultPhraseFinder
 {

@@ -11,6 +11,8 @@ use Tpwd\KeSearch\Utility\ContentUtility;
  * ke_search highlights the search words where a word starts with them. While
  * word parts are on, this highlights them inside words too, with the same
  * markup.
+ *
+ * @internal
  */
 final readonly class HighlightWordParts
 {

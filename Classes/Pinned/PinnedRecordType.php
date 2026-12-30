@@ -8,6 +8,8 @@ use TYPO3\CMS\Core\Utility\ExtensionManagementUtility;
 
 /**
  * Records that can be pinned, with the way ke_search stores them in its index.
+ *
+ * @internal
  */
 enum PinnedRecordType: string
 {
