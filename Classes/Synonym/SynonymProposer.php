@@ -76,6 +76,10 @@ final readonly class SynonymProposer
             if ($withoutResults && $this->zeroResultPhraseFinder->isMisspelled($phrase, $startingPoints, $languageId)) {
                 continue;
             }
+            // The operators can keep the group from applying to such a search.
+            if ($this->zeroResultPhraseFinder->wasSearchedWithOperators($searchPhrase, $site, $startingPoints, $languageId)) {
+                continue;
+            }
             $known[$this->normalize($phrase)] = true;
             $run->requests++;
 

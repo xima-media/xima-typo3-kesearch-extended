@@ -11,6 +11,9 @@ All notable changes to this project are documented in this file. The format foll
 - AI answers with semantic results: pages of a folder with "Index content elements with restrictions?" switched on and records of types outside `kesearchExtended.answer.sourceTypes` were left out only after the nearest records had been chosen, so a question could get few or no sources. The nearest records are now chosen without them
 - Pinned results: `SearchService::searchUids()` of ke_search returned no uids if a result was pinned for the search and the results were sorted by a column of the index, such as `sortdate asc`. It now returns the pinned results first, then the others in that sorting
 - Synonyms: a search through `SearchService` with a request of another site follows the synonym setting of that site, as pinned results already did, and no longer the one of the current page
+- Synonym proposals: a phrase that was searched only with operators, like `laptop -refurbished`, is no longer sent to the AI provider if the plain words find public content, because a group would often not apply to that search
+- Search phrases in the autocomplete and for synonym proposals: a word below the minimum word length of ke_search now has to occur in the same public record as the other words. Before, such words were not checked, so a suggested phrase could contain a short word that no public page contains
+- `kesearch-extended:synonyms`: a folder that gets "Index content elements with restrictions?" switched on during a run no longer vouches for the remaining phrases of that run
 
 ## [1.0.0] - 2026-12-30
 

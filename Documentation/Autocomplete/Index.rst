@@ -211,9 +211,10 @@ to pass every check below:
     stores that page with each search.
 *   An anonymous visitor finds at least one index record in the starting points
     and in the language of the request whose title or content contains every
-    word of the phrase. Words shorter than the minimum word length of ke_search
-    are ignored, like in its search. Records for a user group or outside their
-    start and end time do not count.
+    word of the phrase. A word shorter than the minimum word length of ke_search
+    has to occur in the same record as a whole word, so "of" is not found in
+    "office". A phrase of short words only is never suggested. Records for a
+    user group or outside their start and end time do not count.
 *   That record is no page record of a folder whose page indexer has
     :guilabel:`Index content elements with restrictions?` switched on, because
     these records can contain the text of protected content elements. The pages

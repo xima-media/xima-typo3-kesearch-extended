@@ -13,12 +13,14 @@ use TYPO3\TestingFramework\Core\Functional\FunctionalTestCase;
 use Xima\XimaTypo3KesearchExtended\Autocomplete\AutocompleteMiddleware;
 use Xima\XimaTypo3KesearchExtended\Configuration\FeatureSettings;
 use Xima\XimaTypo3KesearchExtended\Pinned\PinnedResultRepository;
+use Xima\XimaTypo3KesearchExtended\Tests\Functional\Statistics\SearchStatisticsTrait;
 use Xima\XimaTypo3KesearchExtended\Tests\Functional\Suggestion\RestrictedContentTrait;
 
 final class AutocompleteTest extends FunctionalTestCase
 {
     use AutocompleteSiteTrait;
     use RestrictedContentTrait;
+    use SearchStatisticsTrait;
 
     private const BASE = 'https://autocomplete.example.com/';
     private const OTHER_BASE = 'https://other.example.com/';
@@ -91,10 +93,10 @@ final class AutocompleteTest extends FunctionalTestCase
 
         $this->getConnectionPool()->getConnectionForTable('tx_kesearch_index')
             ->insert('tx_kesearch_index', ['pid' => 20, 'title' => 'Notebook guide', 'type' => 'news', 'targetpid' => 8, 'fe_group' => '']);
-        self::assertSame(['notebook bag', 'notebook guide'], $this->phrases(self::BASE, 'note'));
+        self::assertSame(['notebook guide'], $this->phrases(self::BASE, 'note'));
 
         $this->excludeRestrictedContentAgain(1);
-        self::assertSame(['notebook bag', 'notebook fair', 'notebook guide'], $this->phrases(self::BASE, 'note'));
+        self::assertSame(['notebook fair', 'notebook guide'], $this->phrases(self::BASE, 'note'));
     }
 
     #[Test]
@@ -275,6 +277,39 @@ final class AutocompleteTest extends FunctionalTestCase
         self::assertNotContains('notebook preview', $this->phrases(self::BASE, 'note'));
         self::assertNotContains('notebook secret', $this->phrases(self::BASE, 'note'));
         self::assertNotContains('notebook.secret', $this->phrases(self::BASE, 'note'));
+    }
+
+    #[Test]
+    public function shortWordsOfAPhraseHaveToOccurInTheSamePublicRecord(): void
+    {
+        $this->writeSite('autocomplete', 1, self::BASE, self::PHRASES_ENABLED);
+        $index = $this->getConnectionPool()->getConnectionForTable('tx_kesearch_index');
+        foreach ([
+            ['title' => 'Day of the open door', 'content' => 'In our house', 'fe_group' => ''],
+            ['title' => 'Open door', 'content' => 'With Li', 'fe_group' => '1'],
+            ['title' => 'Notes', 'content' => 'About XY', 'fe_group' => ''],
+        ] as $record) {
+            $index->insert('tx_kesearch_index', $record + ['pid' => 20, 'type' => 'page', 'targetpid' => 3]);
+        }
+        // "ou" is only part of a word, "li" is in a restricted record, "xy" in another one
+        foreach (['open door of the day', 'open door in our house', 'open door ou', 'open door li', 'open door xy'] as $phrase) {
+            $this->searchOnDays($phrase, [1, 2, 9]);
+        }
+
+        self::assertSame(['open door in our house', 'open door of the day'], $this->phrases(self::BASE, 'open'));
+    }
+
+    #[Test]
+    public function accentsAsCombiningMarksBelongToTheirWord(): void
+    {
+        $this->writeSite('autocomplete', 1, self::BASE, self::PHRASES_ENABLED);
+        $this->getConnectionPool()->getConnectionForTable('tx_kesearch_index')
+            ->insert('tx_kesearch_index', ['pid' => 20, 'title' => "Museum de\u{301}butant e\u{301}te\u{301}", 'type' => 'page', 'targetpid' => 3, 'fe_group' => '']);
+        foreach (['museum de', "museum de\u{301}butant", 'museum été'] as $phrase) {
+            $this->searchOnDays($phrase, [1, 2, 9]);
+        }
+
+        self::assertEqualsCanonicalizing(["museum de\u{301}butant", 'museum été'], $this->phrases(self::BASE, 'museum'));
     }
 
     #[Test]

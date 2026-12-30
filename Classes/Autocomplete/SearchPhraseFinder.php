@@ -41,6 +41,7 @@ final readonly class SearchPhraseFinder
     private const INDEX_TABLE = 'tx_kesearch_index';
     private const ANONYMOUS_GROUPS = [0, -1];
     private const DEFAULT_MIN_WORD_LENGTH = 4;
+    private const WORD_CHARACTERS = '\p{L}\p{M}\p{N}_';
 
     public function __construct(
         private ConnectionPool $connectionPool,
@@ -72,7 +73,8 @@ final readonly class SearchPhraseFinder
             ->setMaxResults($limit * 4);
 
         $phrases = [];
-        foreach ($this->filterSuggestable($queryBuilder, $startingPoints, $languageId, $blocklist) as $row) {
+        $publicConstraints = $this->publicConstraints();
+        foreach ($this->filterSuggestable($queryBuilder, $startingPoints, $languageId, $blocklist, static fn (): array => $publicConstraints) as $row) {
             $phrases[] = $row['phrase'];
             if (count($phrases) === $limit) {
                 break;
@@ -83,7 +85,9 @@ final readonly class SearchPhraseFinder
     }
 
     /**
-     * Every phrase find() can suggest, the most often searched days first.
+     * Every phrase find() can suggest, the most often searched days first. The
+     * caller may take long between two phrases, so each one is checked against
+     * the folders with restricted content at that time.
      *
      * @param list<int> $startingPoints
      * @param list<string> $blocklist
@@ -94,7 +98,7 @@ final readonly class SearchPhraseFinder
         $queryBuilder = $this->createPhraseQuery($startingPoints, $languageId, $minDays);
         $queryBuilder->addSelectLiteral('MIN(' . $queryBuilder->quoteIdentifier(FrequentPhraseQuery::ALIAS . '.pid') . ') AS pid');
 
-        return $this->filterSuggestable($queryBuilder, $startingPoints, $languageId, $blocklist);
+        return $this->filterSuggestable($queryBuilder, $startingPoints, $languageId, $blocklist, $this->publicConstraints(...));
     }
 
     /**
@@ -109,14 +113,14 @@ final readonly class SearchPhraseFinder
     /**
      * @param list<int> $startingPoints
      * @param list<string> $blocklist
+     * @param \Closure(): list<string|CompositeExpression> $publicConstraints
      * @return iterable<array{phrase: string, pid: int}>
      */
-    private function filterSuggestable(QueryBuilder $queryBuilder, array $startingPoints, int $languageId, array $blocklist): iterable
+    private function filterSuggestable(QueryBuilder $queryBuilder, array $startingPoints, int $languageId, array $blocklist, \Closure $publicConstraints): iterable
     {
-        $publicConstraints = $this->publicConstraints();
         foreach ($queryBuilder->executeQuery()->fetchAllAssociative() as $row) {
             $phrase = (string)$row['searchphrase'];
-            if ($this->isBlocked($phrase, $blocklist) || !$this->hasPublicResult($phrase, $startingPoints, $languageId, $publicConstraints)) {
+            if ($this->isBlocked($phrase, $blocklist) || !$this->hasPublicResult($phrase, $startingPoints, $languageId, $publicConstraints())) {
                 continue;
             }
             yield ['phrase' => $phrase, 'pid' => (int)($row['pid'] ?? 0)];
@@ -150,6 +154,28 @@ final readonly class SearchPhraseFinder
     }
 
     /**
+     * Whether a search for the plain words of the phrase, as ke_search runs it,
+     * finds something.
+     */
+    public function hasPublicResultForPlainWords(string $phrase, Site $site, int $startingPoint, int $languageId): bool
+    {
+        $extConf = SearchHelper::getExtConf();
+        $operator = ($extConf['enableExplicitAnd'] ?? false) ? '+' : '';
+        $terms = array_filter(array_map(
+            static fn (string $word): ?string => SynonymExpander::toBooleanTerm($word, $extConf),
+            explode(' ', $phrase),
+        ));
+
+        return $terms !== [] && $this->findsPublicRecord(
+            $operator . implode(' ' . $operator, $terms),
+            [$startingPoint],
+            $languageId,
+            $this->publicConstraints(),
+            $this->findMatchColumns($site),
+        );
+    }
+
+    /**
      * The columns a search on the site matches, with its keywords and word parts.
      */
     private function findMatchColumns(Site $site): string
@@ -165,8 +191,8 @@ final readonly class SearchPhraseFinder
 
     /**
      * Builds the boolean query of ke_search with partial words, but every word
-     * is required. Words below the minimum length of ke_search are skipped like
-     * in its search, they are not in the FULLTEXT index anyway.
+     * is required. Words below the minimum length of ke_search are not in the
+     * FULLTEXT index, so they have to occur as whole words in the same record.
      *
      * @param list<int> $startingPoints
      * @param list<string|CompositeExpression> $publicConstraints
@@ -174,21 +200,22 @@ final readonly class SearchPhraseFinder
     private function hasPublicResult(string $phrase, array $startingPoints, int $languageId, array $publicConstraints): bool
     {
         $minWordLength = $this->getMinWordLength();
-        $words = preg_split('/[^\p{L}\p{N}_]+/u', $phrase, -1, PREG_SPLIT_NO_EMPTY) ?: [];
-        $words = array_filter($words, static fn (string $word): bool => mb_strlen($word) >= $minWordLength);
-        if ($words === []) {
+        $words = preg_split('/[^' . self::WORD_CHARACTERS . ']+/u', $phrase, -1, PREG_SPLIT_NO_EMPTY) ?: [];
+        $longWords = array_filter($words, static fn (string $word): bool => mb_strlen($word) >= $minWordLength);
+        if ($longWords === []) {
             return false;
         }
-        $booleanQuery = implode(' ', array_map(static fn (string $word): string => '+' . $word . '*', $words));
+        $booleanQuery = implode(' ', array_map(static fn (string $word): string => '+' . $word . '*', $longWords));
 
-        return $this->findsPublicRecord($booleanQuery, $startingPoints, $languageId, $publicConstraints);
+        return $this->findsPublicRecord($booleanQuery, $startingPoints, $languageId, $publicConstraints, wholeWords: array_diff($words, $longWords));
     }
 
     /**
      * @param list<int> $startingPoints
      * @param list<string|CompositeExpression> $publicConstraints
+     * @param array<string> $wholeWords of WORD_CHARACTERS only
      */
-    private function findsPublicRecord(string $booleanQuery, array $startingPoints, int $languageId, array $publicConstraints, string $columns = Db::DEFAULT_MATCH_COLUMS): bool
+    private function findsPublicRecord(string $booleanQuery, array $startingPoints, int $languageId, array $publicConstraints, string $columns = Db::DEFAULT_MATCH_COLUMS, array $wholeWords = []): bool
     {
         $queryBuilder = $this->connectionPool->getQueryBuilderForTable(self::INDEX_TABLE);
         $queryBuilder->getRestrictions()->removeAll();
@@ -202,10 +229,28 @@ final readonly class SearchPhraseFinder
                 $queryBuilder->expr()->in('language', $queryBuilder->createNamedParameter([$languageId, -1], Connection::PARAM_INT_ARRAY)),
                 'MATCH (' . $matchColumns . ') AGAINST (' . $queryBuilder->createNamedParameter($booleanQuery) . ' IN BOOLEAN MODE)',
                 ...$publicConstraints,
+                ...array_map(
+                    static fn (string $word): string => 'CONCAT_WS(\' \', ' . $matchColumns . ') REGEXP '
+                        . $queryBuilder->createNamedParameter(self::wholeWordPattern($word)),
+                    array_values($wholeWords),
+                ),
             )
             ->setMaxResults(1)
             ->executeQuery()
             ->fetchOne() !== false;
+    }
+
+    /**
+     * Texts of files often have accents as combining marks, typed words do not.
+     */
+    private static function wholeWordPattern(string $word): string
+    {
+        return sprintf(
+            '(?<![%1$s])(?:%2$s|%3$s)(?![%1$s])',
+            self::WORD_CHARACTERS,
+            \Normalizer::normalize($word, \Normalizer::FORM_C),
+            \Normalizer::normalize($word, \Normalizer::FORM_D),
+        );
     }
 
     private function getMinWordLength(): int
