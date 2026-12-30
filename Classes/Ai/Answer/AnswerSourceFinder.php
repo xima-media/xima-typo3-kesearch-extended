@@ -61,8 +61,8 @@ final readonly class AnswerSourceFinder
             $startingPoints,
             $maxSources * self::CANDIDATES_PER_SOURCE,
             $request,
-            recordTypes: $types,
             withoutRestrictedContent: true,
+            baseTypes: $types,
         );
         foreach ($candidates as $row) {
             if (count($sources) >= $maxSources) {

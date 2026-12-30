@@ -194,7 +194,7 @@ final readonly class MostSearchedPages
                 self::RESULTS_PER_PHRASE,
                 $request,
                 keywordsOnly: true,
-                recordTypes: ['page'],
+                recordType: 'page',
                 page: $page,
             );
             foreach ($rows as $row) {

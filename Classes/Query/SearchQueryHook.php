@@ -100,7 +100,7 @@ final class SearchQueryHook
     }
 
     /**
-     * Searches of this extension can ask for records of some types or without
+     * Searches of this extension can ask for records of certain types or without
      * restricted content, see IndexSearch. The conditions come first, so the
      * hybrid and pinned results are chosen only from these records.
      *
@@ -111,11 +111,16 @@ final class SearchQueryHook
     {
         $request = $db->searchContext->getRequest();
         $conditions = [];
-        $recordTypes = $request?->getAttribute(IndexSearch::RECORD_TYPES);
-        if (is_array($recordTypes)) {
+        $recordType = $request?->getAttribute(IndexSearch::RECORD_TYPE);
+        if (is_string($recordType)) {
+            $conditions[] = 'type = ' . Db::getQueryBuilder(IndexSearch::TABLE)->quote($recordType);
+        }
+        $baseTypes = $request?->getAttribute(IndexSearch::BASE_TYPES);
+        if (is_array($baseTypes)) {
+            // The live access check of the answers knows the exact types only, so the case has to match.
             $conditions[] = sprintf(
-                "FIND_IN_SET(SUBSTRING_INDEX(type, ':', 1), %s) > 0",
-                Db::getQueryBuilder(IndexSearch::TABLE)->quote(implode(',', $recordTypes)),
+                "FIND_IN_SET(CAST(SUBSTRING_INDEX(type, ':', 1) AS BINARY), %s) > 0",
+                Db::getQueryBuilder(IndexSearch::TABLE)->quote(implode(',', $baseTypes)),
             );
         }
         if ($this->pageProtection instanceof PageProtection && $request?->getAttribute(IndexSearch::WITHOUT_RESTRICTED_CONTENT) === true) {

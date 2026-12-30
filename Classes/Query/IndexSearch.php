@@ -26,9 +26,15 @@ final readonly class IndexSearch
     public const KEYWORDS_ONLY = 'kesearch_extended.keywords_only';
 
     /**
-     * Request attribute with the only record types a search returns.
+     * Request attribute with the only record type a search returns.
      */
-    public const RECORD_TYPES = 'kesearch_extended.record_types';
+    public const RECORD_TYPE = 'kesearch_extended.record_type';
+
+    /**
+     * Request attribute with the types a search returns together with their
+     * subtypes: `file` includes `file:pdf`.
+     */
+    public const BASE_TYPES = 'kesearch_extended.base_types';
 
     /**
      * Request attribute that keeps page records out of a search that may hold
@@ -48,8 +54,9 @@ final readonly class IndexSearch
      * phrase cannot return arbitrary records while short synonyms still work.
      *
      * @param list<int> $startingPoints
-     * @param list<string>|null $recordTypes only records of these types, `file` includes `file:pdf`
+     * @param string|null $recordType only records of this type, like `page`
      * @param positive-int $page
+     * @param list<string>|null $baseTypes only records of these types and their subtypes, `file` includes `file:pdf`
      * @return list<array<string, mixed>> index rows, the best first
      */
     public function search(
@@ -58,11 +65,12 @@ final readonly class IndexSearch
         int $limit,
         ServerRequestInterface $request,
         bool $keywordsOnly = false,
-        ?array $recordTypes = null,
+        ?string $recordType = null,
         int $page = 1,
         bool $withoutRestrictedContent = false,
+        ?array $baseTypes = null,
     ): array {
-        if ($startingPoints === [] || $recordTypes === []) {
+        if ($startingPoints === [] || $baseTypes === []) {
             return [];
         }
         $request = $request->withAttribute(self::REQUIRE_SEARCH_WORD, true);
@@ -72,8 +80,11 @@ final readonly class IndexSearch
         if ($withoutRestrictedContent) {
             $request = $request->withAttribute(self::WITHOUT_RESTRICTED_CONTENT, true);
         }
-        if ($recordTypes !== null) {
-            $request = $request->withAttribute(self::RECORD_TYPES, $recordTypes);
+        if ($recordType !== null) {
+            $request = $request->withAttribute(self::RECORD_TYPE, $recordType);
+        }
+        if ($baseTypes !== null) {
+            $request = $request->withAttribute(self::BASE_TYPES, $baseTypes);
         }
 
         return GlobalRequest::run($request, fn (): array => array_values($this->searchService->search(new SearchRequest(
