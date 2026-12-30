@@ -76,7 +76,7 @@ final readonly class ChangePlanner
             if ($isClaim) {
                 $key = $spell($key);
             }
-            if ($isClaim && ((isset($defined[$key]) && !$this->isReusedByHand($row)) || isset($disabled[explode('@', $key)[0]]))) {
+            if ($isClaim && (isset($defined[$key]) || isset($disabled[explode('@', $key)[0]])) && !$this->isReusedByHand($row)) {
                 $own[$key] = $row;
                 $linked[$table][$uid] = true;
             } elseif ($isOwn && $row['source_file'] !== '') {

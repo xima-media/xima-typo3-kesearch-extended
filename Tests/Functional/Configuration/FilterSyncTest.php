@@ -1340,6 +1340,26 @@ final class FilterSyncTest extends FunctionalTestCase
     }
 
     #[Test]
+    public function retiredTranslationAnEditorReusedIsNotHiddenWithADisabledFilter(): void
+    {
+        $translated = str_replace("    title: 'Topic'", "    title: 'Topic'\n    translations: { de: { title: 'Thema' } }", self::TOPIC);
+        $this->createSiteWithFile($translated);
+        $this->sync();
+        $translation = array_column($this->filters(), 'uid', 'title')['Thema'];
+        $this->writeFile(self::TOPIC);
+        $this->sync();
+        $this->getConnectionPool()->getConnectionForTable(FilterRecords::TABLE)->update(FilterRecords::TABLE, ['title' => 'By hand', 'sys_language_uid' => 2, 'hidden' => 0], ['uid' => $translation]);
+
+        foreach (["filters:\n  topic:\n    disabled: true\n", $translated] as $content) {
+            $this->writeFile($content);
+            $this->sync();
+
+            $reused = array_column($this->filters(), null, 'uid')[$translation];
+            self::assertSame(['By hand', 2, 0], [$reused['title'], $reused['sys_language_uid'], $reused['hidden']]);
+        }
+    }
+
+    #[Test]
     #[TestWith(['subject', false])]
     #[TestWith(['topic', false])]
     #[TestWith(['topic', true])]
