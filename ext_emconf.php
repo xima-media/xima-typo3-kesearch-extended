@@ -3,13 +3,13 @@
 /** @var string $_EXTKEY */
 $EM_CONF[$_EXTKEY] = [
     'title' => 'ke_search extended',
-    'description' => 'Extends ke_search with weighted ranking, synonyms, pinned results, keywords, autocomplete, spelling suggestions, word parts, hybrid semantic search, AI answers, JSON search, external sources, search reports and configuration as code.',
+    'description' => 'Extends ke_search with weighted ranking, freshness, synonyms, pinned results, keywords, autocomplete, spelling suggestions, word parts, hybrid semantic search, AI answers, JSON search, external sources, search reports, search expectations and configuration as code.',
     'category' => 'plugin',
     'author' => 'Maik Schneider',
     'author_email' => 'maik.schneider@xima.de',
     'author_company' => 'XIMA MEDIA GmbH',
     'state' => 'beta',
-    'version' => '0.7.0',
+    'version' => '0.8.0',
     'constraints' => [
         'depends' => [
             'php' => '8.2.0-8.5.99',

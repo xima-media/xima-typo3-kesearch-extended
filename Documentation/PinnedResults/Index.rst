@@ -56,7 +56,8 @@ How the results change
 ======================
 
 *   Pinned results come before all others, in every sorting, and are listed
-    once. The other results keep their order.
+    once, apart from the :ref:`known limits <pinned-results-limits>`. The other
+    results keep their order.
 *   They are filtered like any other result: visitors only see records they may
     find in the search, in the language of the page, and within their start and
     end time. A pinned result that does not fit a selected filter is not shown.
@@ -77,3 +78,14 @@ Pinned results can be switched off per site with
 
     A search with a pinned result runs one more query, which reads the uids of
     all its results. Searches without one only look up the pinned results.
+
+..  _pinned-results-limits:
+
+Known limits
+============
+
+*   A search without any sorting marks pinned results, but does not list them
+    first.
+*   If a pinned page is indexed in several folders that are searched together,
+    only one of its entries is pinned. The others can appear below it and count
+    in the number of results and the facets.
