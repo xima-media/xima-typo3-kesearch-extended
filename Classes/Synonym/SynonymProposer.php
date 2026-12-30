@@ -79,7 +79,7 @@ final readonly class SynonymProposer
 
             try {
                 $suggestion = $this->synonymSuggester->suggest($phrase, $language->getLocale()->getLanguageCode());
-                if ($suggestion->synonyms !== [] && (!$withoutResults || $this->hasFindableSynonym($suggestion->synonyms, $startingPoints, $languageId))) {
+                if ($suggestion->synonyms !== [] && (!$withoutResults || $this->hasFindableSynonym($suggestion->synonyms, $site, $startingPoints, $languageId))) {
                     $proposal = new SynonymProposal($pageId, $languageId, $phrase, $suggestion->synonyms, $suggestion->model, $withoutResults);
                     if (!$run->dryRun && !$this->createHiddenGroup($proposal)) {
                         $run->failed(sprintf('TYPO3 refused to create a synonym group on page %d, see the system log.', $pageId));
@@ -130,10 +130,10 @@ final readonly class SynonymProposer
      * @param non-empty-list<string> $synonyms
      * @param list<int> $startingPoints
      */
-    private function hasFindableSynonym(array $synonyms, array $startingPoints, int $languageId): bool
+    private function hasFindableSynonym(array $synonyms, Site $site, array $startingPoints, int $languageId): bool
     {
         foreach ($synonyms as $synonym) {
-            if ($this->searchPhraseFinder->hasPublicResultForSynonym($synonym, $startingPoints, $languageId)) {
+            if ($this->searchPhraseFinder->hasPublicResultForSynonym($synonym, $site, $startingPoints, $languageId)) {
                 return true;
             }
         }

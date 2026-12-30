@@ -26,6 +26,8 @@ use TYPO3\CMS\Core\Utility\GeneralUtility;
 use TYPO3\TestingFramework\Core\Functional\FunctionalTestCase;
 use Xima\XimaTypo3KesearchExtended\Command\ProposeSynonymsCommand;
 use Xima\XimaTypo3KesearchExtended\Configuration\FeatureSettings;
+use Xima\XimaTypo3KesearchExtended\Query\IndexSearch;
+use Xima\XimaTypo3KesearchExtended\Ranking\RankingField;
 use Xima\XimaTypo3KesearchExtended\Statistics\ZeroResultPhraseRepository;
 use Xima\XimaTypo3KesearchExtended\Suggestion\Vocabulary;
 use Xima\XimaTypo3KesearchExtended\Synonym\SynonymRepository;
@@ -33,6 +35,7 @@ use Xima\XimaTypo3KesearchExtended\Tests\Functional\Configuration\SiteTrait;
 use Xima\XimaTypo3KesearchExtended\Tests\Functional\Fixtures\RecordingConversationProvider;
 use Xima\XimaTypo3KesearchExtended\Tests\Functional\Query\SearchIndexTrait;
 use Xima\XimaTypo3KesearchExtended\Tests\Functional\Statistics\SearchStatisticsTrait;
+use Xima\XimaTypo3KesearchExtended\WordParts\WordParts;
 
 /**
  * The fixture has three phrases the autocomplete could suggest for language 0:
@@ -443,6 +446,26 @@ final class ProposeSynonymsTest extends FunctionalTestCase
 
         self::assertSame(['laptop sleeve'], $this->askedPhrases());
         self::assertSame([], $this->storedGroups());
+    }
+
+    #[Test]
+    public function aTermFoundByKeywordsOrWordPartsIsFindableIfTheSiteSearchesThem(): void
+    {
+        $index = $this->getConnectionPool()->getConnectionForTable(IndexSearch::TABLE);
+        $index->update(IndexSearch::TABLE, [RankingField::KEYWORDS => 'ultrabook', WordParts::COLUMN => 'netbook'], ['uid' => 1]);
+        $this->allowZeroResultProposals();
+        $this->propose(['--language' => '0']);
+        $this->searchOnDays('laptop sleeve', [1, 2, 9]);
+
+        $this->provider->chunks = ['["ultrabook", "netbook"]'];
+        self::assertStringContainsString(' 0 proposals', $this->propose(['--language' => '0', '--dry-run' => true]));
+
+        $this->allowZeroResultProposals([FeatureSettings::BOOST_KEYWORDS => true]);
+        self::assertStringContainsString(' 1 proposals', $this->propose(['--language' => '0', '--dry-run' => true]));
+
+        $this->allowZeroResultProposals();
+        $GLOBALS['TYPO3_CONF_VARS']['EXTENSIONS']['xima_typo3_kesearch_extended']['wordParts'] = '1';
+        self::assertStringContainsString(' 1 proposals', $this->propose(['--language' => '0', '--dry-run' => true]));
     }
 
     #[Test]

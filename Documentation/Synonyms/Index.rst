@@ -122,8 +122,10 @@ may contain personal data.
 
 A phrase is sent only if all of these rules allow it:
 
-*   The report :ref:`Searches without results <zero-results>` would list it: it
-    was searched on enough days and is not dismissed.
+*   It follows the rules of the report :ref:`Searches without results
+    <zero-results>`: it was searched on enough days and is not dismissed. The
+    report lists only 100 phrases per starting point, the command has no such
+    limit.
 *   Its starting point is in ``kesearchExtended.autocomplete.startingPoints``.
 *   Only searches on pages of the site count that an anonymous visitor may open
     now, in the language of the search.
@@ -152,8 +154,11 @@ rules above for these.
     the words to the blocklist.
 
 A proposal is stored only if the search finds public content for at least one of
-the proposed terms on the starting points and in the language. Without one, the
-phrase still counts as answered and is not sent again.
+the proposed terms on the starting points of the site and in the language.
+Without one, the phrase still counts as answered and is not sent again. If a
+site has several search plugins with different starting points, the content can
+be in a folder that the plugin of the original search does not cover, so check
+the proposal there. The check reads the index as of the last indexing run.
 
 Which groups apply
 ==================

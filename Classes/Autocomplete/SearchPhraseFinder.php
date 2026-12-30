@@ -13,9 +13,15 @@ use TYPO3\CMS\Core\Database\Connection;
 use TYPO3\CMS\Core\Database\ConnectionPool;
 use TYPO3\CMS\Core\Database\Query\QueryBuilder;
 use TYPO3\CMS\Core\Domain\Repository\PageRepository;
+use TYPO3\CMS\Core\Site\Entity\Site;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
+use Xima\XimaTypo3KesearchExtended\Configuration\FeatureSettings;
+use Xima\XimaTypo3KesearchExtended\Indexing\IndexSchema;
+use Xima\XimaTypo3KesearchExtended\Ranking\RankingField;
 use Xima\XimaTypo3KesearchExtended\Statistics\FrequentPhraseQuery;
 use Xima\XimaTypo3KesearchExtended\Synonym\SynonymExpander;
+use Xima\XimaTypo3KesearchExtended\WordParts\WordParts;
+use Xima\XimaTypo3KesearchExtended\WordParts\WordPartsConfiguration;
 
 /**
  * Finds phrases other visitors searched for, from the statistics of ke_search.
@@ -35,6 +41,9 @@ final readonly class SearchPhraseFinder
         private ConnectionPool $connectionPool,
         private ExtensionConfiguration $extensionConfiguration,
         private FrequentPhraseQuery $frequentPhraseQuery,
+        private FeatureSettings $featureSettings,
+        private IndexSchema $indexSchema,
+        private WordPartsConfiguration $wordPartsConfiguration,
     ) {
     }
 
@@ -127,11 +136,25 @@ final readonly class SearchPhraseFinder
      *
      * @param list<int> $startingPoints
      */
-    public function hasPublicResultForSynonym(string $synonym, array $startingPoints, int $languageId): bool
+    public function hasPublicResultForSynonym(string $synonym, Site $site, array $startingPoints, int $languageId): bool
     {
         $booleanQuery = SynonymExpander::toBooleanTerm($synonym, SearchHelper::getExtConf());
 
-        return $booleanQuery !== null && $this->findsPublicRecord($booleanQuery, $startingPoints, $languageId, $this->createAnonymousPageRepository());
+        return $booleanQuery !== null && $this->findsPublicRecord($booleanQuery, $startingPoints, $languageId, $this->createAnonymousPageRepository(), $this->findMatchColumns($site));
+    }
+
+    /**
+     * The columns a search on the site matches, with its keywords and word parts.
+     */
+    private function findMatchColumns(Site $site): string
+    {
+        if ($this->wordPartsConfiguration->isEnabled()) {
+            return WordParts::COLUMN;
+        }
+
+        return $this->featureSettings->isBoostKeywordsEnabled($site) && $this->indexSchema->hasCombinedIndex()
+            ? Db::DEFAULT_MATCH_COLUMS . ',' . RankingField::KEYWORDS
+            : Db::DEFAULT_MATCH_COLUMS;
     }
 
     /**
@@ -157,11 +180,11 @@ final readonly class SearchPhraseFinder
     /**
      * @param list<int> $startingPoints
      */
-    private function findsPublicRecord(string $booleanQuery, array $startingPoints, int $languageId, PageRepository $pageRepository): bool
+    private function findsPublicRecord(string $booleanQuery, array $startingPoints, int $languageId, PageRepository $pageRepository, string $columns = Db::DEFAULT_MATCH_COLUMS): bool
     {
         $queryBuilder = $this->connectionPool->getQueryBuilderForTable(self::INDEX_TABLE);
         $queryBuilder->getRestrictions()->removeAll();
-        $matchColumns = implode(',', array_map($queryBuilder->quoteIdentifier(...), explode(',', Db::DEFAULT_MATCH_COLUMS)));
+        $matchColumns = implode(',', array_map($queryBuilder->quoteIdentifier(...), explode(',', $columns)));
 
         return $queryBuilder
             ->select('uid')
