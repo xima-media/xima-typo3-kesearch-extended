@@ -9,6 +9,7 @@ All notable changes to this project are documented in this file. The format foll
 ### Fixed
 
 - Pinned results: `SearchService::searchUids()` of ke_search returned no uids if a result was pinned for the search and the results were sorted by a column of the index, such as `sortdate asc`. It now returns the pinned results first, then the others in that sorting
+- Synonyms: a search through `SearchService` with a request of another site follows the synonym setting of that site, as pinned results already did, and no longer the one of the current page
 
 ## [1.0.0] - 2026-12-30
 

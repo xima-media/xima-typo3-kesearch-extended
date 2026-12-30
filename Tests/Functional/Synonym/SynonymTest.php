@@ -6,14 +6,21 @@ namespace Xima\XimaTypo3KesearchExtended\Tests\Functional\Synonym;
 
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
+use Tpwd\KeSearch\Domain\Search\SearchRequest;
+use Tpwd\KeSearch\Service\SearchService;
 use TYPO3\CMS\Core\Context\Context;
 use TYPO3\CMS\Core\Context\LanguageAspect;
+use TYPO3\CMS\Core\Http\ServerRequest;
+use TYPO3\CMS\Core\Site\Entity\Site;
 use TYPO3\TestingFramework\Core\Functional\FunctionalTestCase;
+use Xima\XimaTypo3KesearchExtended\Configuration\FeatureSettings;
+use Xima\XimaTypo3KesearchExtended\Tests\Functional\Configuration\SiteTrait;
 use Xima\XimaTypo3KesearchExtended\Tests\Functional\Query\SearchIndexTrait;
 
 final class SynonymTest extends FunctionalTestCase
 {
     use SearchIndexTrait;
+    use SiteTrait;
 
     protected array $testExtensionsToLoad = [
         'tpwd/ke_search',
@@ -28,7 +35,9 @@ final class SynonymTest extends FunctionalTestCase
 
     protected function tearDown(): void
     {
+        unset($GLOBALS['TYPO3_REQUEST']);
         $this->get(Context::class)->setAspect('language', new LanguageAspect(0));
+        $this->deleteSites();
         parent::tearDown();
     }
 
@@ -123,6 +132,42 @@ final class SynonymTest extends FunctionalTestCase
 
         self::assertSame(['Reisebegleiter'], $this->sortedTitles('laptop'));
         self::assertSame(['Desktop'], $this->sortedTitles('pc'), 'Groups for all languages apply as well.');
+    }
+
+    #[Test]
+    public function settingOfTheSiteOfTheSearchApplies(): void
+    {
+        $on = $this->createSite('synonyms-on', 1, [FeatureSettings::SYNONYMS => true]);
+        $off = $this->createSite('synonyms-off', 2, [FeatureSettings::SYNONYMS => false]);
+
+        $this->setRequestSite($on);
+        self::assertSame(['Travel notebook'], $this->titlesOfSearchWithRequest($this->requestOf($off)));
+        self::assertSame(['Office laptop', 'Travel notebook'], $this->titlesOfSearchWithRequest(null));
+
+        $this->setRequestSite($off);
+        self::assertSame(['Office laptop', 'Travel notebook'], $this->titlesOfSearchWithRequest($this->requestOf($on)));
+        self::assertSame(['Travel notebook'], $this->titlesOfSearchWithRequest(null));
+        self::assertSame(['Travel notebook'], $this->titlesOfSearchWithRequest(new ServerRequest('https://example.com/')));
+    }
+
+    private function requestOf(Site $site): ServerRequest
+    {
+        return (new ServerRequest($site->getBase()))->withAttribute('site', $site);
+    }
+
+    /**
+     * @return list<string>
+     */
+    private function titlesOfSearchWithRequest(?ServerRequest $request): array
+    {
+        $searchRequest = new SearchRequest(
+            searchWord: 'notebook',
+            startingPoints: '20',
+            conf: ['resultsPerPage' => 10, 'filters' => '', 'hiddenfilters' => '', 'sortByAdmin' => 'title', 'sortWithoutSearchword' => 'sortdate desc'],
+            request: $request,
+        );
+
+        return array_column($this->get(SearchService::class)->search($searchRequest)->getResults(), 'title');
     }
 
     /**
