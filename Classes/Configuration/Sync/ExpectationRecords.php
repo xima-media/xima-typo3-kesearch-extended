@@ -49,10 +49,8 @@ final readonly class ExpectationRecords implements RecordType
             foreach (array_diff(array_map(strval(...), array_keys($values)), self::FIELDS) as $field) {
                 $errors[] = $definition->error('Unknown field.', $field);
             }
-            foreach (['absent', 'disabled'] as $field) {
-                if (!is_bool($values[$field] ?? false)) {
-                    $errors[] = $definition->error('Expected true or false.', $field);
-                }
+            if (!is_bool($values['disabled'] ?? false)) {
+                $errors[] = $definition->error('Expected true or false.', 'disabled');
             }
             if ($definition->isDisabled()) {
                 continue;
@@ -62,6 +60,9 @@ final readonly class ExpectationRecords implements RecordType
             if (!is_string($phrase) || trim($phrase) === '' || preg_match('/\R/u', $phrase) === 1) {
                 $errors[] = $definition->error('Expected a phrase.', 'phrase');
                 $phrase = '';
+            }
+            if (!is_bool($values['absent'] ?? false)) {
+                $errors[] = $definition->error('Expected true or false.', 'absent');
             }
             $isAbsent = ($values['absent'] ?? false) === true;
             $within = $values['within'] ?? Expectation::DEFAULT_MAX_POSITION;

@@ -153,12 +153,30 @@ final readonly class ChangePlanner
                     $this->repository->findTranslations($table, $parentUid, $record->language),
                     static fn (array $row): bool => $isFree((int)$row['uid']) && ($tracked !== null || !isset($trackedUids[$table][(int)$row['uid']]))
                 );
-                $deletedUid = $successors === [] ? null : $tracked['record_uid'] ?? $this->findDeletedTranslation($tracking, $site, $record, $parentUid);
+                $deletedUid = $successors === [] ? null : $tracked['record_uid'] ?? $this->findDeletedTranslations($tracking, $site, $record, $parentUid)[0]['record_uid'] ?? null;
                 if ($deletedUid !== null) {
                     $message = 'The translation with uid ' . implode(', ', array_column($successors, 'uid')) . ' took the place of the deleted uid ' . $deletedUid . ', delete it to get the managed translation back.';
                     $errors[] = $record->definition->error($message, retryable: true);
                     $unresolved[$key] = true;
                     continue;
+                }
+            }
+
+            if ($tracked === null) {
+                $current = $this->findAdoptable($record, $parent, $types, $isFree, $collides, $existingOptions);
+                if ($current === null && $parentUid > 0 && $record->language > 0) {
+                    $deleted = array_filter(
+                        $this->findDeletedTranslations($tracking, $site, $record, $parentUid),
+                        fn (array $row): bool => $isFree((int)$row['record_uid']) && !$this->isReusedByHand($row)
+                    );
+                    $tracked = array_shift($deleted);
+                }
+                if ($tracked !== null) {
+                    $uid = (int)$tracked['record_uid'];
+                    $own[$key] = $tracked;
+                    $linked[$table][$uid] = true;
+                    unset($stale[$table][$uid], $removed[$table][$uid]);
+                    $current = $this->repository->findRecord($table, $uid);
                 }
             }
 
@@ -168,21 +186,17 @@ final readonly class ChangePlanner
                 if ($tracked['source_file'] === '' && $current !== null && !$current['hidden'] && !$current['deleted']) {
                     $adopted[$key] = true;
                 }
-            } else {
-                $current = $this->findAdoptable($record, $parent, $types, $isFree, $collides, $existingOptions);
-                if ($current instanceof ConfigurationError) {
-                    $errors[] = $current;
-                    $unresolved[$key] = true;
-                    continue;
-                }
-                if ($current !== null) {
-                    $uid = (int)$current['uid'];
-                    $trackingUids[$key] = (int)($stale[$table][$uid]['uid'] ?? $removed[$table][$uid]['uid'] ?? 0);
-                    unset($stale[$table][$uid], $removed[$table][$uid]);
-                    $linked[$table][$uid] = true;
-                    $adopted[$key] = true;
-                    $relinked[$key] = true;
-                }
+            } elseif ($current instanceof ConfigurationError) {
+                $errors[] = $current;
+                $unresolved[$key] = true;
+                continue;
+            } elseif ($current !== null) {
+                $uid = (int)$current['uid'];
+                $trackingUids[$key] = (int)($stale[$table][$uid]['uid'] ?? $removed[$table][$uid]['uid'] ?? 0);
+                unset($stale[$table][$uid], $removed[$table][$uid]);
+                $linked[$table][$uid] = true;
+                $adopted[$key] = true;
+                $relinked[$key] = true;
             }
             if ($current !== null) {
                 $rows[$key] = $current;
@@ -422,20 +436,41 @@ final readonly class ChangePlanner
      * A site had one translation per parent and language, whatever its key was.
      *
      * @param list<array<string, mixed>> $tracking
-     * @return int|null uid of the translation from a file that was deleted by hand
+     * @return list<array<string, mixed>> tracking rows of the translations from a file that were deleted by hand,
+     *                                    those still in the database first, then the latest
      */
-    private function findDeletedTranslation(array $tracking, string $site, ManagedRecord $record, int $parentUid): ?int
+    private function findDeletedTranslations(array $tracking, string $site, ManagedRecord $record, int $parentUid): array
     {
-        foreach ($tracking as $row) {
-            if ($row['site'] === $site && $row['tablename'] === $record->table
-                && (int)$row['parent_uid'] === $parentUid && (int)$row['language'] === $record->language
-                && ($this->repository->findRecord($record->table, (int)$row['record_uid'])['deleted'] ?? 1)
+        $restorable = [];
+        $gone = [];
+        foreach (array_reverse($tracking) as $row) {
+            if ($row['site'] !== $site || $row['tablename'] !== $record->table
+                || (int)$row['parent_uid'] !== $parentUid || (int)$row['language'] !== $record->language
             ) {
-                return (int)$row['record_uid'];
+                continue;
+            }
+            $translation = $this->repository->findRecord($record->table, (int)$row['record_uid']);
+            if ($translation === null) {
+                $gone[] = $row;
+            } elseif ($translation['deleted']) {
+                $restorable[] = $row;
             }
         }
 
-        return null;
+        return [...$restorable, ...$gone];
+    }
+
+    /**
+     * Whether an editor gave a retired translation another default record or language.
+     *
+     * @param array<string, mixed> $tracked
+     */
+    private function isReusedByHand(array $tracked): bool
+    {
+        $current = $this->repository->findRecord((string)$tracked['tablename'], (int)$tracked['record_uid']);
+
+        return $tracked['source_file'] === '' && $current !== null
+            && ((int)$current['l10n_parent'] !== (int)$tracked['parent_uid'] || (int)$current['sys_language_uid'] !== (int)$tracked['language']);
     }
 
     /**
@@ -449,7 +484,7 @@ final readonly class ChangePlanner
     private function isDisplaced(ManagedRecord $record, ?array $current, array $parent, bool $keepsParent, bool $isParentRelinked, \Closure $isFree, FilterOptions $existingOptions): bool
     {
         if ($record->language > 0 && $record->parent !== '') {
-            return $isParentRelinked && (int)($current['l10n_parent'] ?? 0) !== (int)$parent['uid'];
+            return $isParentRelinked && ($current === null ? !$keepsParent : (int)$current['l10n_parent'] !== (int)$parent['uid']);
         }
         if ($record->parent === '') {
             return false;

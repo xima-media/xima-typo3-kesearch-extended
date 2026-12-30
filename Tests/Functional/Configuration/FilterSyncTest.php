@@ -1259,6 +1259,98 @@ final class FilterSyncTest extends FunctionalTestCase
         self::assertStringContainsString('Nothing to change.', $this->sync());
     }
 
+    /**
+     * @return iterable<string, array{string, bool, bool}>
+     */
+    public static function translationReturningAfterARenamedFilterProvider(): iterable
+    {
+        yield 'new key, marked as deleted' => ['subject', false, false];
+        yield 'new key, one created by hand in between' => ['subject', false, true];
+        yield 'new key, removed from the database' => ['subject', true, false];
+        yield 'old key, marked as deleted' => ['topic', false, false];
+        yield 'old key, removed from the database' => ['topic', true, false];
+    }
+
+    #[Test]
+    #[DataProvider('translationReturningAfterARenamedFilterProvider')]
+    public function translationReturningAfterItsFilterWasRenamedIsRestored(string $key, bool $isRemovedFromDatabase, bool $isReplacedByHand): void
+    {
+        $translated = str_replace("    title: 'Topic'", "    title: 'Topic'\n    translations: { de: { title: 'Thema' } }", self::TOPIC);
+        $this->createSiteWithFile($translated);
+        $this->sync();
+        [$filter, $translation] = array_column($this->filters(), 'uid');
+        $trackingRows = array_column($this->rows(ManagedRecordRepository::TRACKING_TABLE), 'uid');
+        $this->writeFile(str_replace('  topic:', '  subject:', self::TOPIC));
+        $this->sync();
+        $connection = $this->getConnectionPool()->getConnectionForTable(FilterRecords::TABLE);
+        $isRemovedFromDatabase
+            ? $connection->delete(FilterRecords::TABLE, ['uid' => $translation])
+            : $connection->update(FilterRecords::TABLE, ['deleted' => 1], ['uid' => $translation]);
+        $this->writeFile(str_replace('  topic:', '  ' . $key . ':', $translated));
+        if ($isReplacedByHand) {
+            $this->addFilter(40, 'By hand', '', language: 1, parent: $filter);
+            $this->sync(expectedExitCode: 1);
+            $connection->update(FilterRecords::TABLE, ['deleted' => 1], ['uid' => 40]);
+        }
+
+        $this->sync();
+
+        $active = array_filter($this->filters(), static fn (array $row): bool => $row['sys_language_uid'] === 1 && !$row['deleted'] && !$row['hidden']);
+        self::assertSame(['Thema'], array_column($active, 'title'));
+        self::assertSame([$filter], array_column($active, 'l10n_parent'));
+        if (!$isRemovedFromDatabase) {
+            self::assertSame([$translation], array_column($active, 'uid'));
+        }
+        $tracking = $this->rows(ManagedRecordRepository::TRACKING_TABLE);
+        self::assertSame($trackingRows, array_column($tracking, 'uid'));
+        self::assertContains([$key . '@1', array_column($active, 'uid')[0]], array_map(static fn (array $row): array => [$row['identity'], $row['record_uid']], $tracking));
+        self::assertStringContainsString('Nothing to change.', $this->sync());
+    }
+
+    /**
+     * @param array<string, int> $reuse
+     */
+    #[Test]
+    #[TestWith([['l10n_parent' => 7]])]
+    #[TestWith([['sys_language_uid' => 2]])]
+    public function deletedTranslationAnEditorReusedStaysAsItIs(array $reuse): void
+    {
+        $translated = str_replace("    title: 'Topic'", "    title: 'Topic'\n    translations: { de: { title: 'Thema' } }", self::TOPIC);
+        $this->createSiteWithFile($translated);
+        $this->sync();
+        $translation = array_column($this->filters(), 'uid', 'title')['Thema'];
+        $this->writeFile(str_replace('  topic:', '  subject:', self::TOPIC));
+        $this->sync();
+        $this->addFilter(7, 'Other', '');
+        $this->getConnectionPool()->getConnectionForTable(FilterRecords::TABLE)->update(FilterRecords::TABLE, ['title' => 'By hand', 'deleted' => 1, ...$reuse], ['uid' => $translation]);
+        $identify = fn (): array => array_intersect_key(array_column($this->filters(), null, 'uid')[$translation], array_flip(['title', 'deleted', 'l10n_parent', 'sys_language_uid']));
+        $reused = $identify();
+
+        $this->writeFile(str_replace('  topic:', '  subject:', $translated));
+        $this->sync();
+
+        self::assertSame($reused, $identify());
+        self::assertContains('Thema', array_column($this->filters(), 'title'));
+    }
+
+    #[Test]
+    public function translationDeletedByHandIsRestoredWhenOnlyTheKeyOfItsFilterChanges(): void
+    {
+        $translated = str_replace("    title: 'Topic'", "    title: 'Topic'\n    translations: { de: { title: 'Thema' } }", self::TOPIC);
+        $this->createSiteWithFile($translated);
+        $this->sync();
+        $filters = array_column($this->filters(), 'title', 'uid');
+        $trackingRows = array_column($this->rows(ManagedRecordRepository::TRACKING_TABLE), 'uid');
+        $this->getConnectionPool()->getConnectionForTable(FilterRecords::TABLE)->update(FilterRecords::TABLE, ['deleted' => 1], ['title' => 'Thema']);
+
+        $this->writeFile(str_replace('  topic:', '  subject:', $translated));
+        $this->sync();
+
+        self::assertSame($filters, array_column(array_filter($this->filters(), static fn (array $row): bool => !$row['deleted'] && !$row['hidden']), 'title', 'uid'));
+        self::assertSame($trackingRows, array_column($this->rows(ManagedRecordRepository::TRACKING_TABLE), 'uid'));
+        self::assertStringContainsString('Nothing to change.', $this->sync());
+    }
+
     #[Test]
     public function returningTranslationRemovedFromTheDatabaseIsCreatedWithoutASecondTrackingRow(): void
     {

@@ -14,6 +14,8 @@ All notable changes to this project are documented in this file. The format foll
 - Synonym proposals: a phrase that was searched only with operators, like `laptop -refurbished`, is no longer sent to the AI provider if the plain words find public content, because a group would often not apply to that search
 - Search phrases in the autocomplete and for synonym proposals: a word below the minimum word length of ke_search now has to occur in the same public record as the other words. Before, such words were not checked, so a suggested phrase could contain a short word that no public page contains
 - `kesearch-extended:synonyms`: a folder that gets "Index content elements with restrictions?" switched on during a run no longer vouches for the remaining phrases of that run
+- Configuration files: a translation of a filter that an editor deleted is restored with its uid if it returns to the file after its filter was renamed there. Before, a new record was created, and the deleted one stayed behind
+- Configuration files: a wrong value of `absent` in a search expectation with `disabled: true` no longer stops the synchronisation
 
 ## [1.0.0] - 2026-12-30
 
