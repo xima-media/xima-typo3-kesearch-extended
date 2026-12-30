@@ -168,8 +168,8 @@ Uninstalling
     #.  Remove the sets :guilabel:`ke_search extended`,
         :guilabel:`ke_search extended: autocomplete script` and
         :guilabel:`ke_search extended: answer script` from the site
-        configurations and from site sets of your own, and the ``kesearchExtended`` settings from their
-        :file:`settings.yaml`.
+        configurations and from site sets of your own, and the
+        ``kesearchExtended`` settings from their :file:`settings.yaml`.
     #.  Remove the package:
 
         ..  code-block:: bash
