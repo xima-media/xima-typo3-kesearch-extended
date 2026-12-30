@@ -17,6 +17,10 @@ All notable changes to this project are documented in this file. The format foll
 
 - Updating: run `vendor/bin/typo3 extension:setup` after the Composer update, it adds the tables `tx_ximatypo3kesearchextended_pinned_result` and `tx_ximatypo3kesearchextended_expectation` and the column `without_results` of the synonym groups; searches fail until then
 
+### Fixed
+
+- The Composer package requires `typo3/cms-backend`, `typo3/cms-fluid` and `typo3/cms-frontend`, which it uses: a project that installed only this extension did not start; projects with a regular TYPO3 setup have them already
+
 ## [0.7.0] - 2026-12-29
 
 ### Added
