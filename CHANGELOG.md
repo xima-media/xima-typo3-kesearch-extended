@@ -13,7 +13,7 @@ First stable release. The features are those of 0.8, and the public API now stay
 ### Changed
 
 - The new manual chapter "Public API" lists the classes, settings, configuration files, commands, HTTP requests and template parts that stay compatible from 1.0.0 on; all other classes are marked as `@internal`. If your code uses one of them, replace it before you update
-- Updating from 0.8: raise the version constraint of your project to `^1.0`, because `^0.8` does not include 1.0.0. The database schema and the settings stay the same, and no indexing run is needed
+- Updating: raise the version constraint of your project to `^1.0`, because `^0.8` does not include 1.0.0. Compared with 0.8.1 the database schema and the settings stay the same, and no indexing run is needed. From an older version, also follow the update steps of every version in between, for example those of 0.8.1 for the index export
 - The manual got one consistent pass: a table of all settings with their defaults, a list of the commands to run regularly, a chapter of its own for AI answers, complete steps for updating and uninstalling, the module names of TYPO3 14 and 13, and new screenshots
 
 ## [0.8.1] - 2026-12-30
