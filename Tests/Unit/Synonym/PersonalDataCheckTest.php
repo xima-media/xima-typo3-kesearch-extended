@@ -33,6 +33,9 @@ final class PersonalDataCheckTest extends TestCase
         yield 'domain' => ['www.example.com'];
         yield 'domain with umlaut' => ['bücher.example'];
         yield 'domain with combining marks' => ['उदाहरण.भारत'];
+        yield 'domain with ideographic full stop' => ['example。com'];
+        yield 'domain with full-width full stop' => ['example．com'];
+        yield 'domain with half-width ideographic full stop' => ['example｡com'];
         yield 'account name' => ['erika.mustermann'];
         yield 'phone number' => ['03511234567'];
         yield 'grouped phone number' => ['+49 (351) 12-34'];
