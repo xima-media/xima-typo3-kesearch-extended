@@ -122,6 +122,37 @@ final readonly class ZeroResultPhraseRepository
         );
     }
 
+    /**
+     * Searches with a selected filter do not count as evidence: the filter may
+     * be the reason that they found nothing.
+     *
+     * @param list<int> $startingPoints
+     * @return list<int> starting points the phrase was searched on, empty if a search found something or had a filter
+     */
+    public function findStartingPointsWithoutAnyResult(string $phrase, array $startingPoints, int $languageId): array
+    {
+        $queryBuilder = $this->connectionPool->getQueryBuilderForTable(FrequentPhraseQuery::TABLE);
+        $queryBuilder->getRestrictions()->removeAll();
+        $rows = $queryBuilder
+            ->select('pid', 'hits', 'tagsagainst')
+            ->from(FrequentPhraseQuery::TABLE)
+            ->where(
+                $queryBuilder->expr()->in('pid', $queryBuilder->createNamedParameter($startingPoints, Connection::PARAM_INT_ARRAY)),
+                $queryBuilder->expr()->eq('language', $queryBuilder->createNamedParameter($languageId, Connection::PARAM_INT)),
+                $queryBuilder->expr()->eq('searchphrase', $queryBuilder->createNamedParameter($phrase)),
+            )
+            ->groupBy('pid', 'hits', 'tagsagainst')
+            ->executeQuery()
+            ->fetchAllAssociative();
+        foreach ($rows as $row) {
+            if ((int)$row['hits'] > 0 || (string)$row['tagsagainst'] !== '') {
+                return [];
+            }
+        }
+
+        return array_map(intval(...), array_column($rows, 'pid'));
+    }
+
     public function dismiss(int $startingPoint, int $languageId, string $phrase): void
     {
         $this->connectionPool->getConnectionForTable(self::DISMISSED_TABLE)->insert(self::DISMISSED_TABLE, [

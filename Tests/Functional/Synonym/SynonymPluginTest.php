@@ -86,6 +86,19 @@ final class SynonymPluginTest extends FunctionalTestCase
         self::assertSame(['notebook', 'pc'], $this->column('tx_kesearch_stat_word', 'word'));
     }
 
+    #[Test]
+    public function statisticsKeepNoOperatorsAndShortWordsOnlyInQuotes(): void
+    {
+        foreach (['laptop -refurbished', 'day of the open door', '"day of the open door"'] as $searchWord) {
+            $this->pluginTitles('search', $searchWord);
+        }
+
+        self::assertSame(
+            ['laptop refurbished', 'open door', 'day of the open door'],
+            $this->column('tx_kesearch_stat_search', 'searchphrase'),
+        );
+    }
+
     /**
      * @return list<string>
      */

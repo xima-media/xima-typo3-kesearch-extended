@@ -68,6 +68,15 @@ was searched on several days, finds public content and is not blocked. Pages of
 a folder whose page indexer includes restricted content do not count as public
 content, see :ref:`autocomplete-phrases`.
 
+Phrases searched only with operators like ``-`` or ``+`` are skipped, because a
+group often does not apply to such a search. ke_search stores phrases without
+their operators and quotes, so the command recognises them by their results: all
+searches found nothing, although the plain words find public content now. This
+also skips phrases searched only in quotes, and phrases whose content is newer
+than their searches, until a search finds something. Searches with a selected
+filter are not judged. If the plain words find nothing either, a search with
+operators cannot be recognised.
+
 ..  code-block:: bash
 
     vendor/bin/typo3 kesearch-extended:synonyms --dry-run
@@ -155,7 +164,7 @@ A phrase is sent only if all of these rules allow it:
 
 These rules are for phrases without public content. A phrase whose words all
 occur in one public record is a frequent phrase, as with the setting off, even
-if its own search found nothing, for example because of an operator like ``-``.
+if its own search found nothing, for example because of a selected filter.
 
 ..  warning::
     The rules look at the form of a phrase only. They do not recognise names of

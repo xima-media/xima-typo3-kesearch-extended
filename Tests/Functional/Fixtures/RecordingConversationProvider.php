@@ -39,9 +39,15 @@ final class RecordingConversationProvider implements AiProviderInterface, Conver
      */
     public bool $throwing = false;
 
+    /**
+     * Runs during each request, like changes of others while the provider answers.
+     */
+    public ?\Closure $whileAnswering = null;
+
     public function processConversationRequest(ConversationRequest $request): ConversationResponse
     {
         $this->requests[] = $request;
+        ($this->whileAnswering ?? static fn () => null)();
         $input = $request->systemPrompt . (string)json_encode($request->messages);
         if ($this->throwing) {
             throw new \RuntimeException(sprintf('Server answered: cannot answer "%s".', $input), 1798230102);

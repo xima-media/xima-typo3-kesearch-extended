@@ -115,6 +115,19 @@ final class ProposeSynonymsTest extends FunctionalTestCase
     }
 
     #[Test]
+    public function restrictedContentIncludedDuringTheRunCountsFromTheNextPhrase(): void
+    {
+        $this->provider->whileAnswering = function (): void {
+            $this->provider->whileAnswering = null;
+            $this->includeRestrictedContent();
+        };
+
+        $this->propose(['--language' => '0']);
+
+        self::assertSame(['notebook bag'], $this->askedPhrases());
+    }
+
+    #[Test]
     public function blockedPhrasesStayAway(): void
     {
         $this->removeSites();
@@ -441,6 +454,56 @@ final class ProposeSynonymsTest extends FunctionalTestCase
         $this->propose(['--language' => '0']);
 
         self::assertSame([...self::FREQUENT_PHRASES, 'laptop sleeve'], $this->askedPhrases());
+    }
+
+    #[Test]
+    public function phrasesOnlySearchedWithOperatorsAreSkipped(): void
+    {
+        $this->allowZeroResultProposals();
+        // As ke_search stores "travel -notebook" and "notebook +refurbished"
+        $this->searchOnDays('travel notebook', [1, 2, 9]);
+        $this->searchOnDays('notebook refurbished', [1, 2, 9]);
+        $this->searchOnDays('laptop sleeve', [1, 2, 9]);
+
+        $this->propose(['--language' => '0']);
+
+        self::assertSame([...self::FREQUENT_PHRASES, 'laptop sleeve'], $this->askedPhrases());
+    }
+
+    #[Test]
+    public function phrasesThatAlsoFoundSomethingAreNotTakenForOperatorSearches(): void
+    {
+        $this->searchOnDays('travel notebook', [1, 2, 9]);
+        $this->searchOnDays('travel notebook', [3], hits: 1);
+
+        $this->propose(['--language' => '0']);
+
+        self::assertContains('travel notebook', $this->askedPhrases());
+    }
+
+    #[Test]
+    public function phrasesSearchedWithAFilterAreNotTakenForOperatorSearches(): void
+    {
+        $this->searchOnDays('travel notebook', [1, 2, 9]);
+        $this->getConnectionPool()->getConnectionForTable('tx_kesearch_stat_search')
+            ->update('tx_kesearch_stat_search', ['tagsagainst' => '#news#'], ['searchphrase' => 'travel notebook']);
+
+        $this->propose(['--language' => '0']);
+
+        self::assertContains('travel notebook', $this->askedPhrases());
+    }
+
+    #[Test]
+    public function inAndModeAPhraseWithAnUnknownWordIsNotTakenForAnOperatorSearch(): void
+    {
+        $GLOBALS['TYPO3_CONF_VARS']['EXTENSIONS']['ke_search']['enableExplicitAnd'] = '1';
+        $this->allowZeroResultProposals();
+        $this->searchOnDays('travel notebook', [1, 2, 9]);
+        $this->searchOnDays('notebook refurbished', [1, 2, 9]);
+
+        $this->propose(['--language' => '0']);
+
+        self::assertSame([...self::FREQUENT_PHRASES, 'notebook refurbished'], $this->askedPhrases());
     }
 
     #[Test]

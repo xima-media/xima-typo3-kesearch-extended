@@ -77,6 +77,24 @@ final readonly class ZeroResultPhraseFinder
     }
 
     /**
+     * ke_search removes operators and quotes before it stores a phrase. They
+     * only show in searches that found nothing although the plain words do.
+     *
+     * @param list<int> $startingPoints
+     */
+    public function wasSearchedWithOperators(string $phrase, Site $site, array $startingPoints, int $languageId): bool
+    {
+        $searchedStartingPoints = $this->zeroResultPhraseRepository->findStartingPointsWithoutAnyResult($phrase, $startingPoints, $languageId);
+        foreach ($searchedStartingPoints as $startingPoint) {
+            if (!$this->searchPhraseFinder->hasPublicResultForPlainWords($phrase, $site, $startingPoint, $languageId)) {
+                return false;
+            }
+        }
+
+        return $searchedStartingPoints !== [];
+    }
+
+    /**
      * @return list<int>
      */
     private function findPublicSearchPages(Site $site, int $startingPoint, int $languageId): array
