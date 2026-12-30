@@ -385,7 +385,9 @@ site, which can also be edited directly:
     kesearchExtended.rankingFactor.enabled: false
 
 With every feature of the set and the :ref:`word parts <word-parts>` switched off,
-ke_search returns the same results with the same scores as without the extension.
+ke_search returns the same results with the same scores as without the extension
+from the same index. Records of :ref:`external sources <external-sources>` stay in
+it until their indexer configurations are deleted.
 
 Requests without a site, for example on the command line, and sites without a
 value in their settings use the default values.
@@ -561,7 +563,24 @@ listeners log no request content.
 AI answers
 ==========
 
-See the chapter :ref:`AI answers <configuration-answers>` with the
-:ref:`sources <configuration-answer-sources>`, the
-:ref:`request <configuration-answer-endpoint>` and the
-:ref:`script <configuration-answer-script>`.
+..  Plain HTML anchors, not labels: they keep links to the former sections working.
+
+..  container::
+    :name: configuration-answers
+
+    AI answers have a :ref:`chapter of their own <configuration-answers>`.
+
+..  container::
+    :name: configuration-answer-sources
+
+    *   :ref:`Sources of an answer <configuration-answer-sources>`
+
+..  container::
+    :name: configuration-answer-endpoint
+
+    *   :ref:`Asking a question <configuration-answer-endpoint>`
+
+..  container::
+    :name: configuration-answer-script
+
+    *   :ref:`Showing answers <configuration-answer-script>`

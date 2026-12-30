@@ -34,7 +34,7 @@ final class DocumentedSettingsTest extends UnitTestCase
     public function theManualListsEveryExtensionSettingWithTypeAndDefault(): void
     {
         $template = (string)file_get_contents(self::ROOT . '/ext_conf_template.txt');
-        preg_match_all('/^# .*\btype=(\w+)\+?;.*\n(\w+) =(.*)$/m', $template, $matches, PREG_SET_ORDER);
+        preg_match_all('/^# .*\btype=(\w+)\+?;.*\n(\w+)\s*=(.*)$/m', $template, $matches, PREG_SET_ORDER);
         $settings = [];
         foreach ($matches as [, $type, $name, $default]) {
             $settings[$name] = ['type' => $type, 'default' => trim($default)];
@@ -47,7 +47,7 @@ final class DocumentedSettingsTest extends UnitTestCase
         ksort($settings);
         ksort($documented);
 
-        self::assertSame(preg_match_all('/^\w+ =/m', $template), count($settings));
+        self::assertSame(preg_match_all('/^\w+\s*=/m', $template), count($settings));
         self::assertSame($settings, $documented);
     }
 

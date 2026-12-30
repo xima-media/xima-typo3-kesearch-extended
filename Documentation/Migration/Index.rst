@@ -154,8 +154,11 @@ Per site
     Switch off every feature of the site set, see
     :ref:`configuration-site-settings`. If :ref:`word parts <word-parts>` are off
     as well, ke_search then returns the same results with the same scores as
-    without the extension. Word parts cannot be switched off for a single site,
-    only for all sites in the extension configuration. All values stay stored.
+    without the extension, from the same index: records of
+    :ref:`external sources <external-sources>` are found until you delete their
+    indexer configurations and run a full indexing run. Word
+    parts cannot be switched off for a single site, only for all sites in the
+    extension configuration. All values stay stored.
 
 Uninstalling
     #.  Pause the scheduler task or cron job of the indexer, and delete those that
