@@ -16,7 +16,7 @@
                interlink-shortcode="xima/xima-typo3-kesearch-extended"
     />
     <project title="ke_search extended"
-             release="0.8.0"
+             release="0.8.1"
              version="0.8"
              copyright="XIMA MEDIA GmbH &amp; Contributors"
     />

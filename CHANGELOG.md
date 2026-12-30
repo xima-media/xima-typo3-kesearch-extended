@@ -6,6 +6,8 @@ All notable changes to this project are documented in this file. The format foll
 
 ## [Unreleased]
 
+## [0.8.1] - 2026-12-30
+
 ### Fixed
 
 - Pinned results: a record indexed in several searched folders is listed and counted once, in the results, the total and the facets
