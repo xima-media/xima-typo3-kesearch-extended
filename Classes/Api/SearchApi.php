@@ -57,7 +57,8 @@ final readonly class SearchApi
         $configuration = $plugin->configuration;
         $configuration['preselectedFilter'] = $this->preselectedFilter((string)($configuration['preselected_filters'] ?? ''));
         $searchWord = is_string($parameters['sword'] ?? null) ? trim($parameters['sword']) : '';
-        $page = max(1, (int)(is_numeric($parameters['page'] ?? null) ? $parameters['page'] : 1));
+        $resultsPerPage = max(1, (int)$configuration['resultsPerPage']);
+        $page = $this->requestedPage($parameters['page'] ?? null, $resultsPerPage);
 
         $context = $this->createContext($plugin, $configuration, [
             'sword' => $searchWord,
@@ -86,7 +87,6 @@ final readonly class SearchApi
             ? null
             : $this->searchService->search($searchRequest);
         $total = $result?->getTotalCount() ?? 0;
-        $resultsPerPage = max(1, (int)$configuration['resultsPerPage']);
         $shownFilters = $this->shownFilters($filters, $configuration);
 
         return [
@@ -122,6 +122,14 @@ final readonly class SearchApi
         $context->setFilters($filters);
 
         return $context;
+    }
+
+    /**
+     * @return int the first page for anything else than a page number whose offset is an integer
+     */
+    private function requestedPage(mixed $page, int $resultsPerPage): int
+    {
+        return filter_var(is_array($page) ? null : $page, FILTER_VALIDATE_INT, ['options' => ['default' => 1, 'min_range' => 1, 'max_range' => intdiv(PHP_INT_MAX, $resultsPerPage)]]);
     }
 
     /**

@@ -69,13 +69,8 @@ final readonly class VocabularyBuilder
         $records = 0;
         $words = [];
 
-        foreach ($this->fetchPublicRows() as $row) {
+        foreach ($this->fetchPublicRows(PageProtection::condition($protection)) as $row) {
             $pid = (int)$row['pid'];
-            if ($row['type'] === 'page' && (in_array($pid, $protection['folders'], true)
-                || (int)$row['tstamp'] <= ($protection['unprotectedSince'][$pid] ?? -1))
-            ) {
-                continue;
-            }
             $records++;
             $language = (int)$row['language'];
             $endtime = (int)$row['endtime'];
@@ -94,7 +89,7 @@ final readonly class VocabularyBuilder
     /**
      * @return iterable<array<string, mixed>>
      */
-    private function fetchPublicRows(): iterable
+    private function fetchPublicRows(string $protectionCondition): iterable
     {
         $context = new Context();
         $context->setAspect('frontend.user', new UserAspect(null, self::ANONYMOUS_GROUPS));
@@ -105,10 +100,11 @@ final readonly class VocabularyBuilder
             $queryBuilder = $this->connectionPool->getQueryBuilderForTable(self::INDEX_TABLE);
             $queryBuilder->getRestrictions()->removeAll();
             $rows = $queryBuilder
-                ->select('uid', 'pid', 'language', 'type', 'endtime', 'tstamp', 'title', 'content', 'hidden_content')
+                ->select('uid', 'pid', 'language', 'endtime', 'title', 'content', 'hidden_content')
                 ->from(self::INDEX_TABLE)
                 ->where(
                     $queryBuilder->expr()->gt('uid', $queryBuilder->createNamedParameter($lastUid, Connection::PARAM_INT)),
+                    $protectionCondition,
                     ...$constraints,
                 )
                 ->orderBy('uid')

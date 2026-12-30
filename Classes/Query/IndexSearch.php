@@ -28,6 +28,12 @@ final readonly class IndexSearch
      */
     public const RECORD_TYPE = 'kesearch_extended.record_type';
 
+    /**
+     * Request attribute that keeps page records out of a search that may hold
+     * restricted content, see PageProtection.
+     */
+    public const WITHOUT_RESTRICTED_CONTENT = 'kesearch_extended.without_restricted_content';
+
     public const REQUIRE_SEARCH_WORD = 'kesearch_extended.require_search_word';
 
     public function __construct(
@@ -52,6 +58,7 @@ final readonly class IndexSearch
         bool $keywordsOnly = false,
         ?string $recordType = null,
         int $page = 1,
+        bool $withoutRestrictedContent = false,
     ): array {
         if ($startingPoints === []) {
             return [];
@@ -59,6 +66,9 @@ final readonly class IndexSearch
         $request = $request->withAttribute(self::REQUIRE_SEARCH_WORD, true);
         if ($keywordsOnly) {
             $request = $request->withAttribute(self::KEYWORDS_ONLY, true);
+        }
+        if ($withoutRestrictedContent) {
+            $request = $request->withAttribute(self::WITHOUT_RESTRICTED_CONTENT, true);
         }
         if ($recordType !== null) {
             $request = $request->withAttribute(self::RECORD_TYPE, $recordType);

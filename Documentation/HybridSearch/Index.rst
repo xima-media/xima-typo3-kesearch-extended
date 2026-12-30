@@ -99,9 +99,10 @@ Data sent to the provider
 =========================
 
 *   **Index content:** the command sends the title and text of every index
-    record, including records restricted to user groups and records whose start
-    time lies in the future. Choose a provider that may process all indexed
-    content, for example a local model.
+    record, including records restricted to user groups, page records with the
+    text of protected content elements and records whose start time lies in the
+    future. Choose a provider that may process all indexed content, for example
+    a local model.
 *   **Search words:** every search with semantic results sends the search word
     as typed, the autocomplete sends the typed text. Search words can be
     personal data.

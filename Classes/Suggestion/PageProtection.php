@@ -34,6 +34,25 @@ final readonly class PageProtection
     }
 
     /**
+     * Literal SQL on tx_kesearch_index, for queries with and without parameters.
+     *
+     * @param array{folders: list<int>, unprotectedSince: array<int, int>} $protection as read() returns it
+     * @return string leaves out the page rows that may hold restricted content
+     */
+    public static function condition(array $protection): string
+    {
+        $restricted = [];
+        if ($protection['folders'] !== []) {
+            $restricted[] = 'pid IN (' . implode(',', $protection['folders']) . ')';
+        }
+        foreach ($protection['unprotectedSince'] as $folder => $time) {
+            $restricted[] = sprintf('(pid = %d AND tstamp <= %d)', $folder, $time);
+        }
+
+        return $restricted === [] ? '1 = 1' : "NOT (type = 'page' AND (" . implode(' OR ', $restricted) . '))';
+    }
+
+    /**
      * @return list<int> folders that no configuration in use or being saved protects any more, but whose protection did not end yet
      */
     public function findFoldersToEnd(): array

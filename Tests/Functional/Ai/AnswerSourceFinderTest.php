@@ -12,6 +12,7 @@ use TYPO3\TestingFramework\Core\Functional\Framework\Frontend\InternalRequestCon
 use TYPO3\TestingFramework\Core\Functional\FunctionalTestCase;
 use Xima\XimaTypo3KesearchExtended\Configuration\FeatureSettings;
 use Xima\XimaTypo3KesearchExtended\Tests\Functional\Autocomplete\AutocompleteSiteTrait;
+use Xima\XimaTypo3KesearchExtended\Tests\Functional\Suggestion\RestrictedContentTrait;
 
 /**
  * Every question matches the titles of all index records of
@@ -22,6 +23,7 @@ final class AnswerSourceFinderTest extends FunctionalTestCase
 {
     use AnswerSourcesTrait;
     use AutocompleteSiteTrait;
+    use RestrictedContentTrait;
 
     private const BASE = 'https://autocomplete.example.com/';
     private const OTHER_BASE = 'https://other.example.com/';
@@ -66,6 +68,25 @@ final class AnswerSourceFinderTest extends FunctionalTestCase
         $this->writeAnswerSite();
 
         self::assertContains('Notebook members', $this->sortedTitles(self::BASE, self::QUESTION, (new InternalRequestContext())->withFrontendUserId(1)));
+    }
+
+    #[Test]
+    public function pagesOfFoldersWithRestrictedContentAreNoSources(): void
+    {
+        $this->insertContentElementAndNews();
+        $this->includeRestrictedContent();
+        $this->writeAnswerSite();
+        $member = (new InternalRequestContext())->withFrontendUserId(1);
+
+        self::assertSame(['Notebook element', 'Notebook news'], $this->sortedTitles(self::BASE, self::QUESTION));
+        self::assertSame(['Notebook element', 'Notebook news'], $this->sortedTitles(self::BASE, self::QUESTION, $member));
+
+        $this->writeAnswerSite([FeatureSettings::ANSWER_MAX_SOURCES => 1]);
+        self::assertCount(1, $this->sources(self::BASE, self::QUESTION), 'Left out pages take no place of other records');
+
+        $this->writeAnswerSite();
+        $this->excludeRestrictedContentAgain(10);
+        self::assertSame(['Notebook bag', 'Notebook element', 'Notebook news'], $this->sortedTitles(self::BASE, self::QUESTION));
     }
 
     #[Test]

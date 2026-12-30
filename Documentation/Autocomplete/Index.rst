@@ -209,6 +209,11 @@ to pass every check below:
     word of the phrase. Words shorter than the minimum word length of ke_search
     are ignored, like in its search. Records for a user group or outside their
     start and end time do not count.
+*   That record is no page record of a folder whose page indexer has
+    :guilabel:`Index content elements with restrictions?` switched on, because
+    these records can contain the text of protected content elements. The pages
+    of such a folder allow no phrase. They count again under the same conditions
+    as for the :ref:`spelling suggestions <spelling-visibility>`.
 *   It contains no entry of the
     :confval:`blocklist <setting-autocomplete-phrases-blocklist>`.
 

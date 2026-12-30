@@ -539,6 +539,13 @@ the same restrictions as the result list:
 *   Only records in the folders of :confval:`setting-answer-starting-points`
     that lie inside the site are used. Index records of several sites in one
     folder cannot be told apart, so give each site a folder of its own.
+*   Page records of a folder are not used while a page indexer of that folder
+    has :guilabel:`Index content elements with restrictions?` switched on, not
+    even for members of the user group: these records can contain the text of
+    protected content elements. Such a site gets no answers from these pages,
+    only from other record types, for example content elements indexed on their
+    own. The pages are used again under the same conditions as for the
+    :ref:`spelling suggestions <spelling-visibility>`.
 *   Records without a link are skipped, because an answer has to link its
     sources.
 *   Only records of the types in :confval:`setting-answer-source-types` are

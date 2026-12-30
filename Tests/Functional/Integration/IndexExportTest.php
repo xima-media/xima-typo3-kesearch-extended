@@ -11,6 +11,7 @@ use TYPO3\TestingFramework\Core\Functional\Framework\Frontend\InternalRequestCon
 use TYPO3\TestingFramework\Core\Functional\FunctionalTestCase;
 use Xima\XimaTypo3KesearchExtended\Integration\Export\IndexExport;
 use Xima\XimaTypo3KesearchExtended\Integration\Export\IndexExportMiddleware;
+use Xima\XimaTypo3KesearchExtended\Tests\Functional\Suggestion\RestrictedContentTrait;
 
 /**
  * Requests the index export of the site with the index records of
@@ -19,6 +20,7 @@ use Xima\XimaTypo3KesearchExtended\Integration\Export\IndexExportMiddleware;
 final class IndexExportTest extends FunctionalTestCase
 {
     use ExportSiteTrait;
+    use RestrictedContentTrait;
 
     protected array $testExtensionsToLoad = [
         'tpwd/ke_search',
@@ -45,6 +47,22 @@ final class IndexExportTest extends FunctionalTestCase
         $titles = array_column($this->export()['documents'], 'title');
 
         self::assertSame(['Public page', 'Öffentliche Seite', 'Zero group page', 'Every language', 'Content element'], $titles);
+    }
+
+    #[Test]
+    public function pagesOfFoldersWithRestrictedContentAreNotExported(): void
+    {
+        $this->includeRestrictedContent();
+        $response = $this->export();
+
+        self::assertSame(['Content element'], array_column($response['documents'], 'title'));
+        self::assertSame([1, null], [$response['total'], $response['next']]);
+
+        $this->excludeRestrictedContentAgain(1);
+        $response = $this->export();
+
+        self::assertSame(['Public page', 'Content element'], array_column($response['documents'], 'title'));
+        self::assertSame(2, $response['total']);
     }
 
     #[Test]

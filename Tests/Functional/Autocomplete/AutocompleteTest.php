@@ -13,10 +13,12 @@ use TYPO3\TestingFramework\Core\Functional\FunctionalTestCase;
 use Xima\XimaTypo3KesearchExtended\Autocomplete\AutocompleteMiddleware;
 use Xima\XimaTypo3KesearchExtended\Configuration\FeatureSettings;
 use Xima\XimaTypo3KesearchExtended\Pinned\PinnedResultRepository;
+use Xima\XimaTypo3KesearchExtended\Tests\Functional\Suggestion\RestrictedContentTrait;
 
 final class AutocompleteTest extends FunctionalTestCase
 {
     use AutocompleteSiteTrait;
+    use RestrictedContentTrait;
 
     private const BASE = 'https://autocomplete.example.com/';
     private const OTHER_BASE = 'https://other.example.com/';
@@ -77,6 +79,22 @@ final class AutocompleteTest extends FunctionalTestCase
             $this->suggest(self::BASE . 'search', 'note')
         );
         self::assertSame(['Notebook repair'], $this->titles(self::OTHER_BASE, 'note'));
+    }
+
+    #[Test]
+    public function pagesOfFoldersWithRestrictedContentAllowNoPhrase(): void
+    {
+        $this->writeSite('autocomplete', 1, self::BASE, self::PHRASES_ENABLED);
+        $this->includeRestrictedContent();
+
+        self::assertSame([], $this->phrases(self::BASE, 'note'));
+
+        $this->getConnectionPool()->getConnectionForTable('tx_kesearch_index')
+            ->insert('tx_kesearch_index', ['pid' => 20, 'title' => 'Notebook guide', 'type' => 'news', 'targetpid' => 8, 'fe_group' => '']);
+        self::assertSame(['notebook bag', 'notebook guide'], $this->phrases(self::BASE, 'note'));
+
+        $this->excludeRestrictedContentAgain(1);
+        self::assertSame(['notebook bag', 'notebook fair', 'notebook guide'], $this->phrases(self::BASE, 'note'));
     }
 
     #[Test]

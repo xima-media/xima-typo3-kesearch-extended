@@ -195,6 +195,29 @@ final class SearchApiTest extends FunctionalTestCase
     }
 
     #[Test]
+    public function unusablePageNumberIsTheFirstPage(): void
+    {
+        $firstPage = $this->search('search', ['sword' => 'notebook']);
+
+        foreach (['1e30', '1000000000000000000000', (string)PHP_INT_MAX, '0', '-2', 'two', ['2']] as $page) {
+            self::assertSame($firstPage, $this->search('search', ['sword' => 'notebook', 'page' => $page]), (string)json_encode($page));
+        }
+        self::assertSame([], $this->search('search', ['sword' => 'notebook', 'page' => '1000000'])['results']);
+    }
+
+    #[Test]
+    public function searchWordWithInvalidEncodingIsRefused(): void
+    {
+        $response = $this->executeFrontendSubRequest(
+            (new InternalRequest(self::BASE . 'search'))->withQueryParameter(SearchApiMiddleware::PARAMETER . '[sword]', "note\xffbook")
+        );
+
+        self::assertSame(400, $response->getStatusCode());
+        self::assertSame('no-store', $response->getHeaderLine('Cache-Control'));
+        self::assertSame(['error' => 'The search word is not valid UTF-8.'], json_decode((string)$response->getBody(), true));
+    }
+
+    #[Test]
     public function accessRulesAndStartingPointsApply(): void
     {
         $anonymousTitles = $this->titlesOfAllPages('search', 'notebook');

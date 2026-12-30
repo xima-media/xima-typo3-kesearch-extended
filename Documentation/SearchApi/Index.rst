@@ -41,10 +41,12 @@ to the page that holds the search plugin:
 The parameter takes these keys:
 
 ``sword``
-    The search word, as typed into the search field of ke_search.
+    The search word, as typed into the search field of ke_search, in UTF-8.
+    Another encoding is answered with status 400.
 
 ``page``
-    The page of the results, starting at 1.
+    The page of the results, starting at 1. Anything else than a usable page
+    number is the first page.
 
 ``filter``
     Selected filter options by filter uid, given by their tags, for example

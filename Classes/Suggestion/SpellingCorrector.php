@@ -20,6 +20,11 @@ final readonly class SpellingCorrector
 {
     private const SHORT_WORD_LENGTH = 5;
 
+    /**
+     * Every word costs a database query and a comparison with all its candidates.
+     */
+    private const MAX_WORDS = 10;
+
     public function __construct(
         private ConnectionPool $connectionPool,
         private Context $context,
@@ -29,11 +34,11 @@ final readonly class SpellingCorrector
 
     /**
      * @param list<int> $pageIds
-     * @return string|null The corrected phrase, or null if no word changed
+     * @return string|null The corrected phrase, or null if no word changed or the phrase is too long
      */
     public function correct(string $searchPhrase, array $pageIds, int $languageId): ?string
     {
-        if ($pageIds === []) {
+        if ($pageIds === [] || preg_match_all(Vocabulary::WORD_PATTERN, $searchPhrase) > self::MAX_WORDS) {
             return null;
         }
         $minWordLength = $this->vocabulary->getMinWordLength();

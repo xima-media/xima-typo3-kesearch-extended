@@ -94,6 +94,16 @@ final class SpellingTest extends FunctionalTestCase
     }
 
     #[Test]
+    public function correctsPhrasesOfUpToTenWords(): void
+    {
+        $this->buildVocabulary();
+        $corrector = $this->createCorrector();
+
+        self::assertSame(str_repeat('fair ', 9) . 'notebook', $corrector->correct(str_repeat('fair ', 9) . 'notebok', [20], 0));
+        self::assertNull($corrector->correct(str_repeat('fair ', 10) . 'notebok', [20], 0));
+    }
+
+    #[Test]
     public function wordsDisappearWhenTheirLastRecordHasExpired(): void
     {
         $this->buildVocabulary();
