@@ -20,6 +20,8 @@ use Xima\XimaTypo3KesearchExtended\Ranking\RankingField;
  * The facets reuse that WHERE and count the same results. The parts only hold
  * the default match columns of ke_search plus the keywords, so other match
  * columns leave the query as it is.
+ *
+ * @internal
  */
 final class WordPartsQuery
 {

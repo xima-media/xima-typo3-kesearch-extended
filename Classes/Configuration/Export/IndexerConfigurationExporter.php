@@ -15,6 +15,8 @@ use Xima\XimaTypo3KesearchExtended\Ranking\RankingField;
 
 /**
  * Writes the columns that differ from what a file without them means.
+ *
+ * @internal
  */
 final readonly class IndexerConfigurationExporter implements RecordExporter
 {

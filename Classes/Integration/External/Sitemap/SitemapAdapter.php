@@ -27,6 +27,8 @@ use Xima\XimaTypo3KesearchExtended\Integration\External\SourceUnavailableExcepti
  * makes the source unavailable. A page that is gone, forbidden, not HTML,
  * marked noindex or canonical to another URL is skipped; a page that answers
  * with a timeout, 429 or 5xx keeps its row as FailedDocument.
+ *
+ * @internal
  */
 final readonly class SitemapAdapter implements ExternalSourceAdapterInterface
 {

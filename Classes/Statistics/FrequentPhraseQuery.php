@@ -16,6 +16,8 @@ use TYPO3\CMS\Core\Database\Query\QueryBuilder;
  * as a search, so counting rows would let a single visitor reach the minimum
  * by paging. The first and the last search also have to be a day apart, or
  * one visit around midnight would count twice.
+ *
+ * @internal
  */
 final readonly class FrequentPhraseQuery
 {

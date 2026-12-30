@@ -7,6 +7,8 @@ namespace Xima\XimaTypo3KesearchExtended\Synonym;
 /**
  * The phrases of ke_search that select (boolean mode) and score (natural
  * language mode) the results.
+ *
+ * @internal
  */
 final readonly class ExpandedSearchWords
 {

@@ -15,6 +15,8 @@ use Xima\XimaTypo3KesearchExtended\Configuration\Sync\Reference;
  * Indexer configurations of the files live in their tracking row, so a broken
  * file cannot remove one from an indexing run. A record created by hand that
  * indexes the same is hidden and linked instead of running twice.
+ *
+ * @internal
  */
 final readonly class IndexerConfigurationPlanner
 {

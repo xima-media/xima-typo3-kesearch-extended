@@ -12,6 +12,8 @@ use TYPO3\CMS\Core\Database\ConnectionPool;
  * Reads the parts of the index table that keywords, word parts and freshness depend on
  * from the database, because they can differ from the definitions of ke_search
  * and this extension on tables that existed before the extension was installed.
+ *
+ * @internal
  */
 class IndexSchema
 {

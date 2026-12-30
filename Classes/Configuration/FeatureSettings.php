@@ -13,6 +13,8 @@ use TYPO3\CMS\Core\Utility\GeneralUtility;
  *
  * The defaults match the set and apply wherever there is no site, for example
  * on the command line, or the site has no value for a setting.
+ *
+ * @internal
  */
 final class FeatureSettings
 {

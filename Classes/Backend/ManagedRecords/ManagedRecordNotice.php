@@ -9,6 +9,8 @@ use TYPO3\CMS\Core\Localization\LanguageService;
 
 /**
  * Names the file of a managed record above the fields of its form.
+ *
+ * @internal
  */
 final class ManagedRecordNotice extends AbstractNode
 {

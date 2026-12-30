@@ -7,6 +7,8 @@ namespace Xima\XimaTypo3KesearchExtended\Ranking;
 /**
  * How fast the results of one index type lose weight, one entry of the site
  * setting: "news half-life=180 minimum=0.25 date=sortdate".
+ *
+ * @internal
  */
 final readonly class FreshnessRule
 {

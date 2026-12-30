@@ -7,6 +7,8 @@ namespace Xima\XimaTypo3KesearchExtended\Configuration\Sync;
 /**
  * The existing options by tag, read once for the plan of one site. A new plan
  * needs a new instance: the plan before may have been written.
+ *
+ * @internal
  */
 final class FilterOptions
 {

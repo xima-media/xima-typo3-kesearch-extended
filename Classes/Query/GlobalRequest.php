@@ -10,6 +10,8 @@ use Psr\Http\Message\ServerRequestInterface;
  * The features of this extension read the site settings from the global
  * request, which the frontend sets only after all middlewares. Searches run
  * from a middleware make their request the global one meanwhile.
+ *
+ * @internal
  */
 final class GlobalRequest
 {

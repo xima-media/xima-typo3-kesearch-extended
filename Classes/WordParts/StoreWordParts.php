@@ -13,6 +13,8 @@ use Xima\XimaTypo3KesearchExtended\Ranking\RankingField;
  *
  * Switched off, the column stays empty. Until the database schema has the
  * column, nothing is stored, so indexing keeps working.
+ *
+ * @internal
  */
 final readonly class StoreWordParts
 {

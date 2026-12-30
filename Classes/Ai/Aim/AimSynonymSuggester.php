@@ -27,6 +27,8 @@ use Xima\XimaTypo3KesearchExtended\Ai\Synonym\SynonymSuggestionFailedException;
  * `synonymProvider` only, without a default, rerouting or fallback chain, and AiM
  * logs them without content. The request runs through the
  * pipeline of AiM, so its budgets apply.
+ *
+ * @internal
  */
 final readonly class AimSynonymSuggester implements SynonymSuggesterInterface
 {

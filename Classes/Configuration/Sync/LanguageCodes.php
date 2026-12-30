@@ -6,6 +6,9 @@ namespace Xima\XimaTypo3KesearchExtended\Configuration\Sync;
 
 use TYPO3\CMS\Core\Site\Entity\Site;
 
+/**
+ * @internal
+ */
 final class LanguageCodes
 {
     public const ALL_LANGUAGES = -1;

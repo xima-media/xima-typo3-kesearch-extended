@@ -13,6 +13,8 @@ use Xima\XimaTypo3KesearchExtended\Synonym\SynonymRepository;
 
 /**
  * Finds the index rows of the records pinned for a search.
+ *
+ * @internal
  */
 final readonly class PinnedResults
 {

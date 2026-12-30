@@ -20,6 +20,8 @@ use Xima\XimaTypo3KesearchExtended\Synonym\SynonymRepository;
  * Only the phrases of the query change: "sword" and "swords" keep the input of
  * the visitor, because the search statistics are built from them. The one
  * exception is a search for short words only, see below.
+ *
+ * @internal
  */
 final readonly class SearchWordHook
 {

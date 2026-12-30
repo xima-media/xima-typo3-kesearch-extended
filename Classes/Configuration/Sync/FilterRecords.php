@@ -10,6 +10,8 @@ use TYPO3\CMS\Core\Site\Entity\Site;
 /**
  * Filters and their options of the files: validation and the comparison that
  * lets a filter adopt a record created by hand, together with its options.
+ *
+ * @internal
  */
 final readonly class FilterRecords implements RecordType
 {

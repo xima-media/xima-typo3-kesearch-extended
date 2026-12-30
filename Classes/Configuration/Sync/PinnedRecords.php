@@ -11,6 +11,8 @@ use Xima\XimaTypo3KesearchExtended\Synonym\SynonymGroup;
 /**
  * The pinned results of the files: validation, one row per language and the
  * comparison that lets a definition adopt a record created by hand.
+ *
+ * @internal
  */
 final readonly class PinnedRecords implements RecordType
 {

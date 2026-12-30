@@ -11,6 +11,8 @@ use TYPO3\CMS\Core\Site\Entity\SiteLanguage;
 /**
  * Marks pinned results in the result list. The label is part of the title, so
  * the templates of ke_search and of projects show it without a change.
+ *
+ * @internal
  */
 final readonly class MarkPinnedResults
 {

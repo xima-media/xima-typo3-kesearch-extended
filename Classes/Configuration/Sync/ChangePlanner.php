@@ -7,6 +7,8 @@ namespace Xima\XimaTypo3KesearchExtended\Configuration\Sync;
 /**
  * Compares the records the files of a site define with the database. Nothing is
  * written here, so a dry run plans the same changes.
+ *
+ * @internal
  */
 final readonly class ChangePlanner
 {

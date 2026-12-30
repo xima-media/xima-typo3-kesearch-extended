@@ -13,6 +13,8 @@ use TYPO3\CMS\Core\Database\Query\Restriction\StartTimeRestriction;
 /**
  * Pinned results are stored on the same pages as the index rows they apply to,
  * so every site only gets its own ones and its own language IDs.
+ *
+ * @internal
  */
 final readonly class PinnedResultRepository
 {

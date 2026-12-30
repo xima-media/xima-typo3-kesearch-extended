@@ -11,6 +11,8 @@ use TYPO3\CMS\Core\Configuration\ExtensionConfiguration;
 /**
  * Model and dimensions shape the shared index, so they live in the extension
  * configuration and not in site settings.
+ *
+ * @internal
  */
 final readonly class EmbeddingConfiguration
 {

@@ -6,6 +6,8 @@ namespace Xima\XimaTypo3KesearchExtended\Configuration\Sync;
 
 /**
  * One key of the files, as written there.
+ *
+ * @internal
  */
 final readonly class Definition
 {

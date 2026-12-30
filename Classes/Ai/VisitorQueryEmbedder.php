@@ -16,6 +16,8 @@ use Xima\XimaTypo3KesearchExtended\Ai\Index\EmbeddingRepository;
  * provider is down. Search words can be personal data, so they reach no log: AiM records
  * these requests without their text, and failures are logged by code only, because
  * provider messages may quote the input.
+ *
+ * @internal
  */
 final class VisitorQueryEmbedder
 {

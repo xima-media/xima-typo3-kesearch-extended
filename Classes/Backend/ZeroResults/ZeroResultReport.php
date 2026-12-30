@@ -28,6 +28,8 @@ use Xima\XimaTypo3KesearchExtended\Synonym\SynonymRepository;
  * Phrases belong to the starting point ke_search stores them on and to the
  * pages of the plugins they were searched with: an editor needs read access to
  * both, so phrases searched in an area the editor cannot open stay hidden.
+ *
+ * @internal
  */
 final readonly class ZeroResultReport
 {

@@ -33,6 +33,8 @@ use Xima\XimaTypo3KesearchExtended\Suggestion\PageProtection;
  *
  * @phpstan-type Document array{id: string, url: ?string, title: string, content: string, abstract: string, locale: ?string, sortdate: int, starttime: int, endtime: int}
  * @phpstan-type Response array{total: int, revision: string, documents: list<Document>, next: ?int}
+ *
+ * @internal
  */
 final readonly class IndexExport
 {

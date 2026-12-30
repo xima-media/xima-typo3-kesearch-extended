@@ -13,6 +13,8 @@ use TYPO3\CMS\Core\Http\Stream;
  * sources, then the escaped text, then `done`, or `error` if the provider fails.
  * The core emits a body like this one itself, after the headers and with every
  * output buffer closed, so each event reaches the visitor when it is flushed.
+ *
+ * @internal
  */
 final class AnswerEventStream extends Stream implements SelfEmittableStreamInterface
 {

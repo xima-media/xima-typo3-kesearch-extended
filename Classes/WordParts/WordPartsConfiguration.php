@@ -17,6 +17,8 @@ use Xima\XimaTypo3KesearchExtended\Indexing\IndexSchema;
  * Word parts shape the shared index, so they are switched on in the extension
  * configuration and not per site. They stay off until the database schema has
  * their FULLTEXT index, which the search needs.
+ *
+ * @internal
  */
 class WordPartsConfiguration
 {

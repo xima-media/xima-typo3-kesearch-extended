@@ -33,6 +33,8 @@ use Xima\XimaTypo3KesearchExtended\WordParts\WordPartsConfiguration;
  * searched on several days and an anonymous visitor finds at least one result
  * for it. Page records that may hold restricted content do not count, see
  * PageProtection.
+ *
+ * @internal
  */
 final readonly class SearchPhraseFinder
 {

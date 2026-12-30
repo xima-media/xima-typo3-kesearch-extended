@@ -16,6 +16,8 @@ use Xima\XimaTypo3KesearchExtended\Ranking\RankingField;
  * Validates the indexer configurations of the files and turns them into the
  * form ke_search reads from YAML. Fields ke_search does not know are options of
  * custom indexers and pass through.
+ *
+ * @internal
  */
 final readonly class IndexerDefinitions
 {

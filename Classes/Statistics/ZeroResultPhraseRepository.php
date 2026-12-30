@@ -19,6 +19,8 @@ use Xima\XimaTypo3KesearchExtended\Indexing\IndexSchema;
  * so a search counts only if words of it were stored and all of them on the
  * given search pages. Only searches for the same words in the same seconds
  * cannot be told apart.
+ *
+ * @internal
  */
 final readonly class ZeroResultPhraseRepository
 {

@@ -23,6 +23,8 @@ use Xima\XimaTypo3KesearchExtended\Integration\External\SourceUnavailableExcepti
  * not continue after the previous one, a document with fields of the wrong
  * type, a revision or total that changes and a total that is not reached make
  * the source unavailable. The revision changes while the other site indexes.
+ *
+ * @internal
  */
 final readonly class Typo3Adapter implements ExternalSourceAdapterInterface
 {

@@ -16,6 +16,8 @@ use TYPO3\CMS\Core\Database\ConnectionPool;
  * It is never committed: a run that starts waits until the change is written,
  * and a killed process leaves no lock behind. It is used past the Registry,
  * which does not see a lock another process took after its first read.
+ *
+ * @internal
  */
 final readonly class IndexerLock
 {

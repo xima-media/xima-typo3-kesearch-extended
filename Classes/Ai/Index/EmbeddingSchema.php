@@ -13,6 +13,8 @@ use TYPO3\CMS\Core\Database\ConnectionPool;
  * table without its vector column, and this class adds the column with its vector
  * index. A changed number of dimensions is never applied here, because it would
  * discard every stored vector.
+ *
+ * @internal
  */
 final readonly class EmbeddingSchema
 {

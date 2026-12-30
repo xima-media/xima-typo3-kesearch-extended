@@ -26,6 +26,8 @@ use Xima\XimaTypo3KesearchExtended\Query\KeywordMatch;
  * merged by rank; any other sorting stays as the visitor chose it.
  *
  * Whenever something is missing, the query stays the keyword search.
+ *
+ * @internal
  */
 final class HybridResults
 {

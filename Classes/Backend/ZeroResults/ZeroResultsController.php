@@ -19,6 +19,9 @@ use TYPO3\CMS\Core\Site\Entity\SiteLanguage;
 use TYPO3\CMS\Core\Site\SiteFinder;
 use TYPO3\CMS\Core\Type\Bitmask\Permission;
 
+/**
+ * @internal
+ */
 #[AsController]
 final readonly class ZeroResultsController
 {

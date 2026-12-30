@@ -10,6 +10,8 @@ use TYPO3\CMS\Core\Database\ConnectionPool;
 /**
  * Phrases the AI provider has answered. They are never asked again, so a
  * rejected proposal stays away even after its record is purged.
+ *
+ * @internal
  */
 final readonly class AskedPhraseRepository
 {

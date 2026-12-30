@@ -6,6 +6,8 @@ namespace Xima\XimaTypo3KesearchExtended\Integration\External\Sitemap;
 
 /**
  * The parts of an HTML page the sitemap adapter indexes.
+ *
+ * @internal
  */
 final readonly class HtmlPage
 {

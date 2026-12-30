@@ -9,6 +9,8 @@ namespace Xima\XimaTypo3KesearchExtended\Synonym;
  *
  * The rules rather reject a harmless phrase than let a doubtful one pass. They
  * cannot recognise names of people.
+ *
+ * @internal
  */
 final class PersonalDataCheck
 {

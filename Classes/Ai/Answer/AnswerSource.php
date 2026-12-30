@@ -6,6 +6,8 @@ namespace Xima\XimaTypo3KesearchExtended\Ai\Answer;
 
 /**
  * A text the visitor may see, which an answer may quote and link.
+ *
+ * @internal
  */
 final readonly class AnswerSource
 {

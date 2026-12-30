@@ -24,6 +24,8 @@ use Xima\XimaTypo3KesearchExtended\Configuration\SiteStartingPoints;
  * The page cache gets the tags of the editorial links, their translations and
  * their parents and expires at their next scheduled visibility change; the
  * ranking does the same for its pages.
+ *
+ * @internal
  */
 final readonly class MostSearchedPagesProcessor implements DataProcessorInterface
 {

@@ -26,6 +26,8 @@ use Xima\XimaTypo3KesearchExtended\Query\IndexSearch;
 /**
  * Runs the search of a visitor for every expectation. The search of ke_search
  * only writes statistics in its plugins, so nothing is counted here.
+ *
+ * @internal
  */
 final readonly class ExpectationChecker
 {

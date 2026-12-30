@@ -6,6 +6,8 @@ namespace Xima\XimaTypo3KesearchExtended\Configuration\Sync;
 
 /**
  * One planned write: to a record, to its tracking row or to both.
+ *
+ * @internal
  */
 final readonly class Change
 {

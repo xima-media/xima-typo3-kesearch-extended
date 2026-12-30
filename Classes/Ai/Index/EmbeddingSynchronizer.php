@@ -16,6 +16,8 @@ use Xima\XimaTypo3KesearchExtended\Ai\UnavailableEmbeddingProvider;
  * into the indexer: ke_search has no event after a record is written, and a comparison
  * can be repeated or interrupted at any time. Only new and changed records are sent to
  * the provider.
+ *
+ * @internal
  */
 final readonly class EmbeddingSynchronizer
 {

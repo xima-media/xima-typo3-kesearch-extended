@@ -7,6 +7,8 @@ namespace Xima\XimaTypo3KesearchExtended\WordParts;
 /**
  * FULLTEXT only finds words by their beginning. Storing the end of every word
  * as a word of its own lets "burg" find "Hamburg".
+ *
+ * @internal
  */
 final class WordParts
 {

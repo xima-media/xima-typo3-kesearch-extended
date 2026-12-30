@@ -7,6 +7,8 @@ namespace Xima\XimaTypo3KesearchExtended\Configuration\Sync;
 /**
  * A retryable error depends on data outside the files, which can appear without
  * a file changing.
+ *
+ * @internal
  */
 final readonly class ConfigurationError implements \Stringable
 {

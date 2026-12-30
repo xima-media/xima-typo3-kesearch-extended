@@ -17,6 +17,8 @@ use TYPO3\CMS\Core\Database\Middleware\UsableForConnectionInterface;
  * which breaks the database analyser of the install tool for the whole installation.
  * The platform is only reachable while the driver creates it, hence a driver middleware.
  * Vectors are read and written as text in SQL, so BLOB is only what schema tools see.
+ *
+ * @internal
  */
 final class VectorTypeDriverMiddleware implements UsableForConnectionInterface
 {

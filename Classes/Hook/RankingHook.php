@@ -10,6 +10,8 @@ use Xima\XimaTypo3KesearchExtended\Ranking\RankingField;
 /**
  * Stores the ranking factor and the keywords with each index row, so the score
  * can use them.
+ *
+ * @internal
  */
 final readonly class RankingHook
 {

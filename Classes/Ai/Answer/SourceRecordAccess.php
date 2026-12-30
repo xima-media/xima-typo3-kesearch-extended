@@ -28,6 +28,8 @@ use TYPO3\CMS\Core\Utility\RootlineUtility;
  * Building the link checks no access: with
  * `config.typolinkLinkAccessRestrictedPages` it links protected pages, and it
  * ignores parent pages.
+ *
+ * @internal
  */
 final readonly class SourceRecordAccess
 {

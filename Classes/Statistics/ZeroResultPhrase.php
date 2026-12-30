@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace Xima\XimaTypo3KesearchExtended\Statistics;
 
+/**
+ * @internal
+ */
 final readonly class ZeroResultPhrase
 {
     public function __construct(

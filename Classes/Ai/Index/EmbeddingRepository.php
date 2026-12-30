@@ -11,6 +11,8 @@ use Xima\XimaTypo3KesearchExtended\Ai\Embedding;
 
 /**
  * Doctrine cannot bind VECTOR values, so vectors pass VEC_FromText() as bound JSON text.
+ *
+ * @internal
  */
 final readonly class EmbeddingRepository
 {

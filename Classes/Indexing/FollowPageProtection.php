@@ -15,6 +15,8 @@ use Xima\XimaTypo3KesearchExtended\Suggestion\PageProtectionRegistry;
  *
  * The run keeps the configurations it started with, so what it writes tells
  * more than the records, which an editor may change meanwhile.
+ *
+ * @internal
  */
 final class FollowPageProtection
 {

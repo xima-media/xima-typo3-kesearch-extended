@@ -36,6 +36,8 @@ use Xima\XimaTypo3KesearchExtended\Statistics\FrequentPhraseQuery;
  * site, language and frontend user groups. A page showing it is cached no
  * longer than the ranking and carries its tags, including those of pages it
  * does not list.
+ *
+ * @internal
  */
 final readonly class MostSearchedPages
 {

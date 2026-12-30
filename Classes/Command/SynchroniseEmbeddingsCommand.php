@@ -14,6 +14,9 @@ use Xima\XimaTypo3KesearchExtended\Ai\EmbeddingFailedException;
 use Xima\XimaTypo3KesearchExtended\Ai\Index\EmbeddingSchemaException;
 use Xima\XimaTypo3KesearchExtended\Ai\Index\EmbeddingSynchronizer;
 
+/**
+ * @internal
+ */
 #[AsCommand(
     name: 'kesearch-extended:embeddings',
     description: 'Calculates embeddings for new and changed records of the search index. Run it after ke_search:indexing.',

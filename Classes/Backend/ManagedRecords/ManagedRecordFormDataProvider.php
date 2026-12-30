@@ -11,6 +11,8 @@ use Xima\XimaTypo3KesearchExtended\Ranking\RankingField;
 
 /**
  * Locks what a configuration file manages in the edit form.
+ *
+ * @internal
  */
 final readonly class ManagedRecordFormDataProvider implements FormDataProviderInterface
 {

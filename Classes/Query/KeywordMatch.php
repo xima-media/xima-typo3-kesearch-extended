@@ -10,6 +10,8 @@ use TYPO3\CMS\Core\Database\ConnectionPool;
 /**
  * Rebuilds the condition of Db::getWhere() for the search words. The match
  * columns are read from the score of ke_search, which starts with them.
+ *
+ * @internal
  */
 final class KeywordMatch
 {

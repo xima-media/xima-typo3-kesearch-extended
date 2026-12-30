@@ -17,6 +17,8 @@ use Xima\XimaTypo3KesearchExtended\Query\ResultUrlBuilder;
  * Starting points, language and the enable fields restrict the rows like in
  * the search of ke_search, and the links are built from the same link
  * configuration as its result list.
+ *
+ * @internal
  */
 final readonly class RecordSuggestionFinder
 {

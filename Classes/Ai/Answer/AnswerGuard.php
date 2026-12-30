@@ -12,6 +12,8 @@ use Xima\XimaTypo3KesearchExtended\Configuration\FeatureSettings;
 /**
  * Decides whether a question may be answered. The limits are checked last because
  * checking counts the request.
+ *
+ * @internal
  */
 final readonly class AnswerGuard
 {

@@ -6,6 +6,10 @@ All notable changes to this project are documented in this file. The format foll
 
 ## [Unreleased]
 
+### Changed
+
+- The new manual chapter "Public API" lists the classes, settings, configuration files, commands, HTTP requests and template parts that stay compatible from 1.0.0 on; all other classes are marked as `@internal`. If your code uses one of them, replace it before 1.0.0
+
 ## [0.8.1] - 2026-12-30
 
 ### Fixed

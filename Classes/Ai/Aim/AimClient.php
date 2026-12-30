@@ -18,6 +18,8 @@ use Xima\XimaTypo3KesearchExtended\Ai\EmbeddingFailedException;
  * AiM's facade sends a request to its default provider when the requested one is
  * unavailable. A chosen provider is therefore resolved here and asked alone, so texts
  * never reach a provider nobody chose.
+ *
+ * @internal
  */
 final readonly class AimClient implements AimClientInterface
 {

@@ -17,6 +17,8 @@ use TYPO3\CMS\Core\Utility\RootlineUtility;
 /**
  * The TypoScript of the root page of a site outside of a frontend request. It
  * can override the configuration of ke_search, like the minimum word length.
+ *
+ * @internal
  */
 final readonly class SiteTypoScript
 {

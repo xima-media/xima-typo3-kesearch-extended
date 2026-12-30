@@ -26,6 +26,8 @@ use TYPO3\CMS\Core\Site\SiteFinder;
  * more than max_stale_days ago, the timestamp is set to 0 instead and the
  * cleanup removes the rows, so content withdrawn from a failing source does
  * not stay searchable.
+ *
+ * @internal
  */
 final readonly class ExternalSourceIndexer
 {

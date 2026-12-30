@@ -7,6 +7,8 @@ namespace Xima\XimaTypo3KesearchExtended\Configuration\Sync;
 /**
  * A column that holds the uids of other managed records, which may only exist
  * after they were inserted.
+ *
+ * @internal
  */
 final readonly class Reference
 {

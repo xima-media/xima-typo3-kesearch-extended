@@ -13,6 +13,8 @@ use Xima\XimaTypo3KesearchExtended\Suggestion\PageProtectionRegistry;
  * editor changes or deletes it, as the record does not tell them afterwards.
  * The folders it protects after the change are remembered as well: another save
  * that has read the record before may already be about to hide it.
+ *
+ * @internal
  */
 final class PageProtectionHook
 {

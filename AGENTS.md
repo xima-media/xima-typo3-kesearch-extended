@@ -29,6 +29,8 @@ Test the other TYPO3 version with
 - No customer names, ticket numbers, internal hosts or real search logs. Extend the neutral demo in `Tests/Fixtures/`.
 - Use the hooks and events of ke_search. No XCLASS: describe the missing extension point in the issue instead.
 - Settings per site belong into site settings, settings that shape the shared index into the extension configuration.
+- Mark new classes as `@internal`. A class projects need belongs into `Documentation/PublicApi/` instead, and so does
+  every other addition to the public API.
 - Update `Documentation/`, `CHANGELOG.md` and both language files (`locallang*.xlf`, `de.locallang*.xlf`).
 - Conventional Commits. Tag or release only when the job says so.
 

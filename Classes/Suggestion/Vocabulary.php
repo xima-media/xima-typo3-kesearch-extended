@@ -12,6 +12,8 @@ use TYPO3\CMS\Core\Configuration\ExtensionConfiguration;
  *
  * Words are runs of letters, stored in lower case. Shorter words than the
  * minimum length of ke_search are left out, because the search ignores them.
+ *
+ * @internal
  */
 final readonly class Vocabulary
 {

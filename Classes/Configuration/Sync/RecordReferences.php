@@ -9,6 +9,8 @@ use Xima\XimaTypo3KesearchExtended\Pinned\PinnedRecordType;
 
 /**
  * A search result of the files is a page or the table and uid of a record.
+ *
+ * @internal
  */
 final readonly class RecordReferences
 {

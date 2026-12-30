@@ -10,6 +10,8 @@ use TYPO3\CMS\Backend\Form\FormDataProviderInterface;
 /**
  * Appends the keyword of the zero-result report to the keywords of the page
  * shown in the form. Nothing is stored until the editor saves the form.
+ *
+ * @internal
  */
 final class KeywordPrefill implements FormDataProviderInterface
 {

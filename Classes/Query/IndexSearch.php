@@ -12,6 +12,8 @@ use Tpwd\KeSearch\Service\SearchService;
  * Searches like the result list of ke_search, with its restrictions for user
  * groups, start and end time and language of the context, sorted by relevance
  * and without filters.
+ *
+ * @internal
  */
 final readonly class IndexSearch
 {

@@ -21,6 +21,8 @@ use Xima\XimaTypo3KesearchExtended\Configuration\FeatureSettings;
  *
  * Refusals are JSON. Answers are Server-Sent Events, see AnswerEventStream; nginx
  * would hold them back without the X-Accel-Buffering header.
+ *
+ * @internal
  */
 final readonly class AnswerMiddleware implements MiddlewareInterface
 {

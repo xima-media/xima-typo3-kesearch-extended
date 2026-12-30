@@ -8,6 +8,8 @@ use Xima\XimaTypo3KesearchExtended\Configuration\Sync\Definition;
 
 /**
  * A valid indexer configuration of the files.
+ *
+ * @internal
  */
 final readonly class IndexerDefinition
 {

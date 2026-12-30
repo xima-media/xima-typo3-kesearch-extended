@@ -8,6 +8,8 @@ use B13\Aim\Response\EmbeddingResponse;
 
 /**
  * B13\Aim\Ai is final; this seam keeps the checks in AimEmbeddingProvider unit-testable.
+ *
+ * @internal
  */
 interface AimClientInterface
 {

@@ -10,6 +10,8 @@ use Xima\XimaTypo3KesearchExtended\Synonym\SynonymGroup;
 /**
  * Compares a search with phrases, regardless of case, whitespace, quotes and
  * the operators "+" and "*".
+ *
+ * @internal
  */
 final readonly class PhraseMatcher
 {

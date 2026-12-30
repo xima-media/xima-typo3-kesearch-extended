@@ -8,6 +8,8 @@ use Xima\XimaTypo3KesearchExtended\Synonym\SynonymGroup;
 
 /**
  * Records that come first in a search for one of the phrases.
+ *
+ * @internal
  */
 final readonly class PinnedResult
 {

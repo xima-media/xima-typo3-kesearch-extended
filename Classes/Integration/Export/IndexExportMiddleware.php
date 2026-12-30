@@ -19,6 +19,8 @@ use Xima\XimaTypo3KesearchExtended\Query\GlobalRequest;
  * with a page of its index export. The tokens are read from the environment
  * variable named in the site settings, one per consumer, so a single one can
  * be revoked.
+ *
+ * @internal
  */
 final readonly class IndexExportMiddleware implements MiddlewareInterface
 {

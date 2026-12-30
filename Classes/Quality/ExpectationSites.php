@@ -13,6 +13,8 @@ use Xima\XimaTypo3KesearchExtended\Configuration\Sync\ManagedRecordRepository;
 /**
  * The folder with the index of a site can lie outside of the site, so the page
  * of an expectation does not always tell which site it belongs to.
+ *
+ * @internal
  */
 final readonly class ExpectationSites
 {

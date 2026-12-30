@@ -16,6 +16,8 @@ use Xima\XimaTypo3KesearchExtended\Ai\UnavailableEmbeddingProvider;
  * Embeddings are optional, so a missing package or database is information, not a
  * problem. Once both are there, everything that keeps embeddings from being complete
  * is a warning or an error.
+ *
+ * @internal
  */
 final readonly class EmbeddingStatusProvider implements StatusProviderInterface
 {

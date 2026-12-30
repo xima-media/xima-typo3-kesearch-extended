@@ -20,6 +20,8 @@ use Xima\XimaTypo3KesearchExtended\Ranking\RankingFactorModifier;
  * with such a WHERE, so all permitted chunks are compared. The search vector comes
  * from a derived table, because MariaDB parses VEC_FromText() in the distance
  * expression again for every chunk.
+ *
+ * @internal
  */
 final readonly class SemanticSearch
 {

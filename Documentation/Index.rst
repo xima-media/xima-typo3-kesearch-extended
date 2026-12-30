@@ -116,6 +116,10 @@ as code.
 
         Change the relevance score from your own extension.
 
+    ..  card:: :ref:`Public API <public-api>`
+
+        The classes, settings, files and commands your project can rely on.
+
 ..  toctree::
     :maxdepth: 2
     :titlesonly:
@@ -141,3 +145,4 @@ as code.
     Hybrid/Index
     HybridSearch/Index
     Developer/Index
+    PublicApi/Index

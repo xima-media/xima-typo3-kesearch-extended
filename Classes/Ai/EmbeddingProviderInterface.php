@@ -7,6 +7,8 @@ namespace Xima\XimaTypo3KesearchExtended\Ai;
 /**
  * Everything outside Classes/Ai/Aim depends on this interface only, so the extension
  * works without b13/aim and an AiM API change touches one implementation.
+ *
+ * @internal
  */
 interface EmbeddingProviderInterface
 {

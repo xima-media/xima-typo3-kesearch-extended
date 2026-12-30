@@ -11,6 +11,8 @@ use TYPO3\CMS\Core\Site\SiteFinder;
 /**
  * Starting points of a site setting count only inside that site, so a setting
  * cannot reach the index of another site.
+ *
+ * @internal
  */
 final readonly class SiteStartingPoints
 {

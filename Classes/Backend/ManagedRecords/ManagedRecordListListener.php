@@ -12,6 +12,8 @@ use TYPO3\CMS\Core\Localization\LanguageServiceFactory;
 
 /**
  * Marks file-managed records in the list module.
+ *
+ * @internal
  */
 final readonly class ManagedRecordListListener
 {

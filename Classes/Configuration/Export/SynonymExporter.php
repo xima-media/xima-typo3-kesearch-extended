@@ -13,6 +13,9 @@ use Xima\XimaTypo3KesearchExtended\Configuration\Sync\SynonymRecords;
 use Xima\XimaTypo3KesearchExtended\Synonym\SynonymGroup;
 use Xima\XimaTypo3KesearchExtended\Synonym\SynonymRepository;
 
+/**
+ * @internal
+ */
 final readonly class SynonymExporter implements RecordExporter
 {
     private const ALL_LANGUAGES = -1;
