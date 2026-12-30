@@ -120,6 +120,12 @@
             <trans-unit id="tx_ximatypo3kesearchextended_synonym.proposal_label">
                 <source>AI proposal for "%1$s", model %2$s</source>
             </trans-unit>
+            <trans-unit id="tx_ximatypo3kesearchextended_synonym.proposal_label.without_results">
+                <source>AI proposal for "%1$s", a search without results, model %2$s</source>
+            </trans-unit>
+            <trans-unit id="tx_ximatypo3kesearchextended_synonym.without_results">
+                <source>Proposed for a search without results</source>
+            </trans-unit>
             <trans-unit id="managed.managed">
                 <source>Managed in file</source>
             </trans-unit>

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Xima\XimaTypo3KesearchExtended\Autocomplete;
 
 use Tpwd\KeSearch\Lib\Db;
+use Tpwd\KeSearch\Lib\SearchHelper;
 use TYPO3\CMS\Core\Configuration\ExtensionConfiguration;
 use TYPO3\CMS\Core\Context\Context;
 use TYPO3\CMS\Core\Context\UserAspect;
@@ -14,6 +15,7 @@ use TYPO3\CMS\Core\Database\Query\QueryBuilder;
 use TYPO3\CMS\Core\Domain\Repository\PageRepository;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
 use Xima\XimaTypo3KesearchExtended\Statistics\FrequentPhraseQuery;
+use Xima\XimaTypo3KesearchExtended\Synonym\SynonymExpander;
 
 /**
  * Finds phrases other visitors searched for, from the statistics of ke_search.
@@ -121,6 +123,18 @@ final readonly class SearchPhraseFinder
     }
 
     /**
+     * Whether a search expanded with this synonym finds something through it.
+     *
+     * @param list<int> $startingPoints
+     */
+    public function hasPublicResultForSynonym(string $synonym, array $startingPoints, int $languageId): bool
+    {
+        $booleanQuery = SynonymExpander::toBooleanTerm($synonym, SearchHelper::getExtConf());
+
+        return $booleanQuery !== null && $this->findsPublicRecord($booleanQuery, $startingPoints, $languageId, $this->createAnonymousPageRepository());
+    }
+
+    /**
      * Builds the boolean query of ke_search with partial words, but every word
      * is required. Words below the minimum length of ke_search are skipped like
      * in its search, they are not in the FULLTEXT index anyway.
@@ -137,6 +151,14 @@ final readonly class SearchPhraseFinder
         }
         $booleanQuery = implode(' ', array_map(static fn (string $word): string => '+' . $word . '*', $words));
 
+        return $this->findsPublicRecord($booleanQuery, $startingPoints, $languageId, $pageRepository);
+    }
+
+    /**
+     * @param list<int> $startingPoints
+     */
+    private function findsPublicRecord(string $booleanQuery, array $startingPoints, int $languageId, PageRepository $pageRepository): bool
+    {
         $queryBuilder = $this->connectionPool->getQueryBuilderForTable(self::INDEX_TABLE);
         $queryBuilder->getRestrictions()->removeAll();
         $matchColumns = implode(',', array_map($queryBuilder->quoteIdentifier(...), explode(',', Db::DEFAULT_MATCH_COLUMS)));

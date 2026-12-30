@@ -12,6 +12,11 @@ settings:
     default: true
     category: kesearchExtended
 
+  kesearchExtended.synonyms.zeroResultProposals:
+    type: bool
+    default: false
+    category: kesearchExtended
+
   kesearchExtended.pinnedResults.enabled:
     type: bool
     default: true

@@ -75,7 +75,7 @@ final readonly class SynonymExpander
             }
 
             ['operator' => $operator, 'terms' => $terms] = $segment;
-            $booleanTerms = array_filter(array_map(fn (string $term): ?string => $this->toBooleanTerm($term, $extConf), $terms));
+            $booleanTerms = array_filter(array_map(static fn (string $term): ?string => self::toBooleanTerm($term, $extConf), $terms));
             if ($booleanTerms === []) {
                 $searchContext->setHasTooShortWords(true);
                 continue;
@@ -193,8 +193,9 @@ final readonly class SynonymExpander
      * as a phrase, so its characters cannot act as boolean operators.
      *
      * @param array<string, mixed> $extConf
+     * @return string|null null if ke_search does not search for the term
      */
-    private function toBooleanTerm(string $term, array $extConf): ?string
+    public static function toBooleanTerm(string $term, array $extConf): ?string
     {
         $term = AdditionalWordCharactersUtility::replaceAdditionalWordCharacters($term);
         if (preg_match('/^[\p{L}\p{N}_]+$/u', $term) !== 1) {

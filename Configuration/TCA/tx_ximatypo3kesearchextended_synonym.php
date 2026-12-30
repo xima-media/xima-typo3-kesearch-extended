@@ -28,7 +28,7 @@ return [
     'types' => [
         '0' => [
             'showitem' => 'terms, mode,
-                --div--;LLL:EXT:xima_typo3_kesearch_extended/Resources/Private/Language/locallang_db.xlf:tx_ximatypo3kesearchextended_synonym.tab.proposal, source_phrase, ai_model,
+                --div--;LLL:EXT:xima_typo3_kesearch_extended/Resources/Private/Language/locallang_db.xlf:tx_ximatypo3kesearchextended_synonym.tab.proposal, source_phrase, without_results, ai_model,
                 --div--;LLL:EXT:core/Resources/Private/Language/Form/locallang_tabs.xlf:language, sys_language_uid, l10n_parent,
                 --div--;LLL:EXT:core/Resources/Private/Language/Form/locallang_tabs.xlf:access, hidden',
         ],
@@ -67,6 +67,15 @@ return [
             'displayCond' => 'FIELD:ai_model:REQ:true',
             'config' => [
                 'type' => 'input',
+                'readOnly' => true,
+            ],
+        ],
+        'without_results' => [
+            'label' => 'LLL:EXT:xima_typo3_kesearch_extended/Resources/Private/Language/locallang_db.xlf:tx_ximatypo3kesearchextended_synonym.without_results',
+            'displayCond' => 'FIELD:without_results:REQ:true',
+            'config' => [
+                'type' => 'check',
+                'renderType' => 'checkboxToggle',
                 'readOnly' => true,
             ],
         ],

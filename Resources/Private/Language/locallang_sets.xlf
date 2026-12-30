@@ -21,6 +21,12 @@
             <trans-unit id="settings.description.kesearchExtended.synonyms.enabled">
                 <source>Also finds the other terms of a synonym group stored with the search index.</source>
             </trans-unit>
+            <trans-unit id="settings.kesearchExtended.synonyms.zeroResultProposals">
+                <source>Synonym proposals for searches without results</source>
+            </trans-unit>
+            <trans-unit id="settings.description.kesearchExtended.synonyms.zeroResultProposals">
+                <source>The command kesearch-extended:synonyms also sends phrases that found nothing to the AI provider. Phrases that look like personal data and those on the blocklist of the autocomplete are left out, but names of people cannot be recognised.</source>
+            </trans-unit>
             <trans-unit id="settings.kesearchExtended.pinnedResults.enabled">
                 <source>Pinned results</source>
             </trans-unit>

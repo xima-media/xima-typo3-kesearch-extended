@@ -17,8 +17,9 @@ use Xima\XimaTypo3KesearchExtended\Configuration\FeatureSettings;
 use Xima\XimaTypo3KesearchExtended\Configuration\SiteStartingPoints;
 
 /**
- * Proposes synonym groups for the phrases the autocomplete could suggest. The
- * groups are created hidden, so the search uses none before an editor does.
+ * Proposes synonym groups for the phrases the autocomplete could suggest and,
+ * if the site wants it, for phrases without results. The groups are created
+ * hidden, so the search uses none before an editor does.
  */
 final readonly class SynonymProposer
 {
@@ -26,6 +27,7 @@ final readonly class SynonymProposer
 
     public function __construct(
         private SearchPhraseFinder $searchPhraseFinder,
+        private ZeroResultPhraseFinder $zeroResultPhraseFinder,
         private SynonymSuggesterInterface $synonymSuggester,
         private SynonymRepository $synonymRepository,
         private AskedPhraseRepository $askedPhraseRepository,
@@ -62,17 +64,14 @@ final readonly class SynonymProposer
         }
 
         $blocklist = $this->featureSettings->getAutocompletePhrasesBlocklist($site);
-        $phrases = $this->searchPhraseFinder->findAll(
-            $startingPoints,
-            $languageId,
-            $this->featureSettings->getAutocompletePhrasesMinDays($site),
-            $blocklist,
-        );
-        foreach ($phrases as ['phrase' => $searchPhrase, 'pid' => $pageId]) {
+        foreach ($this->findPhrases($site, $startingPoints, $languageId, $blocklist) as ['phrase' => $searchPhrase, 'pid' => $pageId, 'withoutResults' => $withoutResults]) {
             $phrase = SynonymPrompt::cleanTerm($searchPhrase);
             // Cleaning can join words to a blocked entry.
             if ($phrase === '' || mb_strlen($phrase) > self::MAX_PHRASE_LENGTH || isset($known[$this->normalize($phrase)])
                 || $this->searchPhraseFinder->isBlocked($phrase, $blocklist)) {
+                continue;
+            }
+            if ($withoutResults && $this->zeroResultPhraseFinder->isMisspelled($phrase, $startingPoints, $languageId)) {
                 continue;
             }
             $known[$this->normalize($phrase)] = true;
@@ -80,8 +79,8 @@ final readonly class SynonymProposer
 
             try {
                 $suggestion = $this->synonymSuggester->suggest($phrase, $language->getLocale()->getLanguageCode());
-                if ($suggestion->synonyms !== []) {
-                    $proposal = new SynonymProposal($pageId, $languageId, $phrase, $suggestion->synonyms, $suggestion->model);
+                if ($suggestion->synonyms !== [] && (!$withoutResults || $this->hasFindableSynonym($suggestion->synonyms, $startingPoints, $languageId))) {
+                    $proposal = new SynonymProposal($pageId, $languageId, $phrase, $suggestion->synonyms, $suggestion->model, $withoutResults);
                     if (!$run->dryRun && !$this->createHiddenGroup($proposal)) {
                         $run->failed(sprintf('TYPO3 refused to create a synonym group on page %d, see the system log.', $pageId));
                         if ($run->isComplete()) {
@@ -108,6 +107,40 @@ final readonly class SynonymProposer
         }
     }
 
+    /**
+     * @param list<int> $startingPoints
+     * @param list<string> $blocklist
+     * @return iterable<array{phrase: string, pid: int, withoutResults: bool}>
+     */
+    private function findPhrases(Site $site, array $startingPoints, int $languageId, array $blocklist): iterable
+    {
+        $minDays = $this->featureSettings->getAutocompletePhrasesMinDays($site);
+        foreach ($this->searchPhraseFinder->findAll($startingPoints, $languageId, $minDays, $blocklist) as $phrase) {
+            yield [...$phrase, 'withoutResults' => false];
+        }
+        if (!$this->featureSettings->isZeroResultProposalsEnabled($site)) {
+            return;
+        }
+        foreach ($this->zeroResultPhraseFinder->find($site, $startingPoints, $languageId) as $phrase) {
+            yield [...$phrase, 'withoutResults' => true];
+        }
+    }
+
+    /**
+     * @param non-empty-list<string> $synonyms
+     * @param list<int> $startingPoints
+     */
+    private function hasFindableSynonym(array $synonyms, array $startingPoints, int $languageId): bool
+    {
+        foreach ($synonyms as $synonym) {
+            if ($this->searchPhraseFinder->hasPublicResultForSynonym($synonym, $startingPoints, $languageId)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     private function createHiddenGroup(SynonymProposal $proposal): bool
     {
         $dataHandler = GeneralUtility::makeInstance(DataHandler::class);
@@ -121,6 +154,7 @@ final readonly class SynonymProposer
                     'hidden' => 1,
                     'source_phrase' => $proposal->phrase,
                     'ai_model' => $proposal->model,
+                    'without_results' => (int)$proposal->withoutResults,
                 ],
             ],
         ], []);

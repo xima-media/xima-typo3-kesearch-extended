@@ -24,7 +24,7 @@ Extends [ke_search](https://extensions.typo3.org/extension/ke_search), the facet
 * **Ranking factor:** weight the relevance of results per indexer configuration or per page. A page passes its factor on to its subpages.
 * **Freshness:** let old results lose weight, with a half-life per index type.
 * **Pinned results:** put the right page or record first for a search phrase, marked as recommended.
-* **Synonyms:** let a search for one term also find the other terms of a synonym group, abbreviations included. AI can propose groups for frequent searches, editors review them.
+* **Synonyms:** let a search for one term also find the other terms of a synonym group, abbreviations included. AI can propose groups for frequent searches and, if you allow it, for searches without results; editors review them.
 * **Configuration as code:** keep synonym groups, filters, indexer configurations and page ranking factors as YAML files in version control, and export an existing setup into them, see [the manual](https://docs.typo3.org/p/xima/xima-typo3-kesearch-extended/main/en-us/ConfigurationAsCode/Index.html).
 * **Keywords:** lift pages and news for their keywords, which also find them when the text does not contain the term.
 * **Autocomplete:** suggest titles with their link and frequent search phrases while visitors type, with an accessible script for the ke_search form.

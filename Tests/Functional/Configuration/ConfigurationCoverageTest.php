@@ -32,7 +32,7 @@ final class ConfigurationCoverageTest extends FunctionalTestCase
 
     private const RUNTIME_OR_CONTENT = [
         // Origin of an AI proposal, and a pointer files do not need: a group lists its languages.
-        SynonymRepository::TABLE => ['source_phrase', 'ai_model', 'l10n_parent'],
+        SynonymRepository::TABLE => ['source_phrase', 'without_results', 'ai_model', 'l10n_parent'],
         PinnedResultRepository::TABLE => ['l10n_parent'],
         ExpectationRepository::TABLE => ['l10n_parent'],
         // Content element

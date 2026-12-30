@@ -15,6 +15,7 @@ final readonly class SynonymProposal
         public string $phrase,
         public array $synonyms,
         public string $model,
+        public bool $withoutResults,
     ) {
     }
 }

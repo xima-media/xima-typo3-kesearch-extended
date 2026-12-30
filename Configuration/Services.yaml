@@ -25,7 +25,7 @@ services:
       - '../Classes/Query/{GlobalRequest,KeywordMatch}.php'
       - '../Classes/Ranking/FreshnessRule.php'
       - '../Classes/Statistics/ZeroResultPhrase.php'
-      - '../Classes/Synonym/{ExpandedSearchWords,ProposalRun,SynonymExpander,SynonymGroup,SynonymProposal}.php'
+      - '../Classes/Synonym/{ExpandedSearchWords,PersonalDataCheck,ProposalRun,SynonymExpander,SynonymGroup,SynonymProposal}.php'
 
   # Between the records and the YAML files of packages that ke_search reads itself.
   Xima\XimaTypo3KesearchExtended\IndexerConfiguration\FileIndexerConfigurationProvider:

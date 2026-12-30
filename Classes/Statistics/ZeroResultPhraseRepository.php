@@ -82,9 +82,10 @@ final readonly class ZeroResultPhraseRepository
      *
      * @param list<int> $searchPages
      * @param string|null $phrase only this phrase, compared like the statistics group phrases
+     * @param int|null $maxPhrases null for all
      * @return list<ZeroResultPhrase>
      */
-    public function find(int $startingPoint, int $languageId, int $minDays, int $dismissDays, array $searchPages, ?string $phrase = null): array
+    public function find(int $startingPoint, int $languageId, int $minDays, int $dismissDays, array $searchPages, ?string $phrase = null, ?int $maxPhrases = self::MAX_PHRASES): array
     {
         if ($searchPages === []) {
             return [];
@@ -103,7 +104,7 @@ final readonly class ZeroResultPhraseRepository
             )
             ->addOrderBy('searches', 'DESC')
             ->addOrderBy('last_search', 'DESC')
-            ->setMaxResults(self::MAX_PHRASES)
+            ->setMaxResults($maxPhrases)
             ->executeQuery()
             ->fetchAllAssociative();
 
