@@ -44,8 +44,9 @@ Events
 ======
 
 The extension dispatches no events of its own. The hooks and events of ke_search
-work as without it, but the listeners and hooks this extension registers there
-are internal.
+stay available, but this extension uses them too and can change the data they
+carry, for example the columns a search matches. Its own hooks and listeners are
+internal.
 
 ..  _public-api-settings:
 
@@ -65,9 +66,9 @@ Configuration files
 
 The YAML format of the :ref:`configuration as code <configuration-as-code>`:
 
-*   The locations :file:`config/sites/<site>/kesearch/`, in an installation
-    without Composer :file:`typo3conf/sites/<site>/kesearch/`, and
-    :file:`Configuration/Sets/<Set>/kesearch/` of an extension, and how their files
+*   The locations :file:`config/sites/<site>/kesearch/*.yaml`, in an installation
+    without Composer :file:`typo3conf/sites/<site>/kesearch/*.yaml`, and
+    :file:`Configuration/Sets/<Set>/kesearch/*.yaml` of an extension, and how their files
     are :ref:`merged <configuration-as-code-files>`
 *   The sections ``synonyms``, ``pinned_results``, ``expectations``, ``filters``,
     ``indexer_configurations`` and ``ranking`` with the fields of the
