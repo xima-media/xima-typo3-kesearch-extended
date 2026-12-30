@@ -45,9 +45,18 @@ final readonly class PinnedResults
      */
     public function findForSearch(string $searchWord, SearchContextInterface $searchContext, int $languageId, ?string $condition = null): array
     {
+        return array_map(min(...), $this->findRowsForSearch($searchWord, $searchContext, $languageId, $condition));
+    }
+
+    /**
+     * @param string|null $condition see find()
+     * @return list<non-empty-list<int>> all index uids of every pinned record, in the order of find()
+     */
+    public function findRowsForSearch(string $searchWord, SearchContextInterface $searchContext, int $languageId, ?string $condition = null): array
+    {
         $site = $searchContext->getRequest()?->getAttribute('site');
 
-        return $this->find(
+        return $this->findRows(
             $searchWord,
             GeneralUtility::intExplode(',', $searchContext->pi_getPidList($searchContext->getStartingPoints()), true),
             $languageId,
@@ -59,9 +68,18 @@ final readonly class PinnedResults
     /**
      * @param list<int> $pageIds pages that hold the index and the pinned results
      * @param string|null $condition SQL condition the index rows have to meet, by default what the visitor may find
-     * @return list<int> index uids in the order of the pinned results, first those pinned for the search as typed
+     * @return list<int> one index uid per record in the order of the pinned results, first those pinned for the search as typed
      */
     public function find(string $searchWord, array $pageIds, int $languageId, ?string $condition = null, ?Site $site = null): array
+    {
+        return array_map(min(...), $this->findRows($searchWord, $pageIds, $languageId, $condition, $site));
+    }
+
+    /**
+     * @param list<int> $pageIds
+     * @return list<non-empty-list<int>>
+     */
+    private function findRows(string $searchWord, array $pageIds, int $languageId, ?string $condition, ?Site $site): array
     {
         if (!$this->featureSettings->isPinnedResultsEnabled($site)) {
             return [];
@@ -88,6 +106,6 @@ final readonly class PinnedResults
 
         return $records === []
             ? []
-            : array_values(array_map(min(...), $this->recordIndexRows->find($records, $condition ?? $this->recordSuggestionFinder->visibilityCondition($pageIds, $languageId))));
+            : array_values($this->recordIndexRows->find($records, $condition ?? $this->recordSuggestionFinder->visibilityCondition($pageIds, $languageId)));
     }
 }

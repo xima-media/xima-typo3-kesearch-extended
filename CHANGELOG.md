@@ -6,6 +6,11 @@ All notable changes to this project are documented in this file. The format foll
 
 ## [Unreleased]
 
+### Fixed
+
+- Pinned results: a record indexed in several searched folders is listed and counted once, in the results, the total and the facets
+- Pinned results come first in a search without any sorting too
+
 ## [0.8.0] - 2026-12-30
 
 ### Added

@@ -47,10 +47,10 @@ trait SearchIndexTrait
      * @param array<int, string|array<string, string>> $filter
      * @return array<string, int>
      */
-    private function tagCounts(string $searchWord, array $filter = []): array
+    private function tagCounts(string $searchWord, array $filter = [], string $startingPoints = '20'): array
     {
         $searchService = $this->get(SearchService::class);
-        [$context, $db] = $this->callPrivate($searchService, 'buildContextAndDb', $this->searchRequest($searchWord, $filter));
+        [$context, $db] = $this->callPrivate($searchService, 'buildContextAndDb', $this->searchRequest($searchWord, $filter, $startingPoints));
         self::assertInstanceOf(SearchExecutionContext::class, $context);
         self::assertInstanceOf(Db::class, $db);
         $this->callPrivate($searchService, 'buildSearchPhrase', $context);
@@ -88,11 +88,11 @@ trait SearchIndexTrait
     /**
      * @param array<int, string|array<string, string>> $filter
      */
-    private function searchRequest(string $searchWord, array $filter = []): SearchRequest
+    private function searchRequest(string $searchWord, array $filter = [], string $startingPoints = '20'): SearchRequest
     {
         return SearchRequest::fromArray([
             'searchWord' => $searchWord,
-            'startingPoints' => '20',
+            'startingPoints' => $startingPoints,
             'filter' => $filter,
             'conf' => [
                 'resultsPerPage' => 10,
