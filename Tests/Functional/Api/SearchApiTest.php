@@ -199,8 +199,8 @@ final class SearchApiTest extends FunctionalTestCase
     {
         $firstPage = $this->search('search', ['sword' => 'notebook']);
 
-        foreach (['1e30', '1000000000000000000000', (string)PHP_INT_MAX, '0', '-2', 'two'] as $page) {
-            self::assertSame($firstPage, $this->search('search', ['sword' => 'notebook', 'page' => $page]), $page);
+        foreach (['1e30', '1000000000000000000000', (string)PHP_INT_MAX, '0', '-2', 'two', ['2']] as $page) {
+            self::assertSame($firstPage, $this->search('search', ['sword' => 'notebook', 'page' => $page]), (string)json_encode($page));
         }
         self::assertSame([], $this->search('search', ['sword' => 'notebook', 'page' => '1000000'])['results']);
     }

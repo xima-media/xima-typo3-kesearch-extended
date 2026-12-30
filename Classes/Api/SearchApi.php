@@ -129,7 +129,7 @@ final readonly class SearchApi
      */
     private function requestedPage(mixed $page, int $resultsPerPage): int
     {
-        return filter_var($page, FILTER_VALIDATE_INT, ['options' => ['default' => 1, 'min_range' => 1, 'max_range' => intdiv(PHP_INT_MAX, $resultsPerPage)]]);
+        return filter_var(is_array($page) ? null : $page, FILTER_VALIDATE_INT, ['options' => ['default' => 1, 'min_range' => 1, 'max_range' => intdiv(PHP_INT_MAX, $resultsPerPage)]]);
     }
 
     /**
