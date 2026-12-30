@@ -92,7 +92,10 @@ final class PinnedResultsQuery
         $pinnedPosition = sprintf('FIELD(%s.uid, %s)', self::TABLE, implode(',', array_reverse($pinned)));
         $queryParts['SELECT'] .= ', ' . $pinnedPosition . ' AS ' . self::COLUMN;
         if (trim((string)($queryParts['ORDERBY'] ?? '')) !== '') {
-            $queryParts['ORDERBY'] = self::COLUMN . ' desc, ' . $queryParts['ORDERBY'];
+            $pinnedFirst = $this->isSearchForUids()
+                ? array_map(static fn (int $uid): string => 'uid <>' . $uid, $pinned)
+                : [self::COLUMN . ' desc'];
+            $queryParts['ORDERBY'] = implode(', ', [...$pinnedFirst, $queryParts['ORDERBY']]);
         } else {
             // ke_search only sorts by column names, and SearchService::searchUids() drops the column added above. The
             // HAVING is literal SQL right before the ORDER BY, and the facet query does not use it.
@@ -101,6 +104,23 @@ final class PinnedResultsQuery
         }
 
         return $queryParts;
+    }
+
+    /**
+     * SearchService::searchUids() selects only the uid, so its sorting cannot use
+     * the column of the pinned results. ke_search does not tell hooks which of its
+     * methods runs. The uid does not suit the other searches: it is ambiguous if
+     * another hook joins a table, and ke_search changes the case of a table name.
+     */
+    private function isSearchForUids(): bool
+    {
+        $calls = array_map(
+            static fn (array $frame): string => ($frame['class'] ?? '') . '::' . $frame['function'],
+            debug_backtrace(DEBUG_BACKTRACE_IGNORE_ARGS)
+        );
+        $queryPartsCall = array_search(Db::class . '::getQueryParts', $calls, true);
+
+        return $queryPartsCall !== false && ($calls[$queryPartsCall + 1] ?? '') === Db::class . '::getSearchResultUids';
     }
 
     private function logUnknownQuery(): void

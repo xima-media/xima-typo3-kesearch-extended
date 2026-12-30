@@ -48,6 +48,17 @@ trait SiteTrait
         return $this->get(SiteFinder::class)->getSiteByIdentifier($identifier);
     }
 
+    /**
+     * The search compares the keywords boost of its site with the site of the
+     * storage folder, so the sites of one test must not leak into the next.
+     */
+    private function deleteSites(): void
+    {
+        foreach ($this->get(SiteFinder::class)->getAllSites(false) as $site) {
+            $this->get(SiteWriter::class)->delete($site->getIdentifier());
+        }
+    }
+
     private function setRequestSite(Site $site): void
     {
         $typoScript = new FrontendTypoScript(new RootNode(), [], [], []);

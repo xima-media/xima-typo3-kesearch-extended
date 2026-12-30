@@ -7,6 +7,7 @@ namespace Xima\XimaTypo3KesearchExtended\SearchWord;
 use Tpwd\KeSearch\Domain\Search\SearchContextInterface;
 use Tpwd\KeSearch\Lib\Searchphrase;
 use TYPO3\CMS\Core\Context\Context;
+use TYPO3\CMS\Core\Site\Entity\Site;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
 use Xima\XimaTypo3KesearchExtended\Configuration\FeatureSettings;
 use Xima\XimaTypo3KesearchExtended\Pinned\PinnedResults;
@@ -49,7 +50,8 @@ final readonly class SearchWordHook
         $pageIds = $searchContext->pi_getPidList($searchContext->getStartingPoints());
         $languageId = (int)$this->context->getPropertyFromAspect('language', 'id', 0);
 
-        if ($this->featureSettings->isSynonymsEnabled()) {
+        $site = $searchContext->getRequest()?->getAttribute('site');
+        if ($this->featureSettings->isSynonymsEnabled($site instanceof Site ? $site : null)) {
             $this->addSynonyms($searchWordInformation, $typedSearchWord, $searchphrase, $pageIds, $languageId);
         }
         if (($searchWordInformation['wordsAgainst'] ?? '') === '') {
