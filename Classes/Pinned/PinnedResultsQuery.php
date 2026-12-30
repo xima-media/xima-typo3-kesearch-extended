@@ -63,7 +63,7 @@ final class PinnedResultsQuery
             }
             $where = substr_replace($where, '1=1', $position, strlen($keywordMatch));
         }
-        $pinnedRows = $this->pinnedResults->findForSearch(
+        $pinnedRows = $this->pinnedResults->findRowsForSearch(
             $searchWord,
             $db->searchContext,
             (int)$this->context->getPropertyFromAspect('language', 'id', 0),
