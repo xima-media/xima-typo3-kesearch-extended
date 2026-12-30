@@ -92,7 +92,12 @@ final class PinnedResultsQuery
         $pinnedPosition = sprintf('FIELD(%s.uid, %s)', self::TABLE, implode(',', array_reverse($pinned)));
         $queryParts['SELECT'] .= ', ' . $pinnedPosition . ' AS ' . self::COLUMN;
         if (trim((string)($queryParts['ORDERBY'] ?? '')) !== '') {
-            $queryParts['ORDERBY'] = self::COLUMN . ' desc, ' . $queryParts['ORDERBY'];
+            // SearchService::searchUids() drops the column added above, so sort by the uid. ke_search splits each entry
+            // at the space into a quoted column and the rest. With a table joined by another hook "uid" is ambiguous.
+            $pinnedFirst = ($queryParts['JOIN'] ?? []) === []
+                ? array_map(static fn (int $uid): string => 'uid <>' . $uid, $pinned)
+                : [self::COLUMN . ' desc'];
+            $queryParts['ORDERBY'] = implode(', ', [...$pinnedFirst, $queryParts['ORDERBY']]);
         } else {
             // ke_search only sorts by column names, and SearchService::searchUids() drops the column added above. The
             // HAVING is literal SQL right before the ORDER BY, and the facet query does not use it.

@@ -19,6 +19,7 @@ use Xima\XimaTypo3KesearchExtended\Pinned\PinnedResults;
 use Xima\XimaTypo3KesearchExtended\Pinned\PinnedResultsQuery;
 use Xima\XimaTypo3KesearchExtended\Synonym\SynonymRepository;
 use Xima\XimaTypo3KesearchExtended\Tests\Functional\Configuration\SiteTrait;
+use Xima\XimaTypo3KesearchExtended\Tests\Functional\Fixtures\JoinTableHook;
 use Xima\XimaTypo3KesearchExtended\Tests\Functional\Query\SearchIndexTrait;
 use Xima\XimaTypo3KesearchExtended\Tests\Functional\WordParts\WordPartsTrait;
 
@@ -374,6 +375,51 @@ final class PinnedResultsTest extends FunctionalTestCase
         $this->pin('notebook', [self::KITCHEN, self::SHOULDER_BAG]);
 
         self::assertSame([14, 2, 1], $this->get(SearchService::class)->searchUids($this->pagedRequest(1, '')));
+    }
+
+    /**
+     * @return \Generator<string, array{string, list<int>}>
+     */
+    public static function indexColumnSortingProvider(): \Generator
+    {
+        yield 'ascending' => ['sortdate asc', [14, 2, 15, 5, 1]];
+        yield 'descending' => ['sortdate desc', [14, 2, 1, 5, 15]];
+        yield 'without direction' => ['title', [14, 2, 5, 1, 15]];
+        yield 'several columns' => ['type desc, sortdate asc', [14, 2, 15, 5, 1]];
+    }
+
+    /**
+     * @param list<int> $uids
+     */
+    #[Test]
+    #[DataProvider('indexColumnSortingProvider')]
+    public function pinnedResultsComeFirstInEverySortingByAColumnOfTheIndex(string $sorting, array $uids): void
+    {
+        $index = $this->getConnectionPool()->getConnectionForTable(self::INDEX);
+        $index->update(self::INDEX, ['content' => 'Fits a notebook', 'sortdate' => 1700000000], ['uid' => 15]);
+        $index->update(self::INDEX, ['content' => 'Charges a notebook', 'sortdate' => 1770000000], ['uid' => 5]);
+        $this->pin('notebook', [self::KITCHEN, self::SHOULDER_BAG]);
+        $searchService = $this->get(SearchService::class);
+
+        $rows = [];
+        foreach ([1, 2, 3] as $page) {
+            array_push($rows, ...$searchService->search($this->pagedRequest($page, $sorting))->getResults());
+        }
+
+        self::assertSame($uids, array_map(intval(...), array_column($rows, 'uid')));
+        self::assertSame($uids, $searchService->searchUids($this->pagedRequest(1, $sorting)));
+    }
+
+    #[Test]
+    public function pinnedResultsComeFirstIfAnotherExtensionJoinsATable(): void
+    {
+        $this->getConnectionPool()->getConnectionForTable('be_users')->insert('be_users', ['uid' => 1, 'username' => 'editor']);
+        $this->registerHookBeforeExtension(JoinTableHook::class);
+        $this->pin('notebook', [self::KITCHEN, self::SHOULDER_BAG]);
+
+        $rows = $this->get(SearchService::class)->search($this->searchRequest('notebook'))->getResults();
+
+        self::assertSame(['Kitchen', 'Shoulder bag', 'Notebook fair'], array_column($rows, 'title'));
     }
 
     #[Test]
