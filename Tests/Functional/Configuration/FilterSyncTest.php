@@ -1326,7 +1326,9 @@ final class FilterSyncTest extends FunctionalTestCase
         $this->sync();
         $this->addFilter(7, 'Other', '');
         $this->getConnectionPool()->getConnectionForTable(FilterRecords::TABLE)->update(FilterRecords::TABLE, ['title' => 'By hand', ...$reuse], ['uid' => $translation]);
-        $identify = fn (): array => array_intersect_key(array_column($this->filters(), null, 'uid')[$translation], array_flip(['title', 'deleted', 'hidden', 'l10n_parent', 'sys_language_uid']));
+        // Options of the file must not stay in the translation of another filter.
+        $columns = ['title', 'deleted', 'hidden', 'l10n_parent', 'sys_language_uid', ...(isset($reuse['l10n_parent']) ? [] : ['options'])];
+        $identify = fn (): array => array_intersect_key(array_column($this->filters(), null, 'uid')[$translation], array_flip($columns));
         $reused = $identify();
 
         $this->writeFile(str_replace('  topic:', '  ' . $key . ':', $translated));
@@ -1335,6 +1337,31 @@ final class FilterSyncTest extends FunctionalTestCase
         self::assertSame($reused, $identify());
         self::assertContains('Thema', array_column($this->filters(), 'title'));
         self::assertStringContainsString('Nothing to change.', $this->sync());
+    }
+
+    #[Test]
+    public function retiredTranslationReusedForTheLanguageOfADeletedOneIsReported(): void
+    {
+        $translated = str_replace("    title: 'Topic'", "    title: 'Topic'\n    translations: { de: { title: 'Thema' }, fr: { title: 'Sujet' } }", self::TOPIC);
+        $this->createSiteWithFile($translated, [
+            ['languageId' => 0, 'title' => 'English', 'locale' => 'en_US.UTF-8', 'base' => '/'],
+            ['languageId' => 1, 'title' => 'Deutsch', 'locale' => 'de_DE.UTF-8', 'base' => '/de/'],
+            ['languageId' => 2, 'title' => 'Français', 'locale' => 'fr_FR.UTF-8', 'base' => '/fr/'],
+        ]);
+        $this->sync();
+        $uids = array_column($this->filters(), 'uid', 'title');
+        $this->writeFile(self::TOPIC);
+        $this->sync();
+        $connection = $this->getConnectionPool()->getConnectionForTable(FilterRecords::TABLE);
+        $connection->update(FilterRecords::TABLE, ['deleted' => 1], ['uid' => $uids['Thema']]);
+        $connection->update(FilterRecords::TABLE, ['title' => 'By hand', 'sys_language_uid' => 1, 'hidden' => 0], ['uid' => $uids['Sujet']]);
+        $filters = $this->filters();
+
+        $this->writeFile(str_replace(['  topic:', ", fr: { title: 'Sujet' }"], ['  subject:', ''], $translated));
+        $output = $this->sync(expectedExitCode: 1);
+
+        self::assertStringContainsString('The translation with uid ' . $uids['Sujet'] . ' took the place of the deleted uid ' . $uids['Thema'], $output);
+        self::assertSame($filters, $this->filters());
     }
 
     #[Test]

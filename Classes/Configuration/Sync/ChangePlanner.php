@@ -151,7 +151,11 @@ final readonly class ChangePlanner
             if ($parentUid > 0 && $record->language > 0 && ($current['deleted'] ?? 1)) {
                 $successors = array_filter(
                     $this->repository->findTranslations($table, $parentUid, $record->language),
-                    static fn (array $row): bool => $isFree((int)$row['uid']) && ($tracked !== null || !isset($trackedUids[$table][(int)$row['uid']]))
+                    fn (array $row): bool => $isFree((int)$row['uid']) && (
+                        $tracked !== null
+                        || !isset($trackedUids[$table][(int)$row['uid']])
+                        || (isset($removed[$table][(int)$row['uid']]) && $this->isReusedByHand($removed[$table][(int)$row['uid']]))
+                    )
                 );
                 $deletedUid = $successors === [] ? null : $tracked['record_uid'] ?? $this->findDeletedTranslations($tracking, $site, $record, $parentUid)[0]['record_uid'] ?? null;
                 if ($deletedUid !== null) {
@@ -280,7 +284,10 @@ final readonly class ChangePlanner
         ));
         $detachedLists = [];
         foreach ($retiredFilters as $uid => $row) {
-            foreach ($this->detachOptions((int)$uid, (string)$row['identity'], $optionUids) as $change) {
+            $movedUids = $this->isReusedByHand($row)
+                ? array_values(array_diff($optionUids, $this->findOptionsOfParent((int)$uid, $records, $uids)))
+                : $optionUids;
+            foreach ($this->detachOptions((int)$uid, (string)$row['identity'], $movedUids) as $change) {
                 $options = $change->columns['options'];
                 assert(is_string($options));
                 $detachedLists[$change->recordUid] = $options;
@@ -732,6 +739,28 @@ final readonly class ChangePlanner
         }
 
         return $changes;
+    }
+
+    /**
+     * Translations of one filter may share its options.
+     *
+     * @param list<ManagedRecord> $records with parents first
+     * @param array<string, int> $uids
+     * @return list<int> options the files define for the default record of a translated filter, with their translations
+     */
+    private function findOptionsOfParent(int $translationUid, array $records, array $uids): array
+    {
+        $parentUid = (int)($this->repository->findRecord(FilterRecords::TABLE, $translationUid)['l10n_parent'] ?? 0);
+        $options = [];
+        foreach ($records as $record) {
+            if ($record->table === FilterRecords::OPTION_TABLE
+                && (isset($options[$record->parent]) || ($parentUid > 0 && ($uids[$record->parent] ?? 0) === $parentUid && str_starts_with($record->parent, FilterRecords::TABLE . '|')))
+            ) {
+                $options[$record->key()] = $uids[$record->key()] ?? 0;
+            }
+        }
+
+        return array_values($options);
     }
 
     /**
