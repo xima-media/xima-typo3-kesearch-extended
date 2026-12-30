@@ -482,15 +482,19 @@ final class ProposeSynonymsTest extends FunctionalTestCase
     }
 
     #[Test]
-    public function phrasesSearchedWithAFilterAreNotTakenForOperatorSearches(): void
+    public function searchesWithAFilterAreNoSignOfOperators(): void
     {
         $this->searchOnDays('travel notebook', [1, 2, 9]);
         $this->getConnectionPool()->getConnectionForTable('tx_kesearch_stat_search')
             ->update('tx_kesearch_stat_search', ['tagsagainst' => '#news#'], ['searchphrase' => 'travel notebook']);
 
-        $this->propose(['--language' => '0']);
-
+        $this->propose(['--language' => '0', '--dry-run' => true]);
         self::assertContains('travel notebook', $this->askedPhrases());
+
+        $this->provider->requests = [];
+        $this->searchOnDays('travel notebook', [1]);
+        $this->propose(['--language' => '0', '--dry-run' => true]);
+        self::assertNotContains('travel notebook', $this->askedPhrases());
     }
 
     #[Test]

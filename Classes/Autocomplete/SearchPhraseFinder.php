@@ -41,6 +41,7 @@ final readonly class SearchPhraseFinder
     private const INDEX_TABLE = 'tx_kesearch_index';
     private const ANONYMOUS_GROUPS = [0, -1];
     private const DEFAULT_MIN_WORD_LENGTH = 4;
+    private const WORD_CHARACTERS = '\p{L}\p{M}\p{N}_';
 
     public function __construct(
         private ConnectionPool $connectionPool,
@@ -199,7 +200,7 @@ final readonly class SearchPhraseFinder
     private function hasPublicResult(string $phrase, array $startingPoints, int $languageId, array $publicConstraints): bool
     {
         $minWordLength = $this->getMinWordLength();
-        $words = preg_split('/[^\p{L}\p{N}_]+/u', $phrase, -1, PREG_SPLIT_NO_EMPTY) ?: [];
+        $words = preg_split('/[^' . self::WORD_CHARACTERS . ']+/u', $phrase, -1, PREG_SPLIT_NO_EMPTY) ?: [];
         $longWords = array_filter($words, static fn (string $word): bool => mb_strlen($word) >= $minWordLength);
         if ($longWords === []) {
             return false;
@@ -212,7 +213,7 @@ final readonly class SearchPhraseFinder
     /**
      * @param list<int> $startingPoints
      * @param list<string|CompositeExpression> $publicConstraints
-     * @param array<string> $wholeWords of letters, digits and underscores only
+     * @param array<string> $wholeWords of WORD_CHARACTERS only
      */
     private function findsPublicRecord(string $booleanQuery, array $startingPoints, int $languageId, array $publicConstraints, string $columns = Db::DEFAULT_MATCH_COLUMS, array $wholeWords = []): bool
     {
@@ -230,7 +231,7 @@ final readonly class SearchPhraseFinder
                 ...$publicConstraints,
                 ...array_map(
                     static fn (string $word): string => 'CONCAT_WS(\' \', ' . $matchColumns . ') REGEXP '
-                        . $queryBuilder->createNamedParameter('(?<![\p{L}\p{N}_])' . $word . '(?![\p{L}\p{N}_])'),
+                        . $queryBuilder->createNamedParameter('(?<![' . self::WORD_CHARACTERS . '])' . $word . '(?![' . self::WORD_CHARACTERS . '])'),
                     array_values($wholeWords),
                 ),
             )

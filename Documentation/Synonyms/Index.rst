@@ -74,8 +74,9 @@ their operators and quotes, so the command recognises them by their results: all
 searches found nothing, although the plain words find public content now. This
 also skips phrases searched only in quotes, and phrases whose content is newer
 than their searches, until a search finds something. Searches with a selected
-filter are not judged. If the plain words find nothing either, a search with
-operators cannot be recognised.
+filter that found nothing do not count. Two cases cannot be recognised: the plain
+words find nothing either, or they find content only in another folder than the
+first starting point of the search plugin, because ke_search stores no other.
 
 ..  code-block:: bash
 

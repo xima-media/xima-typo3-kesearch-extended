@@ -123,11 +123,11 @@ final readonly class ZeroResultPhraseRepository
     }
 
     /**
-     * Searches with a selected filter do not count as evidence: the filter may
-     * be the reason that they found nothing.
+     * Searches with a selected filter do not count if they found nothing,
+     * because the filter may be the reason.
      *
      * @param list<int> $startingPoints
-     * @return list<int> starting points the phrase was searched on, empty if a search found something or had a filter
+     * @return list<int> starting points the phrase was searched on, empty if any search found something
      */
     public function findStartingPointsWithoutAnyResult(string $phrase, array $startingPoints, int $languageId): array
     {
@@ -144,13 +144,17 @@ final readonly class ZeroResultPhraseRepository
             ->groupBy('pid', 'hits', 'tagsagainst')
             ->executeQuery()
             ->fetchAllAssociative();
+        $searchedStartingPoints = [];
         foreach ($rows as $row) {
-            if ((int)$row['hits'] > 0 || (string)$row['tagsagainst'] !== '') {
+            if ((int)$row['hits'] > 0) {
                 return [];
+            }
+            if ((string)$row['tagsagainst'] === '') {
+                $searchedStartingPoints[] = (int)$row['pid'];
             }
         }
 
-        return array_map(intval(...), array_column($rows, 'pid'));
+        return $searchedStartingPoints;
     }
 
     public function dismiss(int $startingPoint, int $languageId, string $phrase): void
