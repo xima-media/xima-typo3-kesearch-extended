@@ -31,6 +31,12 @@ final readonly class IndexSearch
     public const RECORD_TYPE = 'kesearch_extended.record_type';
 
     /**
+     * Request attribute with the types a search returns together with their
+     * subtypes: `file` includes `file:pdf`.
+     */
+    public const BASE_TYPES = 'kesearch_extended.base_types';
+
+    /**
      * Request attribute that keeps page records out of a search that may hold
      * restricted content, see PageProtection.
      */
@@ -50,6 +56,7 @@ final readonly class IndexSearch
      * @param list<int> $startingPoints
      * @param string|null $recordType only records of this type, like `page`
      * @param positive-int $page
+     * @param list<string>|null $baseTypes only records of these types and their subtypes, `file` includes `file:pdf`
      * @return list<array<string, mixed>> index rows, the best first
      */
     public function search(
@@ -61,8 +68,9 @@ final readonly class IndexSearch
         ?string $recordType = null,
         int $page = 1,
         bool $withoutRestrictedContent = false,
+        ?array $baseTypes = null,
     ): array {
-        if ($startingPoints === []) {
+        if ($startingPoints === [] || $baseTypes === []) {
             return [];
         }
         $request = $request->withAttribute(self::REQUIRE_SEARCH_WORD, true);
@@ -74,6 +82,9 @@ final readonly class IndexSearch
         }
         if ($recordType !== null) {
             $request = $request->withAttribute(self::RECORD_TYPE, $recordType);
+        }
+        if ($baseTypes !== null) {
+            $request = $request->withAttribute(self::BASE_TYPES, $baseTypes);
         }
 
         return GlobalRequest::run($request, fn (): array => array_values($this->searchService->search(new SearchRequest(

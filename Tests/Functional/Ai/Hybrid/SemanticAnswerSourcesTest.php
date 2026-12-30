@@ -19,6 +19,7 @@ use Xima\XimaTypo3KesearchExtended\Tests\Functional\Ai\Index\EmbeddingIndexTrait
 use Xima\XimaTypo3KesearchExtended\Tests\Functional\Autocomplete\AutocompleteSiteTrait;
 use Xima\XimaTypo3KesearchExtended\Tests\Functional\Fixtures\ProbeEmbeddingProvider;
 use Xima\XimaTypo3KesearchExtended\Tests\Functional\Fixtures\RecordingEmbeddingProvider;
+use Xima\XimaTypo3KesearchExtended\Tests\Functional\Suggestion\RestrictedContentTrait;
 
 /**
  * No title contains the question, so every source is a semantic result. The
@@ -31,6 +32,7 @@ final class SemanticAnswerSourcesTest extends FunctionalTestCase
     use AnswerSourcesTrait;
     use AutocompleteSiteTrait;
     use EmbeddingIndexTrait;
+    use RestrictedContentTrait;
 
     private const BASE = 'https://autocomplete.example.com/';
 
@@ -126,5 +128,46 @@ final class SemanticAnswerSourcesTest extends FunctionalTestCase
     public function recordsOfAnotherLanguageAreNoSources(): void
     {
         self::assertSame(['Notebook-Messe', 'Notebook guide'], array_column($this->sources(self::BASE . 'de/', self::QUESTION), 'title'));
+    }
+
+    #[Test]
+    public function pagesWithRestrictedContentTakeNoPlaceOfOtherSources(): void
+    {
+        $this->insertDistantContentElement();
+        $this->limitSemanticResultsToOne();
+        self::assertSame(['Notebook bag'], array_column($this->sources(self::BASE, self::QUESTION), 'title'));
+
+        $this->includeRestrictedContent();
+
+        self::assertSame(['Notebook element'], array_column($this->sources(self::BASE, self::QUESTION), 'title'));
+    }
+
+    #[Test]
+    public function recordsOfOtherTypesTakeNoPlaceOfSources(): void
+    {
+        $this->insertDistantContentElement();
+        $this->limitSemanticResultsToOne([FeatureSettings::ANSWER_SOURCE_TYPES => 'news,content']);
+
+        self::assertSame(['Notebook element'], array_column($this->sources(self::BASE, self::QUESTION), 'title'));
+    }
+
+    /**
+     * @param array<string, mixed> $settings
+     */
+    private function limitSemanticResultsToOne(array $settings = []): void
+    {
+        $this->writeSite('autocomplete', 1, self::BASE, $settings + [FeatureSettings::HYBRID_SEMANTIC_RESULTS => 1] + self::SETTINGS);
+    }
+
+    /**
+     * A visible content element on page 3, less similar to the question than the pages.
+     */
+    private function insertDistantContentElement(): void
+    {
+        $this->getConnectionPool()->getConnectionForTable('tt_content')
+            ->insert('tt_content', ['uid' => 1, 'pid' => 3, 'CType' => 'text', 'header' => 'Notebook element']);
+        $this->getConnectionPool()->getConnectionForTable('tx_kesearch_index')
+            ->insert('tx_kesearch_index', ['uid' => 20, 'pid' => 20, 'title' => 'Notebook element', 'type' => 'content', 'targetpid' => '3#c1']);
+        $this->get(EmbeddingRepository::class)->replaceChunks(20, 'hash', [new Embedding([0.1, 0.9, 0.0], 'demo-model')]);
     }
 }
