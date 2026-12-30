@@ -43,7 +43,12 @@ The export lists only what an anonymous visitor of the site finds:
 *   index records in the starting points of the setting, if they lie inside
     the site,
 *   in a language of the site or in all languages,
-*   without user group (empty or ``0``) and within their start and end time.
+*   without user group (empty or ``0``) and within their start and end time,
+*   no page records of a folder while a page indexer of that folder has
+    :guilabel:`Index content elements with restrictions?` switched on. These
+    records can contain the text of protected content elements, so no page of
+    such a folder is exported. They return under the same conditions as for the
+    :ref:`spelling suggestions <spelling-visibility>`.
 
 The user groups of the request do not count, and the hidden content, the tags
 and the user groups of a record are never sent. The export shows the index as

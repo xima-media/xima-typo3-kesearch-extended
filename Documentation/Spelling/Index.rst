@@ -89,8 +89,9 @@ word: one inserted, deleted, replaced or swapped letter for words up to five
 letters, two for longer words. The first letter has to be right or swapped with
 the second one, which keeps the lookup fast. Among equally close words, the one
 found in more records wins. The first letter keeps the case the visitor typed.
-If no word changes, nothing is suggested. The corrected phrase is not searched
-in advance, so in rare cases a phrase of several words still finds nothing.
+If no word changes, nothing is suggested, and neither for a phrase of more than
+ten words. The corrected phrase is not searched in advance, so in rare cases a
+phrase of several words still finds nothing.
 
 ..  _spelling-performance:
 

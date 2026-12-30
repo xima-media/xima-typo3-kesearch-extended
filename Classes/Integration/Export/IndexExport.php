@@ -14,12 +14,14 @@ use TYPO3\CMS\Core\Site\Entity\SiteLanguage;
 use Xima\XimaTypo3KesearchExtended\Configuration\FeatureSettings;
 use Xima\XimaTypo3KesearchExtended\Configuration\SiteStartingPoints;
 use Xima\XimaTypo3KesearchExtended\Query\ResultUrlBuilder;
+use Xima\XimaTypo3KesearchExtended\Suggestion\PageProtection;
 
 /**
  * Lists the index records of a site that an anonymous visitor finds, page by
  * page: in the starting points of the export that lie inside the site, in a
  * language of the site or in all languages, without user group and within
- * their start and end time. The user groups of the request do not count.
+ * their start and end time. The user groups of the request do not count. Page
+ * records that may hold restricted content are left out, see PageProtection.
  *
  * Only the documented fields leave the site, never the hidden content, tags
  * or user groups. The id identifies a record across indexing runs, because
@@ -46,6 +48,7 @@ final readonly class IndexExport
         private ConnectionPool $connectionPool,
         private Context $context,
         private ResultUrlBuilder $resultUrlBuilder,
+        private PageProtection $pageProtection,
     ) {
     }
 
@@ -65,11 +68,13 @@ final readonly class IndexExport
         }
 
         $revision = $this->revision($startingPoints);
-        $total = (int)$this->publicRows($startingPoints, array_keys($languages))
+        // After the revision: a run that starts to write restricted content from here on changes it.
+        $protectionCondition = PageProtection::condition($this->pageProtection->read());
+        $total = (int)$this->publicRows($startingPoints, array_keys($languages), $protectionCondition)
             ->count('uid')
             ->executeQuery()
             ->fetchOne();
-        $queryBuilder = $this->publicRows($startingPoints, array_keys($languages));
+        $queryBuilder = $this->publicRows($startingPoints, array_keys($languages), $protectionCondition);
         $rows = $queryBuilder
             ->select('uid', 'pid', 'type', 'targetpid', 'params', 'orig_uid', 'orig_pid', 'hash', 'directory', 'language', 'title', 'content', 'abstract', 'sortdate', 'starttime', 'endtime')
             ->andWhere($queryBuilder->expr()->gt('uid', $queryBuilder->createNamedParameter($after, Connection::PARAM_INT)))
@@ -122,7 +127,7 @@ final readonly class IndexExport
      * @param list<int> $startingPoints
      * @param list<int> $languageIds
      */
-    private function publicRows(array $startingPoints, array $languageIds): QueryBuilder
+    private function publicRows(array $startingPoints, array $languageIds, string $protectionCondition): QueryBuilder
     {
         $accessTime = (int)$this->context->getPropertyFromAspect('date', 'accessTime');
         $queryBuilder = $this->connectionPool->getQueryBuilderForTable(self::INDEX_TABLE);
@@ -132,6 +137,7 @@ final readonly class IndexExport
         return $queryBuilder
             ->from(self::INDEX_TABLE)
             ->where(
+                $protectionCondition,
                 $expr->in('pid', $queryBuilder->createNamedParameter($startingPoints, Connection::PARAM_INT_ARRAY)),
                 $expr->in('language', $queryBuilder->createNamedParameter([...$languageIds, self::ALL_LANGUAGES], Connection::PARAM_INT_ARRAY)),
                 $expr->in('fe_group', $queryBuilder->createNamedParameter(['', '0'], Connection::PARAM_STR_ARRAY)),

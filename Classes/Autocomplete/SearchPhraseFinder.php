@@ -11,6 +11,7 @@ use TYPO3\CMS\Core\Context\Context;
 use TYPO3\CMS\Core\Context\UserAspect;
 use TYPO3\CMS\Core\Database\Connection;
 use TYPO3\CMS\Core\Database\ConnectionPool;
+use TYPO3\CMS\Core\Database\Query\Expression\CompositeExpression;
 use TYPO3\CMS\Core\Database\Query\QueryBuilder;
 use TYPO3\CMS\Core\Domain\Repository\PageRepository;
 use TYPO3\CMS\Core\Site\Entity\Site;
@@ -19,6 +20,7 @@ use Xima\XimaTypo3KesearchExtended\Configuration\FeatureSettings;
 use Xima\XimaTypo3KesearchExtended\Indexing\IndexSchema;
 use Xima\XimaTypo3KesearchExtended\Ranking\RankingField;
 use Xima\XimaTypo3KesearchExtended\Statistics\FrequentPhraseQuery;
+use Xima\XimaTypo3KesearchExtended\Suggestion\PageProtection;
 use Xima\XimaTypo3KesearchExtended\Synonym\SynonymExpander;
 use Xima\XimaTypo3KesearchExtended\WordParts\WordParts;
 use Xima\XimaTypo3KesearchExtended\WordParts\WordPartsConfiguration;
@@ -29,7 +31,8 @@ use Xima\XimaTypo3KesearchExtended\WordParts\WordPartsConfiguration;
  * Search phrases can contain personal data, and the statistics do not know
  * which user group searched. A phrase is therefore only suggested if it was
  * searched on several days and an anonymous visitor finds at least one result
- * for it.
+ * for it. Page records that may hold restricted content do not count, see
+ * PageProtection.
  */
 final readonly class SearchPhraseFinder
 {
@@ -44,6 +47,7 @@ final readonly class SearchPhraseFinder
         private FeatureSettings $featureSettings,
         private IndexSchema $indexSchema,
         private WordPartsConfiguration $wordPartsConfiguration,
+        private PageProtection $pageProtection,
     ) {
     }
 
@@ -107,10 +111,10 @@ final readonly class SearchPhraseFinder
      */
     private function filterSuggestable(QueryBuilder $queryBuilder, array $startingPoints, int $languageId, array $blocklist): iterable
     {
-        $pageRepository = $this->createAnonymousPageRepository();
+        $publicConstraints = $this->publicConstraints();
         foreach ($queryBuilder->executeQuery()->fetchAllAssociative() as $row) {
             $phrase = (string)$row['searchphrase'];
-            if ($this->isBlocked($phrase, $blocklist) || !$this->hasPublicResult($phrase, $startingPoints, $languageId, $pageRepository)) {
+            if ($this->isBlocked($phrase, $blocklist) || !$this->hasPublicResult($phrase, $startingPoints, $languageId, $publicConstraints)) {
                 continue;
             }
             yield ['phrase' => $phrase, 'pid' => (int)($row['pid'] ?? 0)];
@@ -140,7 +144,7 @@ final readonly class SearchPhraseFinder
     {
         $booleanQuery = SynonymExpander::toBooleanTerm($synonym, SearchHelper::getExtConf());
 
-        return $booleanQuery !== null && $this->findsPublicRecord($booleanQuery, $startingPoints, $languageId, $this->createAnonymousPageRepository(), $this->findMatchColumns($site));
+        return $booleanQuery !== null && $this->findsPublicRecord($booleanQuery, $startingPoints, $languageId, $this->publicConstraints(), $this->findMatchColumns($site));
     }
 
     /**
@@ -163,8 +167,9 @@ final readonly class SearchPhraseFinder
      * in its search, they are not in the FULLTEXT index anyway.
      *
      * @param list<int> $startingPoints
+     * @param list<string|CompositeExpression> $publicConstraints
      */
-    private function hasPublicResult(string $phrase, array $startingPoints, int $languageId, PageRepository $pageRepository): bool
+    private function hasPublicResult(string $phrase, array $startingPoints, int $languageId, array $publicConstraints): bool
     {
         $minWordLength = $this->getMinWordLength();
         $words = preg_split('/[^\p{L}\p{N}_]+/u', $phrase, -1, PREG_SPLIT_NO_EMPTY) ?: [];
@@ -174,13 +179,14 @@ final readonly class SearchPhraseFinder
         }
         $booleanQuery = implode(' ', array_map(static fn (string $word): string => '+' . $word . '*', $words));
 
-        return $this->findsPublicRecord($booleanQuery, $startingPoints, $languageId, $pageRepository);
+        return $this->findsPublicRecord($booleanQuery, $startingPoints, $languageId, $publicConstraints);
     }
 
     /**
      * @param list<int> $startingPoints
+     * @param list<string|CompositeExpression> $publicConstraints
      */
-    private function findsPublicRecord(string $booleanQuery, array $startingPoints, int $languageId, PageRepository $pageRepository, string $columns = Db::DEFAULT_MATCH_COLUMS): bool
+    private function findsPublicRecord(string $booleanQuery, array $startingPoints, int $languageId, array $publicConstraints, string $columns = Db::DEFAULT_MATCH_COLUMS): bool
     {
         $queryBuilder = $this->connectionPool->getQueryBuilderForTable(self::INDEX_TABLE);
         $queryBuilder->getRestrictions()->removeAll();
@@ -193,7 +199,7 @@ final readonly class SearchPhraseFinder
                 $queryBuilder->expr()->in('pid', $queryBuilder->createNamedParameter($startingPoints, Connection::PARAM_INT_ARRAY)),
                 $queryBuilder->expr()->in('language', $queryBuilder->createNamedParameter([$languageId, -1], Connection::PARAM_INT_ARRAY)),
                 'MATCH (' . $matchColumns . ') AGAINST (' . $queryBuilder->createNamedParameter($booleanQuery) . ' IN BOOLEAN MODE)',
-                ...array_values($pageRepository->getDefaultConstraints(self::INDEX_TABLE)),
+                ...$publicConstraints,
             )
             ->setMaxResults(1)
             ->executeQuery()
@@ -207,11 +213,17 @@ final readonly class SearchPhraseFinder
         return (int)(is_array($configuration) ? ($configuration['searchWordLength'] ?? self::DEFAULT_MIN_WORD_LENGTH) : self::DEFAULT_MIN_WORD_LENGTH);
     }
 
-    private function createAnonymousPageRepository(): PageRepository
+    /**
+     * @return list<string|CompositeExpression> SQL conditions of the index records whose text every visitor may see now
+     */
+    private function publicConstraints(): array
     {
         $context = new Context();
         $context->setAspect('frontend.user', new UserAspect(null, self::ANONYMOUS_GROUPS));
 
-        return GeneralUtility::makeInstance(PageRepository::class, $context);
+        return [
+            PageProtection::condition($this->pageProtection->read()),
+            ...array_values(GeneralUtility::makeInstance(PageRepository::class, $context)->getDefaultConstraints(self::INDEX_TABLE)),
+        ];
     }
 }

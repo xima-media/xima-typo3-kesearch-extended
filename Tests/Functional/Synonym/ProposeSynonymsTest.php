@@ -35,6 +35,7 @@ use Xima\XimaTypo3KesearchExtended\Tests\Functional\Configuration\SiteTrait;
 use Xima\XimaTypo3KesearchExtended\Tests\Functional\Fixtures\RecordingConversationProvider;
 use Xima\XimaTypo3KesearchExtended\Tests\Functional\Query\SearchIndexTrait;
 use Xima\XimaTypo3KesearchExtended\Tests\Functional\Statistics\SearchStatisticsTrait;
+use Xima\XimaTypo3KesearchExtended\Tests\Functional\Suggestion\RestrictedContentTrait;
 use Xima\XimaTypo3KesearchExtended\WordParts\WordParts;
 
 /**
@@ -44,6 +45,7 @@ use Xima\XimaTypo3KesearchExtended\WordParts\WordParts;
 #[RequiresMethod(Ai::class, 'embed')]
 final class ProposeSynonymsTest extends FunctionalTestCase
 {
+    use RestrictedContentTrait;
     use SearchIndexTrait;
     use SearchStatisticsTrait;
     use SiteTrait;
@@ -100,6 +102,16 @@ final class ProposeSynonymsTest extends FunctionalTestCase
         self::assertSame(PrivacyLevel::Reduced, $request->privacyLevelOverride);
         self::assertCount(1, $request->messages);
         self::assertStringContainsString('"en"', $request->systemPrompt);
+    }
+
+    #[Test]
+    public function phrasesFoundOnlyInFoldersWithRestrictedContentStayAway(): void
+    {
+        $this->includeRestrictedContent();
+
+        $this->propose(['--language' => '0']);
+
+        self::assertSame([], $this->askedPhrases());
     }
 
     #[Test]

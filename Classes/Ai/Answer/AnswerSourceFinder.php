@@ -20,7 +20,8 @@ use Xima\XimaTypo3KesearchExtended\Query\ResultUrlBuilder;
  *
  * Only records of the source types of the setting are used. Pages, content
  * elements and news are checked live, see SourceRecordAccess. Records of other
- * types only carry the access of the last indexing run.
+ * types only carry the access of the last indexing run. Page records that may
+ * hold restricted content are never used, see PageProtection.
  */
 final readonly class AnswerSourceFinder
 {
@@ -53,7 +54,7 @@ final readonly class AnswerSourceFinder
         $maxLength = $this->featureSettings->getAnswerMaxSourceLength($site);
         $types = $this->featureSettings->getAnswerSourceTypes($site);
         $sources = [];
-        foreach ($this->indexSearch->search($question, $startingPoints, $maxSources * self::CANDIDATES_PER_SOURCE, $request) as $row) {
+        foreach ($this->indexSearch->search($question, $startingPoints, $maxSources * self::CANDIDATES_PER_SOURCE, $request, withoutRestrictedContent: true) as $row) {
             if (count($sources) >= $maxSources) {
                 break;
             }

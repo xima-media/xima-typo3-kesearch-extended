@@ -39,14 +39,19 @@ final readonly class SearchApiMiddleware implements MiddlewareInterface
             return $handler->handle($request);
         }
 
+        $parameters = is_array($parameters) ? $parameters : [];
         $headers = ['Cache-Control' => 'no-store'];
         $plugin = $this->searchPluginFinder->find($pageInformation->getId(), $request);
         if (!$plugin instanceof SearchPlugin) {
             return new JsonResponse(['error' => 'This page has no search.'], 404, $headers);
         }
 
+        if (is_string($parameters['sword'] ?? null) && !mb_check_encoding($parameters['sword'], 'UTF-8')) {
+            return new JsonResponse(['error' => 'The search word is not valid UTF-8.'], 400, $headers);
+        }
+
         return new JsonResponse(
-            GlobalRequest::run($request, fn (): array => $this->searchApi->search($plugin, is_array($parameters) ? $parameters : [], $request)),
+            GlobalRequest::run($request, fn (): array => $this->searchApi->search($plugin, $parameters, $request)),
             200,
             $headers,
         );

@@ -8,6 +8,7 @@ use Psr\Log\LoggerInterface;
 use Tpwd\KeSearch\Lib\Db;
 use Xima\XimaTypo3KesearchExtended\Ai\Hybrid\HybridResults;
 use Xima\XimaTypo3KesearchExtended\Pinned\PinnedResultsQuery;
+use Xima\XimaTypo3KesearchExtended\Suggestion\PageProtection;
 use Xima\XimaTypo3KesearchExtended\WordParts\WordPartsQuery;
 
 /**
@@ -36,6 +37,7 @@ final class SearchQueryHook
         private readonly ?HybridResults $hybridResults = null,
         private readonly ?WordPartsQuery $wordPartsQuery = null,
         private readonly ?PinnedResultsQuery $pinnedResultsQuery = null,
+        private readonly ?PageProtection $pageProtection = null,
     ) {
     }
 
@@ -53,7 +55,7 @@ final class SearchQueryHook
             return $queryParts;
         }
 
-        return $this->restrictToRecordType($this->modifyQueryParts($queryParts, $db, $searchwordQuoted), $db);
+        return $this->restrictRecords($this->modifyQueryParts($queryParts, $db, $searchwordQuoted), $db);
     }
 
     /**
@@ -96,20 +98,27 @@ final class SearchQueryHook
     }
 
     /**
-     * Searches of this extension can ask for records of one type, see
-     * IndexSearch. The condition comes last, so the other parts still find the
-     * WHERE of ke_search.
+     * Searches of this extension can ask for records of one type or without
+     * restricted content, see IndexSearch. The conditions come last, so the
+     * other parts still find the WHERE of ke_search.
      *
      * @param array<string, mixed> $queryParts
      * @return array<string, mixed>
      */
-    private function restrictToRecordType(array $queryParts, Db $db): array
+    private function restrictRecords(array $queryParts, Db $db): array
     {
-        $recordType = $db->searchContext->getRequest()?->getAttribute(IndexSearch::RECORD_TYPE);
-        if (!is_string($recordType)) {
-            return $queryParts;
+        $request = $db->searchContext->getRequest();
+        $conditions = [];
+        $recordType = $request?->getAttribute(IndexSearch::RECORD_TYPE);
+        if (is_string($recordType)) {
+            $conditions[] = 'type = ' . Db::getQueryBuilder(IndexSearch::TABLE)->quote($recordType);
         }
-        $queryParts['WHERE'] = '(' . (string)($queryParts['WHERE'] ?? '') . ') AND type = ' . Db::getQueryBuilder(IndexSearch::TABLE)->quote($recordType);
+        if ($this->pageProtection instanceof PageProtection && $request?->getAttribute(IndexSearch::WITHOUT_RESTRICTED_CONTENT) === true) {
+            $conditions[] = PageProtection::condition($this->pageProtection->read());
+        }
+        if ($conditions !== []) {
+            $queryParts['WHERE'] = '(' . (string)($queryParts['WHERE'] ?? '') . ') AND ' . implode(' AND ', $conditions);
+        }
 
         return $queryParts;
     }

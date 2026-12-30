@@ -57,7 +57,9 @@ The phrases are those the :ref:`autocomplete <autocomplete>` could suggest, also
 if the autocomplete itself is switched off. They need the site settings
 ``kesearchExtended.autocomplete.startingPoints`` and follow
 ``kesearchExtended.autocomplete.phrases.minDays`` and ``.blocklist``: a phrase
-was searched on several days, finds public content and is not blocked.
+was searched on several days, finds public content and is not blocked. Pages of
+a folder whose page indexer includes restricted content do not count as public
+content, see :ref:`autocomplete-phrases`.
 
 ..  code-block:: bash
 
