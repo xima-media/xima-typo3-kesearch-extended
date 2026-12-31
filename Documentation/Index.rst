@@ -22,8 +22,8 @@ ke_search extended
 Extends ke_search, the faceted search for TYPO3, with weighted ranking,
 freshness, synonym groups, pinned results, keywords, autocomplete, spelling
 suggestions, word parts, hybrid semantic search, AI answers with sources, a JSON
-search, external sources, search reports, search expectations and configuration
-as code.
+search, external sources, search reports, related pages, search expectations and
+configuration as code.
 
 ..  card-grid::
     :columns: 1
@@ -92,6 +92,10 @@ as code.
 
         Link the pages that searches lead to most often, after editorial links.
 
+    ..  card:: :ref:`Related pages <related-pages>`
+
+        Link the pages closest in content to the current one, after editorial links.
+
     ..  card:: :ref:`Search expectations <expectations>`
 
         Check from the command line that important searches still find their page.
@@ -140,6 +144,7 @@ as code.
     Spelling/Index
     ZeroResults/Index
     MostSearched/Index
+    RelatedPages/Index
     Expectations/Index
     Embeddings/Index
     Hybrid/Index

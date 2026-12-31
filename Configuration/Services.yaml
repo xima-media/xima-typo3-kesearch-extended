@@ -157,3 +157,8 @@ services:
     tags:
       - name: data.processor
         identifier: 'kesearch-extended-most-searched-pages'
+
+  Xima\XimaTypo3KesearchExtended\Popular\RelatedPagesProcessor:
+    tags:
+      - name: data.processor
+        identifier: 'kesearch-extended-related-pages'

@@ -143,6 +143,18 @@
                 <source>Editorial links and most searched pages together, each page once.</source>
                 <target>Redaktionelle Links und meistgesuchte Seiten zusammen, jede Seite einmal.</target>
             </trans-unit>
+            <trans-unit id="tt_content.CType.related">
+                <source>Related pages by content</source>
+                <target>Inhaltlich verwandte Seiten</target>
+            </trans-unit>
+            <trans-unit id="tt_content.CType.related.description">
+                <source>Links to the pages of this site closest in content to the current page, after your own links.</source>
+                <target>Links zu den Seiten dieser Site, die der aktuellen Seite inhaltlich am nächsten sind, nach Ihren eigenen Links.</target>
+            </trans-unit>
+            <trans-unit id="tt_content.related.limit.description">
+                <source>Editorial links and similar pages together, each page once.</source>
+                <target>Redaktionelle Links und ähnliche Seiten zusammen, jede Seite einmal.</target>
+            </trans-unit>
             <trans-unit id="tx_ximatypo3kesearchextended_synonym.tab.proposal">
                 <source>AI proposal</source>
                 <target>KI-Vorschlag</target>

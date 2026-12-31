@@ -12,3 +12,5 @@ kesearchExtended:
     startingPoints: '20'
   mostSearched:
     startingPoints: '20'
+  related:
+    startingPoints: '20'

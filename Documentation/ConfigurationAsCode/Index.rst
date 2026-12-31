@@ -34,7 +34,8 @@ database: the index, statistics, embeddings, the spelling vocabulary, phrases
 dismissed in the :ref:`zero result report <zero-results>` and the phrases
 already sent for :ref:`synonym proposals <synonyms>`. A proposed synonym group
 is exported like any other once it is visible. Pages and limit of the content
-element :guilabel:`Most searched pages` are content.
+elements :guilabel:`Most searched pages` and :guilabel:`Related pages by content` are
+content.
 
 Setting up a site
 =================

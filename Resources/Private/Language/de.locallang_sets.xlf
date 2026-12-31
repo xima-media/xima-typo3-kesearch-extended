@@ -275,6 +275,22 @@
                 <source>Seconds until the ranking and the pages showing it are built again, at least 60.</source>
                 <target>Sekunden, bis die Rangfolge und die Seiten, die sie zeigen, neu erstellt werden, mindestens 60.</target>
             </trans-unit>
+            <trans-unit id="settings.kesearchExtended.related.startingPoints">
+                <source>Related pages: starting points</source>
+                <target>Verwandte Seiten: Startpunkte</target>
+            </trans-unit>
+            <trans-unit id="settings.description.kesearchExtended.related.startingPoints">
+                <source>Comma-separated IDs of the pages that hold the search index of the site. Only pages inside the site count; without one the content element "Related pages by content" shows only its editorial links. Similar pages also need the embeddings of the index.</source>
+                <target>Kommagetrennte IDs der Seiten, die den Suchindex der Site enthalten. Nur Seiten innerhalb der Site zählen; ohne eine zeigt das Inhaltselement „Inhaltlich verwandte Seiten“ nur seine redaktionellen Links. Ähnliche Seiten brauchen außerdem die Embeddings des Index.</target>
+            </trans-unit>
+            <trans-unit id="settings.kesearchExtended.related.cacheLifetime">
+                <source>Related pages: cache lifetime</source>
+                <target>Verwandte Seiten: Cache-Dauer</target>
+            </trans-unit>
+            <trans-unit id="settings.description.kesearchExtended.related.cacheLifetime">
+                <source>Seconds until pages with this element look for similar pages again, at least 60.</source>
+                <target>Sekunden, bis Seiten mit diesem Element erneut nach ähnlichen Seiten suchen, mindestens 60.</target>
+            </trans-unit>
             <trans-unit id="settings.kesearchExtended.expectations.startingPoints">
                 <source>Search expectations: starting points</source>
                 <target>Erwartungen an die Suche: Startpunkte</target>
