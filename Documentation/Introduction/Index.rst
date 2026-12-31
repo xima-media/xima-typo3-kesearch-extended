@@ -63,7 +63,8 @@ For editors
         -   Nothing extra
     *   -   :ref:`Related pages <related-pages>`
         -   Links pages chosen by editors, then those closest in content
-        -   Nothing extra for editorial links, AiM and MariaDB 11.8 for similar pages
+        -   Nothing extra for editorial links. AiM, MariaDB 11.8 and the
+            :ref:`embeddings <embeddings-command>` for similar pages
     *   -   :ref:`Searches without results <zero-results>`
         -   Lists the phrases that found nothing in a backend module
         -   Nothing extra
@@ -80,7 +81,8 @@ For the search
         -   Needs
     *   -   :ref:`Autocomplete <autocomplete>`
         -   Suggests titles and frequent search phrases while visitors type
-        -   Nothing extra, AiM and MariaDB 11.8 for :ref:`records similar in
+        -   Nothing extra. AiM, MariaDB 11.8 and the
+            :ref:`embeddings <embeddings-command>` for :ref:`records similar in
             meaning <autocomplete-semantic>`
     *   -   :ref:`Spelling suggestions <spelling>`
         -   Offers a corrected search phrase when a search finds nothing

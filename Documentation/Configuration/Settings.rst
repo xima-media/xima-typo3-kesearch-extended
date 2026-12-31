@@ -467,16 +467,18 @@ extension ``xima_typo3_kesearch_extended``. All settings except
     :type: int
     :default: 20
 
-    AI requests one IP address may send per minute. IPv6 addresses count per
-    /64 network. ``0`` sends no visitor requests to the AI provider.
+    Requests for embeddings one IP address may send per minute. IPv6 addresses
+    count per /64 network. ``0`` sends none for visitors. AI answers have
+    :confval:`a limit of their own <extconf-answer-requests-per-minute>`.
 
 ..  confval:: visitorRequestsPerDay
     :name: extconf-visitor-requests-per-day
     :type: int
     :default: 5000
 
-    AI requests of all visitors together per day, a budget for the provider
-    shared by all sites. ``0`` sends no visitor requests to the AI provider.
+    Requests for embeddings of all visitors together per day, a budget for the
+    provider shared by all sites. ``0`` sends none for visitors. AI answers have
+    :confval:`a limit of their own <extconf-answer-requests-per-day>`.
 
 ..  confval:: answerProvider
     :name: extconf-answer-provider

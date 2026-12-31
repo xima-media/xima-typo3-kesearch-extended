@@ -71,7 +71,7 @@ Download the extension from the [TYPO3 extension repository (TER)](https://exten
 With a search by ke_search in place:
 
 1. Add the set **ke_search extended** to your site, in **Sites → Setup** (**Site Management → Sites** in TYPO3 13).
-2. Create a record **Pinned result** in the folder of the search index: enter a search phrase and choose a page.
+2. Create a record **Pinned result** in the folder of the search index: enter a search phrase and choose a page that is already in the index.
 3. Search for the phrase. The page comes first, marked as recommended.
 
 No search yet? The [quick start in the manual](https://docs.typo3.org/p/xima/xima-typo3-kesearch-extended/main/en-us/Installation/QuickStart.html) begins with an empty site.
