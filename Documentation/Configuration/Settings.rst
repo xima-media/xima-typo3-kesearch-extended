@@ -184,7 +184,15 @@ site configuration module, category :guilabel:`ke_search extended`.
 
     Label :guilabel:`Search phrases: minimum days`. Number of different days on
     which a phrase has to be searched before it is suggested. Values below 2
-    count as 2.
+    count as 2. The first and the last search also have to lie at least 24 hours
+    apart, so a visit around midnight does not count twice.
+
+    ke_search records a search for every result page, so the number of searches alone
+    would let a single visitor reach the minimum by browsing the results.
+
+    The same minimum applies to the :ref:`most searched pages <most-searched>`, the
+    :ref:`searches without results <zero-results>` and the
+    :ref:`synonym proposals <synonym-proposals>`.
 
 ..  confval:: kesearchExtended.autocomplete.phrases.blocklist
     :name: setting-autocomplete-phrases-blocklist
@@ -449,7 +457,7 @@ extension ``xima_typo3_kesearch_extended``. All settings except
     :default: 768
 
     Number of values the model returns per text. Changing it needs a new
-    vector column, see :ref:`embeddings-schema`.
+    vector column, see :ref:`hybrid-search-model`.
 
 ..  confval:: aimProvider
     :name: extconf-aim-provider
@@ -526,6 +534,5 @@ extension ``xima_typo3_kesearch_extended``. All settings except
     :ref:`semantic result <hybrid>` or the
     :ref:`autocomplete suggestions <autocomplete-semantic>`. It also limits how
     far a :ref:`related page <related-pages>` may be from the current page.
-    Distances depend on the model, so measure
-    them with relevant and irrelevant searches of your own content before
-    setting a value. ``0`` takes the closest records at any distance.
+    Distances depend on the model, so :ref:`measure <hybrid-search-measuring>`
+    them before setting a value. ``0`` takes the closest records at any distance.
