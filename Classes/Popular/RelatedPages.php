@@ -71,6 +71,7 @@ final readonly class RelatedPages
             $this->recordSuggestionFinder->visibilityCondition($startingPoints, $languageId),
             PageProtection::condition($this->pageProtection->read()),
             "type = 'page'",
+            EmbeddingRepository::IS_CURRENT,
         ]);
         $isCurrentPage = sprintf("targetpid = '%d'", $pageInformation->getId());
 
@@ -93,7 +94,7 @@ final readonly class RelatedPages
     private function findNearest(string $currentPageCondition, string $candidateCondition): array
     {
         $model = $this->embeddingConfiguration->model();
-        $vectors = $this->embeddingRepository->findCurrentVectors($model, $currentPageCondition);
+        $vectors = $this->embeddingRepository->findVectors($model, $currentPageCondition);
         if ($vectors === []) {
             return [];
         }
@@ -104,7 +105,7 @@ final readonly class RelatedPages
             $this->embeddingConfiguration->semanticMaxDistance(),
         );
 
-        return $this->embeddingRepository->findCurrentTargetPages($nearest, $candidateCondition);
+        return $nearest === [] ? [] : $this->embeddingRepository->findTargetPages($nearest);
     }
 
     /**

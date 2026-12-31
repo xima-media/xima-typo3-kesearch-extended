@@ -108,7 +108,7 @@ language and combination of user groups. It is built again
     default. New pages and changed texts appear then at the latest, once they are
     indexed and have embeddings.
 
-Building the list took about 0.12 seconds with 10,000 pages in the index, measured
+Building the list took about 0.15 seconds with 10,000 pages in the index, measured
 in the DDEV demo with MariaDB 11.8. After clearing all caches, every page with
 the element needs this time once.
 

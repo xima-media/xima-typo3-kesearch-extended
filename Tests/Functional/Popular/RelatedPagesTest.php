@@ -280,6 +280,19 @@ final class RelatedPagesTest extends FunctionalTestCase
     }
 
     #[Test]
+    public function oldEmbeddingsTakeNoPlaceFromOtherPages(): void
+    {
+        $repository = $this->get(EmbeddingRepository::class);
+        for ($uid = 1000; $uid < 1200; $uid++) {
+            $this->insertIndexRow($uid, $uid, 'Changed page');
+            $repository->replaceChunks($uid, 'hash of the text before', [$this->vector(5)]);
+        }
+        $this->embed(2, 20);
+
+        self::assertSame(['Castle museum'], $this->links(self::BASE . 'search'));
+    }
+
+    #[Test]
     public function followsChangesOfThePagesItChecked(): void
     {
         $this->embed(2, 10);

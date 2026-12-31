@@ -19,9 +19,11 @@ final readonly class EmbeddingRepository
     public const INDEX_TABLE = 'tx_kesearch_index';
 
     /**
-     * The hash EmbeddingSynchronizer stores.
+     * Condition for queries that join the embeddings as "e", like
+     * SemanticSearch::nearest(): the embedding was calculated from the current
+     * text of its record. EmbeddingSynchronizer stores this hash.
      */
-    private const IS_CURRENT = "e.content_hash = SHA2(CONCAT(COALESCE(tx_kesearch_index.title, ''), CHAR(0), COALESCE(tx_kesearch_index.content, '')), 256)";
+    public const IS_CURRENT = "e.content_hash = SHA2(CONCAT(COALESCE(tx_kesearch_index.title, ''), CHAR(0), COALESCE(tx_kesearch_index.content, '')), 256)";
 
     public function __construct(
         private ConnectionPool $connectionPool,
@@ -129,22 +131,18 @@ final readonly class EmbeddingRepository
     }
 
     /**
-     * Vectors of all chunks of the matching records, without those calculated
-     * from an older text of their record.
-     *
      * @param string $where a WHERE of tx_kesearch_index, as SemanticSearch::nearest() takes it
-     * @return list<list<float>>
+     * @return list<list<float>> the vectors of all chunks of the matching records
      */
-    public function findCurrentVectors(string $model, string $where): array
+    public function findVectors(string $model, string $where): array
     {
         $vectors = $this->connection()->executeQuery(
             sprintf(
-                'SELECT e.%4$s FROM %3$s e INNER JOIN %1$s ON %1$s.uid = e.index_uid WHERE e.model = ? AND %5$s AND (%2$s)',
+                'SELECT e.%4$s FROM %3$s e INNER JOIN %1$s ON %1$s.uid = e.index_uid WHERE e.model = ? AND (%2$s)',
                 self::INDEX_TABLE,
                 $where,
                 EmbeddingSchema::TABLE,
                 EmbeddingSchema::VECTOR_COLUMN,
-                self::IS_CURRENT,
             ),
             [$model],
         )->fetchFirstColumn();
@@ -155,28 +153,20 @@ final readonly class EmbeddingRepository
 
     /**
      * @param list<int> $indexUids
-     * @param string $where a WHERE of tx_kesearch_index, as SemanticSearch::nearest() takes it
-     * @return list<int> target pages of the matching records, each once and in the given order, without records whose embedding was calculated from an older text
+     * @return list<int> the pages the records link to, each once and in the given order
      */
-    public function findCurrentTargetPages(array $indexUids, string $where): array
+    public function findTargetPages(array $indexUids): array
     {
-        if ($indexUids === []) {
-            return [];
-        }
-        $targetPages = $this->connection()->executeQuery(
-            sprintf(
-                'SELECT DISTINCT %1$s.uid, %1$s.targetpid FROM %3$s e INNER JOIN %1$s ON %1$s.uid = e.index_uid WHERE e.index_uid IN (?) AND %4$s AND (%2$s)',
-                self::INDEX_TABLE,
-                $where,
-                EmbeddingSchema::TABLE,
-                self::IS_CURRENT,
-            ),
-            [$indexUids],
-            [Connection::PARAM_INT_ARRAY],
-        )->fetchAllKeyValue();
-        $ordered = array_intersect_key(array_replace(array_flip($indexUids), $targetPages), $targetPages);
+        $queryBuilder = $this->connectionPool->getQueryBuilderForTable(self::INDEX_TABLE);
+        $queryBuilder->getRestrictions()->removeAll();
+        $targetPages = $queryBuilder
+            ->select('uid', 'targetpid')
+            ->from(self::INDEX_TABLE)
+            ->where($queryBuilder->expr()->in('uid', $queryBuilder->createNamedParameter($indexUids, Connection::PARAM_INT_ARRAY)))
+            ->executeQuery()
+            ->fetchAllKeyValue();
 
-        return array_values(array_unique(array_map(intval(...), $ordered)));
+        return array_values(array_unique(array_map(static fn (int $uid): int => (int)($targetPages[$uid] ?? 0), $indexUids)));
     }
 
     public function countRecords(string $model): int
