@@ -116,8 +116,8 @@ Keywords of pages count
     on.
 
 Values are stored in the index
-    Changes to ranking factors and keywords take effect after the next full
-    indexing run, synonym groups at once.
+    Changes to ranking factors take effect after the next full indexing run,
+    keywords after any indexing run, synonym groups at once.
 
 Bigger index table
     The two full-text indexes for keywords make the index table of ke_search

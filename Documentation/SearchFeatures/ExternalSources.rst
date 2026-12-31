@@ -356,8 +356,8 @@ records is the same for all adapters.
 Limits
 ======
 
-*   The export shows the index as of the last indexing run of the other site, and your
-    index the state of your last full run.
+*   The export shows the index as of the last indexing run of the other site. In your
+    index, the records of a source are as old as your last full run.
 *   Tags of the other installation are not taken over.
 *   Sitemaps of a sitemap index are read one level deep.
 *   If a source fails, its last records stay in the search for a while, see
