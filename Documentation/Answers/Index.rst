@@ -51,9 +51,10 @@ When a question is sent:
 *   The answer is requested from the chosen provider only. AiM may not reroute
     the question to another configuration, and its fallback chain is not used.
 *   With :ref:`semantic results <hybrid>` switched on, the search for the sources
-    sends the question to the provider for embeddings first, which can be another
-    one. The :ref:`rules for visitor queries <configuration-visitor-queries>`
-    apply. This also happens if no source is found or the answer is in the cache.
+    can send the question to the provider for embeddings first, which can be
+    another one, as soon as there are embeddings to compare it with. The
+    :ref:`rules for visitor queries <configuration-visitor-queries>` apply. It can
+    also be sent if no source is found or the answer is in the cache.
 *   AiM logs it with the privacy level *reduced*: no question, no sources and
     no answer. AiM adds no system prompt of its own.
 *   Every source and the question are marked as data with a random marker,

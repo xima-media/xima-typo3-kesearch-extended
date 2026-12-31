@@ -18,7 +18,7 @@ All notable changes to this project are documented in this file. The format foll
 - Configuration files: a translation that was removed from the file and then given another language in the backend is no longer overwritten or hidden when the old language returns or its filter is disabled. In place of a deleted translation it is reported, like one created by hand
 - Configuration files: a wrong value of `absent` in a search expectation with `disabled: true` no longer stops the synchronisation
 - Freshness: the column after `date=` is found regardless of upper and lower case, as in MySQL and MariaDB. Before, an entry like `news half-life=180 date=SORTDATE` was skipped with a warning
-- AI answers: the manual and the label of the extension setting `answerProvider` now say that with semantic results a question also goes to the provider for embeddings, which can be another one
+- AI answers: the manual and the label of the extension setting `answerProvider` now say that with semantic results a question can also go to the provider for embeddings, which can be another one
 
 ## [1.0.0] - 2026-12-30
 

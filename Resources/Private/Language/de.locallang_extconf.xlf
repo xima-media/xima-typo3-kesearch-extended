@@ -24,8 +24,8 @@
                 <target>Besucheranfragen pro Tag: KI-Anfragen aller Besucher zusammen pro Tag. Bei 0 gehen keine Besucheranfragen an den KI-Provider.</target>
             </trans-unit>
             <trans-unit id="answerProvider">
-                <source>AiM provider for answers: provider and model in AiM's notation, for example "ollama:llama3.2". Answers are requested from this provider only. With semantic results, questions also go to the provider for embeddings. Empty turns answers off.</source>
-                <target>AiM-Provider für Antworten: Provider und Modell in der Schreibweise von AiM, zum Beispiel „ollama:llama3.2“. Antworten werden nur bei diesem Provider angefragt. Mit semantischen Treffern gehen Fragen auch an den Provider für Embeddings. Leer schaltet Antworten ab.</target>
+                <source>AiM provider for answers: provider and model in AiM's notation, for example "ollama:llama3.2". Answers are requested from this provider only. With semantic results, questions can also go to the provider for embeddings. Empty turns answers off.</source>
+                <target>AiM-Provider für Antworten: Provider und Modell in der Schreibweise von AiM, zum Beispiel „ollama:llama3.2“. Antworten werden nur bei diesem Provider angefragt. Mit semantischen Treffern können Fragen auch an den Provider für Embeddings gehen. Leer schaltet Antworten ab.</target>
             </trans-unit>
             <trans-unit id="answerRequestsPerMinute">
                 <source>Answers per minute: questions one IP address may ask per minute. 0 turns answers off.</source>
