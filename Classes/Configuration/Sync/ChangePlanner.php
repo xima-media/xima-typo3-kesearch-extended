@@ -164,6 +164,12 @@ final readonly class ChangePlanner
                     $unresolved[$key] = true;
                     continue;
                 }
+                // Only a record that still exists can come back with its uid.
+                if ($tracked !== null && $current === null && $this->hasRestorableTranslation($tracking, $site, $record, $parentUid, $isFree)) {
+                    $changes[] = $this->hide('', $tracked, '', ['identity' => '']);
+                    $tracked = null;
+                    unset($own[$key]);
+                }
             }
 
             if ($tracked === null) {
@@ -171,7 +177,7 @@ final readonly class ChangePlanner
                 if ($current === null && $parentUid > 0 && $record->language > 0) {
                     $deleted = array_filter(
                         $this->findDeletedTranslations($tracking, $site, $record, $parentUid),
-                        fn (array $row): bool => $isFree((int)$row['record_uid']) && !$this->isReusedByHand($row)
+                        static fn (array $row): bool => $isFree((int)$row['record_uid'])
                     );
                     $tracked = array_shift($deleted);
                 }
@@ -444,7 +450,8 @@ final readonly class ChangePlanner
      *
      * @param list<array<string, mixed>> $tracking
      * @return list<array<string, mixed>> tracking rows of the translations from a file that were deleted by hand,
-     *                                    those still in the database first, then the latest
+     *                                    those still in the database first, then the latest,
+     *                                    without those an editor reused
      */
     private function findDeletedTranslations(array $tracking, string $site, ManagedRecord $record, int $parentUid): array
     {
@@ -453,6 +460,7 @@ final readonly class ChangePlanner
         foreach (array_reverse($tracking) as $row) {
             if ($row['site'] !== $site || $row['tablename'] !== $record->table
                 || (int)$row['parent_uid'] !== $parentUid || (int)$row['language'] !== $record->language
+                || $this->isReusedByHand($row)
             ) {
                 continue;
             }
@@ -465,6 +473,22 @@ final readonly class ChangePlanner
         }
 
         return [...$restorable, ...$gone];
+    }
+
+    /**
+     * @param list<array<string, mixed>> $tracking
+     * @param \Closure(int): bool $isFree
+     */
+    private function hasRestorableTranslation(array $tracking, string $site, ManagedRecord $record, int $parentUid, \Closure $isFree): bool
+    {
+        foreach ($this->findDeletedTranslations($tracking, $site, $record, $parentUid) as $row) {
+            $uid = (int)$row['record_uid'];
+            if ($isFree($uid) && $this->repository->findRecord($record->table, $uid) !== null) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**
