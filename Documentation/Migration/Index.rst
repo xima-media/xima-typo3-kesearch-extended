@@ -182,9 +182,12 @@ Uninstalling
     #.  If you used :ref:`configuration as code <configuration-as-code>`:
         ke_search no longer reads the indexer configurations of these files, and
         a full indexing run removes the index records of a configuration that is
-        gone. Unhide the indexer configurations the files replaced and create the
-        others in the backend. Filters from files stay as ordinary records. Then
-        delete the :file:`kesearch` folders.
+        gone. Create the indexer configurations of the files in the backend, or
+        unhide the record a file replaced. Such a record still has its old values,
+        because the files never update it: before you unhide it, compare it with
+        the file and copy the values that differ, for example the starting points.
+        Otherwise the full indexing run uses the old ones. Filters from files stay
+        as ordinary records. Then delete the :file:`kesearch` folders.
     #.  Delete the indexer configurations of
         :ref:`external sources <external-sources>`.
     #.  Open :guilabel:`System > Maintenance > Analyze Database Structure` in

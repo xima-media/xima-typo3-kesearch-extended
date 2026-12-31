@@ -387,7 +387,8 @@ site, which can also be edited directly:
 With every feature of the set and the :ref:`word parts <word-parts>` switched off,
 ke_search returns the same results with the same scores as without the extension
 from the same index. Records of :ref:`external sources <external-sources>` stay in
-it until their indexer configurations are deleted.
+it until their indexer configurations are deleted and a full indexing run has
+removed them.
 
 Requests without a site, for example on the command line, and sites without a
 value in their settings use the default values.
@@ -530,7 +531,8 @@ Commands to run regularly
         -   With every deployment, before the indexer
         -   :ref:`Configuration as code <configuration-as-code-deployment>`
     *   -   ``kesearch-extended:expectations``
-        -   In CI and deployments, after the indexer
+        -   In CI and deployments, after the indexer and, if the site uses
+            semantic results, after ``kesearch-extended:embeddings``
         -   :ref:`Search expectations <expectations-ci>`
 
 Add those you need as tasks :guilabel:`Execute console commands` in the scheduler
