@@ -55,6 +55,11 @@ An earlier command may already have imported the files, then ``:sync`` reports
 ``--dry-run`` needs an installed TYPO3 with the pages the files refer to, for
 example a copy of the production database.
 
+..  _configuration-as-code-indexing:
+
+What needs an indexing run
+==========================
+
 Changed tags, automated tagging, indexer fields and ranking factors reach the
 index only with a full indexing run, the default of
 :bash:`ke_search:indexing`. Synonym groups apply to the next search.

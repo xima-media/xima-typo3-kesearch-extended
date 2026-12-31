@@ -4,53 +4,43 @@
 AI features
 ===========
 
-These features need :ref:`AiM <installation-ai>` with an AI provider. Embeddings
-and everything built on them also need MariaDB 11.8 or later. Nothing is sent to a
-provider until you set a feature up.
+With AI, visitors find pages that describe their topic in other words, and get answers
+written from the search results. These features are optional: nothing is sent to an AI
+provider until you set one up, and the search works as before without them.
 
-Start with the :ref:`embeddings <embeddings>` for semantic results, or go
-straight to the :ref:`AI answers <configuration-answers>`, which also work with
-the keyword search alone.
+All of them need :ref:`AiM <installation-ai>`, the extension that connects TYPO3 with AI
+providers.
 
-..  card-grid::
-    :columns: 1
-    :columns-md: 2
-    :gap: 4
-    :card-height: 100
+Semantic search
+===============
 
-    ..  card:: :ref:`Embeddings <embeddings>`
+It adds results by meaning to the results by word. Read the chapters in this order:
 
-        Store embeddings of the index records for semantic search.
+#.  :ref:`Semantic results <hybrid>`: what visitors get and how to set it up
+#.  :ref:`Embeddings <embeddings>`: the stored data the semantic search compares, how to
+    calculate it and how to change the model
+#.  :ref:`Costs and privacy <hybrid-search>`: what it costs, which data leaves the server
+    and how visitor queries are protected
 
-    ..  card:: :ref:`Semantic results <hybrid>`
+The embeddings are also used by :ref:`records similar in meaning
+<autocomplete-semantic>` in the autocomplete and by the similar pages of the content
+element :ref:`Related pages by content <related-pages>`.
 
-        Add the records closest in meaning to the keyword results.
+More with AI
+============
 
-    ..  card:: :ref:`Operating the hybrid search <hybrid-search>`
+These two work without embeddings:
 
-        Costs, data sent to the provider, changing the model and the way back.
-
-    ..  card:: :ref:`Visitor queries <configuration-visitor-queries>`
-
-        How requests for embeddings made for visitors are protected and logged.
-
-    ..  card:: :ref:`AI answers <configuration-answers>`
-
-        Answer questions from the permitted search results, with sources.
-
-Other chapters use AI as an option:
-
-*   :ref:`Synonym proposals <synonym-proposals>` need AiM.
-*   :ref:`Records similar in meaning <autocomplete-semantic>` in the autocomplete
-    and the similar pages of :ref:`related pages <related-pages>` need the
-    embeddings.
+*   :ref:`AI answers <configuration-answers>`: answers to the questions of visitors, with
+    links to the sources
+*   :ref:`Synonym proposals <synonym-proposals>`: synonym groups for editors to review
 
 ..  toctree::
     :titlesonly:
     :hidden:
 
-    Embeddings
     SemanticResults
-    OperatingHybridSearch
-    VisitorQueries
+    Embeddings
+    CostsAndPrivacy
     AiAnswers
+    SynonymProposals

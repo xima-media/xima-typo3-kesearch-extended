@@ -4,11 +4,47 @@
 Configuration as code
 =====================
 
-Keep the search configuration as YAML files in version control. The files are
-the source of truth and the database follows them, without a manual step per
-deployment. Records that no file ever owned stay as they are. Removing a file
-does change the records it owned, those taken over from the backend included,
-see :ref:`configuration-as-code-removal`.
+Every installation of a project gets the same synonyms, filters and other search
+settings, and each change can be reviewed before it goes live.
+
+You keep the search configuration as YAML files in version control. The files are the
+source of truth and the database follows them, without a manual step per deployment.
+
+Requirements
+============
+
+*   The tables of this extension, added by :bash:`vendor/bin/typo3 extension:setup`.
+*   One folder per site that stores its search index. Two sites with files cannot share
+    a folder.
+
+Set up
+======
+
+#.  Name the folder in the settings of the site. Records from files are stored in it.
+
+    ..  code-block:: yaml
+        :caption: config/sites/<site>/settings.yaml
+
+        kesearchExtended:
+          storagePid: 20
+
+#.  Write the first file by hand, as in the :ref:`example <configuration-as-code-example>`,
+    or :ref:`export the records <configuration-as-code-export>` you already have.
+#.  Check the files on an installed CI or staging copy before you deploy them, because a
+    request to the site imports changed files right away:
+
+    ..  code-block:: bash
+
+        vendor/bin/typo3 kesearch-extended:config:sync --dry-run
+
+#.  Add the command to your :ref:`deployment <configuration-as-code-deployment>`.
+
+Settings
+========
+
+*   :confval:`setting-storage-pid`: the folder of the site
+*   The :ref:`schema reference <configuration-as-code-schema>` lists all fields of the
+    files.
 
 What can be kept in files
 =========================
@@ -32,25 +68,10 @@ into the :file:`settings.yaml` of the site or of a site set.
 Data the search collects or derives is not configuration and stays in the
 database: the index, statistics, embeddings, the spelling vocabulary, phrases
 dismissed in the :ref:`zero result report <zero-results>` and the phrases
-already sent for :ref:`synonym proposals <synonyms>`. A proposed synonym group
+already sent for :ref:`synonym proposals <synonym-proposals>`. A proposed synonym group
 is exported like any other once it is visible. Pages and limit of the content
 elements :guilabel:`Most searched pages` and :guilabel:`Related pages by content` are
 content.
-
-Setting up a site
-=================
-
-Set the folder that stores the search index of the site in its
-:file:`config/sites/<site>/settings.yaml`:
-
-..  code-block:: yaml
-
-    kesearchExtended:
-      storagePid: 20
-
-Records from files are stored in this folder. A site with files needs it, and
-two such sites cannot share a folder. Run :bash:`vendor/bin/typo3 extension:setup`
-once, so the tables exist.
 
 ..  _configuration-as-code-files:
 
@@ -81,8 +102,10 @@ To drop a record of a set, use ``disabled``:
 
 Keys of records may contain lowercase letters, digits, ``-`` and ``_``.
 
-Example
-=======
+..  _configuration-as-code-example:
+
+A complete example
+==================
 
 A set usually refers to pages as ``@root`` (root page of the site) and
 ``@storage`` (storage folder), because uids differ between projects:
@@ -97,12 +120,17 @@ The project overrides it for one site. Page 42 stands for a page of that site:
     :language: yaml
     :caption: config/sites/main/kesearch/search.yaml
 
-A request to the site imports changed files right away. So check them on an
-installed CI or staging copy before you deploy them:
+Limits
+======
 
-..  code-block:: bash
-
-    vendor/bin/typo3 kesearch-extended:config:sync --dry-run
+*   Search plugins select filters by uid. A filter that a file creates in an
+    empty database has a new uid: select it in the search plugin once. A filter
+    that is taken over keeps its uid.
+*   A site has one storage folder for its index and its records from files.
+*   Removing a file changes the records it owned, those taken over from the backend
+    included, see :ref:`configuration-as-code-removal`. Records that no file ever owned
+    stay as they are.
+*   Some changes need a :ref:`full indexing run <configuration-as-code-indexing>`.
 
 More
 ====

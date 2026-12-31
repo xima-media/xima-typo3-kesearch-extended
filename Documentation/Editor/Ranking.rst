@@ -4,69 +4,63 @@
 Ranking
 =======
 
-A ranking factor multiplies the relevance score of a result. Results of one kind
-can rank above others, for example product pages above news. A much better match
-still beats a result with a higher factor.
+Some results matter more than others: a product page should come before an old
+news item about the same product. Editors give such pages more weight, and older
+results can lose weight on their own.
 
-The factor is a number between 0.1 and 10. 1 is neutral, values below 1 move
-results down.
+..  _ranking-sorting:
 
-Setting the factor
-==================
+Requirements
+============
 
-Indexer configuration
-    :guilabel:`Ranking factor` applies to every result of the configuration.
+The search plugin has to sort by relevance (:guilabel:`score desc`). Everything on
+this page changes the relevance score, and only this sorting uses it. Without a
+search word there is no score, and ke_search uses the sorting configured for
+searches without a search word.
 
-    ..  figure:: /Images/IndexerConfigurationRanking.png
-        :alt: Ranking fields of an indexer configuration in the backend form
+The ranking factor is on by default. Nothing changes until you set one.
 
-        The ranking fields of an indexer configuration
+Set up
+======
 
-Pages
-    :guilabel:`Search ranking factor` in the search tab replaces the factor of
-    the indexer configuration for the page and its subpages. Without a value
-    (:guilabel:`Set value` unchecked), the page inherits the value of its parent
-    pages.
+The ranking factor multiplies the relevance score of a result. It is a number
+between 0.1 and 10: 1 is neutral, values below 1 move results down. A much better
+match still beats a result with a higher factor.
 
-Configuration files
-    The factors of pages can be kept in version control instead, see
-    :ref:`configuration-as-code-ranking`. On the same page, the file wins over
-    the page properties.
+#.  Set the factor in one of these places:
 
-Files
-    Files stay neutral. With :guilabel:`Apply ranking factor to files` enabled in
-    the indexer configuration, they rank like the page they are on.
+    Indexer configuration
+        :guilabel:`Ranking factor` applies to every result of the configuration.
 
-The value of the default language applies to all translations of a page.
+        ..  figure:: /Images/IndexerConfigurationRanking.png
+            :alt: Ranking fields of an indexer configuration in the backend form
 
-..  important::
+            The ranking fields of an indexer configuration
 
-    The factor is stored in the index. Changes take effect after the next
-    indexing run.
+    Pages
+        :guilabel:`Search ranking factor` in the search tab replaces the factor of
+        the indexer configuration for the page and its subpages. Without a value
+        (:guilabel:`Set value` unchecked), the page inherits the value of its parent
+        pages.
 
-When the factor applies
-=======================
+    Configuration files
+        The factors of pages can be kept in version control, see
+        :ref:`configuration-as-code-ranking`. On the same page, the file wins over
+        the page properties.
 
-The factor changes the score, so the plugin has to sort by relevance
-(:guilabel:`score desc`). Without a search word there is no score, and ke_search
-uses the sorting configured for searches without a search word.
+#.  Start a full indexing run. The factor is stored in the index and has no effect
+    before.
 
-With :ref:`semantic results <hybrid>`, the factor also helps to choose which
-records are added to the keyword results, in every sorting.
-
-The factor can be switched off per site with
-:confval:`setting-ranking-factor-enabled`.
+Files stay neutral. With :guilabel:`Apply ranking factor to files` switched on in
+the indexer configuration, they rank like the page they are on.
 
 ..  _ranking-freshness:
 
 Freshness
-=========
+---------
 
-Old news and past events can rank as high as current ones. With
-:confval:`setting-freshness-types`, results lose weight with their age. The
-setting is empty by default, which leaves every score as it is.
-
-Each entry names an index type of ke_search and how fast its results age:
+With freshness, results lose weight with their age. Add an entry for each index
+type of ke_search that should age to :confval:`setting-freshness-types`:
 
 ..  code-block:: yaml
     :caption: config/sites/my-site/settings.yaml
@@ -90,10 +84,19 @@ Each entry names an index type of ke_search and how fast its results age:
     the start of an event.
 
 ``file`` applies to files of every kind. An entry like ``file:pdf`` applies to one
-kind and wins over ``file``. Types without an entry keep their score.
+kind and wins over ``file``. Types without an entry and results without a date
+keep their score. A changed entry takes effect immediately, no indexing run is
+needed.
 
-Formula
--------
+Settings
+========
+
+*   :confval:`setting-ranking-factor-enabled`: switches the ranking factor off for a
+    site
+*   :confval:`setting-freshness-types`: the index types that age, empty by default
+
+How the score is calculated
+===========================
 
 ..  code-block:: text
 
@@ -112,30 +115,23 @@ today or in future     1
 360 days and older     0.25
 =====================  ======
 
-A result without a date keeps its score.
+Together with other features:
 
-With other features
--------------------
-
-*   The factor changes the order only in the sorting by relevance, like the
-    ranking factor.
-*   :ref:`Pinned results <pinned-results>` stay first, however old they are.
+*   :ref:`Pinned results <pinned-results>` stay first, whatever their weight or age.
 *   With :ref:`word parts <word-parts>`, results that ke_search finds on its own
-    stay above those found inside words. Both groups are sorted by freshness.
-*   With :ref:`semantic results <hybrid>`, the factor has two effects. In every
-    sorting it helps to choose which records are added, because the nearest ones
-    are chosen by their weighted similarity. In the sorting by relevance it also
-    weights both lists before they are merged.
-*   The keyword search finds the same results, so their number and the facets stay
-    the same. With semantic results both can change, because other records can be
-    added.
+    stay above those found inside words. Both groups are sorted by their score.
+*   :ref:`Semantic results <hybrid-order>` use the ranking factor and freshness in
+    every sorting, to choose the added records.
+*   Other extensions can change the score as well, see
+    :ref:`developer-score-modifiers`.
 
-An entry with an unknown option, a value out of range or a column that does not
-exist is skipped, and a warning is logged. The change of a setting takes effect
-immediately, no indexing run is needed.
+Limits
+======
 
-Other extensions
-================
-
-Other extensions can change the score as well, see
-:ref:`developer-score-modifiers`.
+*   A page has one factor for all its translations, the value of the default
+    language.
+*   The keyword search finds the same results as before, only their order changes.
+    So the number of results and the facets stay the same. With semantic results
+    both can change, because other records can be added.
+*   A freshness entry with an unknown option, a value out of range or a column that
+    does not exist is skipped, and a warning is logged.

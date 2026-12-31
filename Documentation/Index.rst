@@ -56,8 +56,8 @@ configuration as code.
 
     ..  card:: :ref:`AI features <ai-features>`
 
-        Embeddings, semantic results and AI answers, with their costs and the data
-        they send.
+        Semantic results, AI answers and synonym proposals, with their costs and the
+        data they send.
 
     ..  card:: :ref:`Developer <developer>`
 

@@ -88,6 +88,8 @@ docker run --rm -v "$(pwd)":/project \
   --config=Documentation --no-progress --fail-on-log
 ```
 
+Every feature chapter has the same order: a first paragraph on what visitors or editors get, without technical terms, then "Requirements", "Set up", "Settings", details if needed, and "Limits". Explain each fact in one place and link to it.
+
 Stage new files before the final `ci:sca` check and inspect the diff after `composer sca`, especially the generated PHPStan baseline.
 
 ## Submit a pull request

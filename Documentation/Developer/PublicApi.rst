@@ -115,7 +115,7 @@ in an ``error`` key are internal, and so is how the values of ``id`` and
 *   ``tx_ximatypo3kesearchextended_autocomplete``, see :ref:`autocomplete-request`
 *   ``tx_ximatypo3kesearchextended_answer``, see
     :ref:`configuration-answer-endpoint`
-*   ``tx_ximatypo3kesearchextended_export``, see :ref:`external-sources-export`
+*   ``tx_ximatypo3kesearchextended_export``, see :ref:`external-sources-request`
 
 ..  _public-api-frontend:
 
@@ -129,7 +129,7 @@ Templates, styles and scripts
     :file:`RelatedPages.html` and the variables ``data`` and ``pages``, see
     :ref:`templates-content-elements`
 *   ``{resultrow.pinned}`` in the :file:`ResultRow` template of ke_search, see
-    :ref:`pinned-results`
+    :ref:`templates`
 *   The CSS classes ``tx-ximatypo3kesearchextended-pinned``,
     ``tx-ximatypo3kesearchextended-spelling`` and those starting with
     ``tx-ximatypo3kesearchextended-autocomplete`` or
@@ -138,8 +138,7 @@ Templates, styles and scripts
     :file:`Resources/Public/JavaScript/` and :file:`autocomplete.css` and
     :file:`answer.css` in :file:`Resources/Public/Css/` to include, and the
     hidden elements the scripts read, with their attributes and labels, see
-    :ref:`autocomplete-script` and :ref:`configuration-answer-script`. The code
-    inside the scripts is internal.
+    :ref:`templates-scripts`. The code inside the scripts is internal.
 
 ..  _public-api-internal:
 

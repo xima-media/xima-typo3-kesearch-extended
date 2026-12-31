@@ -17,41 +17,55 @@ Environment
     similar records in the autocomplete and similar pages.
 *   Only AiM 0.5 from version 0.5.1 on is supported, see :ref:`installation-ai`.
 *   The :ref:`search time with semantic results <hybrid-search-time>` grows with the
-    number of index records, because MariaDB's vector index cannot be used.
-*   :ref:`Word parts <word-parts>` apply to all sites. They make the index about
-    five times as big and searches slower.
+    number of index records.
+*   :ref:`Word parts <word-parts>` apply to all sites, make the index much bigger and
+    searches slower.
 
 Changes that show up later
 ==========================
 
 *   :ref:`Ranking factors <ranking>` and :ref:`keywords <keywords>` are stored in the
-    index. They take effect after the next full indexing run, like every change of
-    the :ref:`word parts <word-parts>`.
-*   The indexer updates neither the :ref:`vocabulary <spelling-vocabulary>` nor the
-    :ref:`embeddings <embeddings-command>`. Run their commands after every indexing
-    run.
-*   Ranking factors, keywords, word parts and :ref:`freshness <ranking-freshness>`
-    change the order only if the search plugin sorts by relevance. With
-    :ref:`semantic results <hybrid>`, the ranking factor and freshness also help to
-    choose the added records, in every sorting.
+    index and take effect after an indexing run. Ranking factors need a full one.
+*   Once :ref:`word parts <word-parts>` are switched on, records are not found at all
+    until a full indexing run.
+*   The indexer updates neither the vocabulary nor the embeddings. Some
+    :ref:`commands <configuration-commands>` have to run after it.
+*   Ranking factors, freshness, keywords and word parts change the order only if the
+    search plugin :ref:`sorts by relevance <ranking-sorting>`.
 
-Protected content
-=================
+..  _protected-content:
 
-*   If a page indexer has :guilabel:`Index content elements with restrictions?`
-    switched on, ke_search stores the text of protected content elements in the
-    public record of the page. Several features therefore leave out the pages of
-    such a folder: :ref:`spelling suggestions <spelling-visibility>`,
-    :ref:`search phrases <autocomplete-phrases>` in the autocomplete,
-    :ref:`synonym proposals <synonym-proposals-setup>`, the
-    :ref:`index export <external-sources-export>`,
-    :ref:`AI answers <configuration-answer-sources>` and similar
-    :ref:`related pages <related-pages>`.
+Protected content elements
+==========================
+
+ke_search can add the text of protected content elements to the public record of a page.
+The page indexer does so while its option
+:guilabel:`Index content elements with restrictions?` is switched on. The index does not
+tell which configuration wrote a record, so these features leave out **all** page records
+in the storage folder of such an indexer configuration, for every visitor:
+
+*   :ref:`spelling suggestions <spelling-visibility>`
+*   :ref:`search phrases <autocomplete-phrases>` in the autocomplete and
+    :ref:`synonym proposals <synonym-proposals>`
+*   the :ref:`index export <external-sources-export>` for other installations
+*   the sources of :ref:`AI answers <configuration-answer-sources>`
+*   similar pages in :ref:`Related pages by content <related-pages>`
+
+When the last such configuration of a folder is switched off, changed, hidden or deleted
+in the backend, its records are still in the index. The pages are used again once a full
+indexing run has replaced them, an incremental run is not enough. If a save was aborted,
+this takes a full run that ends more than an hour later. After a change in a
+:ref:`file <configuration-as-code-indexers>`, each page is used again once it is indexed
+again.
+
+Personal data and access
+========================
+
 *   The command for the embeddings sends the text of **all** index records to the AI
     provider, protected ones included, see :ref:`hybrid-search-data`.
 *   The index has the state of the last indexing run. The text of a content element
     that was protected or hidden after it can be
-    :ref:`part of an AI answer <configuration-answer-sources>` until the next run.
+    :ref:`part of an AI answer <configuration-answer-limits>` until the next run.
 *   Search phrases are typed by visitors and can contain personal data. No rule
     recognises names of people: read the notes on
     :ref:`search phrases in the autocomplete <autocomplete-phrases>` and on
@@ -62,22 +76,20 @@ Several sites and other extensions
 ==================================
 
 *   Give each site a storage folder of its own.
-    :ref:`AI answers <configuration-answer-sources>` cannot tell the records of
+    :ref:`AI answers <configuration-answers>` cannot tell the records of
     several sites in one folder apart, and two sites with
     :ref:`configuration as code <configuration-as-code>` cannot share a folder.
-*   If another extension changes the columns ke_search searches,
-    :ref:`keywords <keywords>` no longer find results on their own and
-    :ref:`word parts <word-parts>` are not searched. A warning is logged.
+*   :ref:`Keywords <keywords>` and :ref:`word parts <word-parts>` need the default
+    search columns of ke_search. If another extension changes them, a warning is logged.
 
 Search statistics and headless frontends
 ========================================
 
 *   ke_search stores search phrases without their operators and quotes. A
-    :ref:`synonym proposal <synonym-proposals-setup>` can therefore belong to a
+    :ref:`synonym proposal <synonym-proposals-limits>` can therefore belong to a
     search it would not apply to.
-*   The :ref:`JSON search <search-api-plugin>` supports no date range filters, no
-    sorting chosen by the visitor and no TypoScript overrides of the plugin. Its
-    searches are not counted in the statistics.
+*   The :ref:`JSON search <search-api>` does not support every option of the plugin, and
+    its searches are not counted in the statistics.
 
 Reporting a problem
 ===================

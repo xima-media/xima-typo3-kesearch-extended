@@ -4,19 +4,24 @@
 Most searched pages
 ===================
 
-The content element :guilabel:`Most searched pages` links the pages that
-searches on the site lead to most often, for example next to the search field
-or on the search page. Editors can put their own links first.
+A list of links shows visitors where most searches lead, for example next to the
+search field. Editors can put their own links first. The list is the content element
+:guilabel:`Most searched pages`.
 
-It reads the search statistics of ke_search, which the search plugin writes
-while :guilabel:`Count search phrases in statistic tables?` is on, the
-default. It needs no further package, AiM is not involved.
+Requirements
+============
 
-Adding the element
-==================
+*   The :ref:`site set <configuration-site-set>` ``xima/kesearch-extended``, which
+    renders the element.
+*   The search statistics of ke_search. The search plugin writes them while
+    :guilabel:`Count search phrases in statistic tables?` is on, the default.
 
-#.  Add the :ref:`site set <configuration-site-set>` ``xima/kesearch-extended``
-    to the site; it renders the element.
+AiM is not needed: the stored phrases are never sent to an AI provider, also with
+:ref:`semantic results <hybrid>` on.
+
+Set up
+======
+
 #.  Set :confval:`startingPoints <setting-most-searched-starting-points>` to the
     pages that hold the search index of the site. Without them the element shows
     only its editorial links.
@@ -31,8 +36,18 @@ Adding the element
         default, also when the field is empty or 0.
 
 The header of the element is the heading of the list; without one, the list is
-named :guilabel:`Most searched pages` for screen readers. Without a page to
-link the element renders nothing.
+named :guilabel:`Most searched pages` for screen readers. To change the markup, see
+:ref:`templates-content-elements`.
+
+Settings
+========
+
+*   :confval:`setting-most-searched-starting-points`: the pages that hold the index
+*   :confval:`setting-most-searched-days`: how far back searches count, 30 days by
+    default
+*   :confval:`setting-autocomplete-phrases-min-days`: on how many days a phrase has to
+    be searched
+*   :confval:`setting-most-searched-cache-lifetime`: when the ranking is built again
 
 Which pages are listed
 ======================
@@ -40,50 +55,44 @@ Which pages are listed
 ke_search does not store which result a visitor opened. A search phrase
 therefore counts for the best page result the visitor of the element gets for
 it in the keyword search of the result list, with synonyms and keywords. A phrase
-counts if:
+counts if it
 
-*   its searches found something in the last
-    :confval:`days <setting-most-searched-days>`, 30 by default; only these
-    searches count,
-*   it was searched on at least as many different days as the
-    :ref:`frequent search phrases <autocomplete-phrases>` of the autocomplete,
-    set in :confval:`minDays <setting-autocomplete-phrases-min-days>`, with at
-    least 24 hours between the first and the last search,
-*   it was searched on a starting point of the setting inside the site and in
-    the language of the page.
+*   found something and was searched on enough days within the period above,
+*   was searched on a starting point of the setting inside the site and in the
+    language of the page.
 
 Pages rank by the number of days their phrases were searched, then by the
 number of searches. Counting days keeps a single visitor who searches again
 and again, or pages through the results, from moving a page up. The 50 phrases
 searched on the most days count.
 
+..  _most-searched-visibility:
+
+What visitors can see
+---------------------
+
 Every listed page, also an editorial link, has to belong to the site and be
-visible to the visitor: not hidden, within its start and end time, allowed for
-the user groups of the visitor, including parent pages that extend their
-restrictions to subpages, and translated into the language of the page. Folders,
-spacers and recyclers are left out, and each page is listed once. Pages of a
-members area only appear for members of its group.
+visible to the visitor when the list is built:
 
-Cache behaviour
-===============
+*   not hidden and within its start and end time,
+*   allowed for the user groups of the visitor, including parent pages that extend
+    their restrictions to subpages,
+*   translated into the language of the page.
 
-The ranking is cached per site, language and frontend user groups, and the
-page with the element is cached by TYPO3 as usual, so a page view runs no
-query. The ranking expires after
-:confval:`cacheLifetime <setting-most-searched-cache-lifetime>`, one day by
-default, and the page with it no later. Both expire earlier when a listed page,
-its translation or a parent page reaches its end time, and both are cleared
-when a listed page, its translation or one of its parent pages is changed; the
-page with the element also when an editorial link is changed. Scheduled editorial links bound
-the page cache to their upcoming start time, including their translation and
-restricting parents, even without automatic links. The ranking also expires at
-the next start or end of a page index row in its scope. Clearing the frontend caches
-clears the ranking too.
+Folders, spacers and recyclers are left out, and each page is listed once. Without a
+page to link, the element renders nothing.
 
-Only the keyword search ranks the phrases: with :ref:`semantic results
-<hybrid>` on, the stored phrases are not sent to the AI provider.
+Limits
+======
 
-Changing the markup
-===================
+The list does not follow each search at once. The ranking is cached per site, language
+and frontend user groups, one day by default, and the page with the element no longer
+than the ranking. Both are built again earlier
 
-Override the Fluid template of the element, see :ref:`templates-content-elements`.
+*   when a listed page, its translation or one of its parent pages is changed, the
+    page with the element also when an editorial link is changed,
+*   when one of these pages, or a page in the index, reaches its start or end time,
+*   when the frontend caches are cleared.
+
+Pages left out because the visitor may not see them count as listed here, for example
+an editorial link whose start time lies in the future.
