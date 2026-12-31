@@ -243,7 +243,8 @@ final readonly class SearchPhraseFinder
 
     /**
      * Texts of files often have accents as combining marks, typed words do not,
-     * and a text can use both spellings within one word.
+     * and a text can use both spellings within one word. Letters with a single
+     * spelling stay ungrouped, because MySQL finds "ß" only for an adjacent "ss".
      */
     private function wholeWordPattern(string $word): string
     {
@@ -253,8 +254,8 @@ final readonly class SearchPhraseFinder
             '(?<![%1$s])%2$s(?![%1$s])',
             self::WORD_CHARACTERS,
             implode('', array_map(
-                fn (string $letter): string => '(?:' . implode('|', $this->canonicalSpellings->of($letter)) . ')',
-                $letters[0],
+                static fn (array $spellings): string => count($spellings) === 1 ? $spellings[0] : '(?:' . implode('|', $spellings) . ')',
+                array_map($this->canonicalSpellings->of(...), $letters[0]),
             )),
         );
     }

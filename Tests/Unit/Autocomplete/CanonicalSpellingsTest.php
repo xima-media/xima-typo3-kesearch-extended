@@ -44,6 +44,6 @@ final class CanonicalSpellingsTest extends UnitTestCase
     {
         $spellings = (new CanonicalSpellings())->of("a\u{334}\u{321}\u{345}\u{323}\u{302}\u{31B}\u{315}\u{35C}\u{35D}");
 
-        self::assertLessThan(200, count($spellings));
+        self::assertCount(100, $spellings);
     }
 }

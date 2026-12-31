@@ -37,8 +37,11 @@ final class CanonicalSpellings
         }
 
         $spellings = [$this->decompose($letter), (string)\Normalizer::normalize($letter, \Normalizer::FORM_C)];
-        for ($i = 0; $i < count($spellings) && count($spellings) < self::MAX_SPELLINGS; $i++) {
+        for ($i = 0; $i < count($spellings); $i++) {
             foreach ($this->variants(mb_str_split($spellings[$i])) as $variant) {
+                if (count($spellings) === self::MAX_SPELLINGS) {
+                    break 2;
+                }
                 if (!in_array($variant, $spellings, true) && $this->decompose($variant) === $spellings[0]) {
                     $spellings[] = $variant;
                 }
