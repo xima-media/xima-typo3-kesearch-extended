@@ -17,7 +17,7 @@ final class PublicApiTest extends UnitTestCase
     #[Test]
     public function theManualListsExactlyTheClassesThatAreNotInternal(): void
     {
-        $manual = (string)file_get_contents(self::ROOT . '/Documentation/PublicApi/Index.rst');
+        $manual = (string)file_get_contents(self::ROOT . '/Documentation/Developer/PublicApi.rst');
         $section = strstr((string)strstr($manual, '_public-api-classes:'), '_public-api-events:', true);
         self::assertIsString($section);
         preg_match_all('/`\\\\(' . preg_quote(self::NAMESPACE, '/') . '[\w\\\\]+)`/', $section, $matches);

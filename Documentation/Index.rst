@@ -31,124 +31,59 @@ configuration as code.
     :gap: 4
     :card-height: 100
 
+    ..  card:: :ref:`Introduction <introduction>`
+
+        What the extension does, all features and what each of them needs.
+
     ..  card:: :ref:`Installation <installation>`
 
-        Requirements and Composer installation.
-
-    ..  card:: :ref:`Migration <migration>`
-
-        Switch an existing ke_search site and go back if needed.
+        Requirements, the quick start, updating and the switch from plain
+        ke_search.
 
     ..  card:: :ref:`Configuration <configuration>`
 
-        All settings with their defaults, and the commands to run regularly.
+        All settings, the commands to run regularly and configuration as code.
 
-    ..  card:: :ref:`Ranking <ranking>`
+    ..  card:: :ref:`Editor <editor>`
 
-        Weight results per indexer configuration and page, and by their age.
+        Ranking, synonyms, pinned results, keywords, links to searched and related
+        pages, and searches without results.
 
-    ..  card:: :ref:`Synonyms <synonyms>`
+    ..  card:: :ref:`Search features <search-features>`
 
-        Find pages that use another term for the search word.
+        Autocomplete, spelling suggestions, word parts, JSON search, external
+        sources and search expectations.
 
-    ..  card:: :ref:`Pinned results <pinned-results>`
+    ..  card:: :ref:`AI features <ai-features>`
 
-        Put the right result first for a search phrase.
-
-    ..  card:: :ref:`Configuration as code <configuration-as-code>`
-
-        Keep synonyms, pinned results, filters, indexers, page rankings and search
-        expectations as YAML files.
-
-    ..  card:: :ref:`Keywords <keywords>`
-
-        Lift pages and news for the keywords chosen by editors.
-
-    ..  card:: :ref:`Word parts <word-parts>`
-
-        Find search words inside compound words.
-
-    ..  card:: :ref:`Autocomplete <autocomplete>`
-
-        Suggest titles with their link while visitors type.
-
-    ..  card:: :ref:`JSON search <search-api>`
-
-        Search results, facets and pages of a plugin for headless frontends.
-
-    ..  card:: :ref:`External sources <external-sources>`
-
-        Find the content of another TYPO3 installation or of a sitemap in the search.
-
-    ..  card:: :ref:`Spelling suggestions <spelling>`
-
-        Offer a corrected search phrase when a search finds nothing.
-
-    ..  card:: :ref:`Searches without results <zero-results>`
-
-        See which phrases find nothing and fix them with synonyms or keywords.
-
-    ..  card:: :ref:`Most searched pages <most-searched>`
-
-        Link the pages that searches lead to most often, after editorial links.
-
-    ..  card:: :ref:`Related pages <related-pages>`
-
-        Link the pages closest in content to the current one, after editorial links.
-
-    ..  card:: :ref:`Search expectations <expectations>`
-
-        Check from the command line that important searches still find their page.
-
-    ..  card:: :ref:`Embeddings <embeddings>`
-
-        Store embeddings of the index records for semantic search.
-
-    ..  card:: :ref:`Semantic results <hybrid>`
-
-        Add the records closest in meaning to the keyword results.
-
-    ..  card:: :ref:`Operating the hybrid search <hybrid-search>`
-
-        Costs, data sent to the provider, changing the model and the way back.
-
-    ..  card:: :ref:`AI answers <configuration-answers>`
-
-        Answer questions from the permitted search results, with sources.
+        Embeddings, semantic results and AI answers, with their costs and the data
+        they send.
 
     ..  card:: :ref:`Developer <developer>`
 
-        Change the relevance score from your own extension.
+        Change the score, override templates and rely on the public API.
 
-    ..  card:: :ref:`Public API <public-api>`
+    ..  card:: :ref:`Known problems <known-problems>`
 
-        The classes, settings, files and commands your project can rely on.
+        The limits to know before you start, and where to report a problem.
 
 ..  toctree::
     :maxdepth: 2
     :titlesonly:
     :hidden:
 
+    Introduction/Index
     Installation/Index
-    Migration/Index
     Configuration/Index
-    Ranking/Index
-    Synonyms/Index
-    PinnedResults/Index
-    ConfigurationAsCode/Index
-    Keywords/Index
-    WordParts/Index
-    Autocomplete/Index
-    SearchApi/Index
-    ExternalSources/Index
-    Spelling/Index
-    ZeroResults/Index
-    MostSearched/Index
-    RelatedPages/Index
-    Expectations/Index
-    Embeddings/Index
-    Hybrid/Index
-    HybridSearch/Index
-    Answers/Index
+    Editor/Index
+    SearchFeatures/Index
+    AiFeatures/Index
     Developer/Index
-    PublicApi/Index
+    KnownProblems/Index
+
+..  Meta menu
+
+..  toctree::
+    :hidden:
+
+    Sitemap

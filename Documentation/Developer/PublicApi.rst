@@ -124,10 +124,10 @@ Templates, styles and scripts
 
 *   The content element ``ximatypo3kesearchextended_mostsearched`` with its
     template :file:`MostSearchedPages.html` and the variables ``data`` and
-    ``pages``, see :ref:`most-searched`
+    ``pages``, see :ref:`templates-content-elements`
 *   The content element ``ximatypo3kesearchextended_related`` with its template
     :file:`RelatedPages.html` and the variables ``data`` and ``pages``, see
-    :ref:`related-pages`
+    :ref:`templates-content-elements`
 *   ``{resultrow.pinned}`` in the :file:`ResultRow` template of ke_search, see
     :ref:`pinned-results`
 *   The CSS classes ``tx-ximatypo3kesearchextended-pinned``,

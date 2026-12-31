@@ -6,62 +6,88 @@
 
 [![TER version](https://typo3-badges.dev/badge/xima_typo3_kesearch_extended/version/shields.svg)](https://extensions.typo3.org/extension/xima_typo3_kesearch_extended)
 [![TYPO3](https://typo3-badges.dev/badge/xima_typo3_kesearch_extended/typo3/shields.svg)](https://extensions.typo3.org/extension/xima_typo3_kesearch_extended)
-[![Packagist](https://img.shields.io/packagist/v/xima/xima-typo3-kesearch-extended?logo=packagist)](https://packagist.org/packages/xima/xima-typo3-kesearch-extended)
+[![Coverage](https://codecov.io/gh/xima-media/xima-typo3-kesearch-extended/graph/badge.svg)](https://codecov.io/gh/xima-media/xima-typo3-kesearch-extended)
 [![Tests](https://github.com/xima-media/xima-typo3-kesearch-extended/actions/workflows/tests.yml/badge.svg)](https://github.com/xima-media/xima-typo3-kesearch-extended/actions/workflows/tests.yml)
 [![CGL](https://github.com/xima-media/xima-typo3-kesearch-extended/actions/workflows/sca.yml/badge.svg)](https://github.com/xima-media/xima-typo3-kesearch-extended/actions/workflows/sca.yml)
-[![Coverage](https://codecov.io/gh/xima-media/xima-typo3-kesearch-extended/graph/badge.svg)](https://codecov.io/gh/xima-media/xima-typo3-kesearch-extended)
 [![Documentation](https://github.com/xima-media/xima-typo3-kesearch-extended/actions/workflows/documentation.yml/badge.svg)](https://github.com/xima-media/xima-typo3-kesearch-extended/actions/workflows/documentation.yml)
 
 </div>
 
-Extends [ke_search](https://extensions.typo3.org/extension/ke_search), the faceted search for TYPO3.
+This extension adds to [ke_search](https://extensions.typo3.org/extension/ke_search), the faceted search for TYPO3, what editors and visitors often miss: editors put the right result first, connect synonyms and see which searches find nothing; visitors get suggestions, corrected search phrases and, if you want it, results by meaning and AI answers. Every feature can be switched off on its own, and installing the extension does not change any search result.
 
-## Features
+![Backend module that lists searches without results, with buttons to create a synonym group or add a keyword](Documentation/Images/ZeroResults.png)
 
-* **Ranking factor:** weight the relevance of results per indexer configuration or per page. A page passes its factor on to its subpages.
-* **Freshness:** let old results lose weight, with a half-life per index type.
-* **Pinned results:** put the right page or record first for a search phrase, marked as recommended.
-* **Synonyms:** let a search for one term also find the other terms of a synonym group, abbreviations included. AI can propose groups for frequent searches and, if you allow it, for searches without results; editors review them.
-* **Configuration as code:** keep synonym groups, pinned results, filters, indexer configurations, page ranking factors and search expectations as YAML files in version control, and export an existing setup into them, see [the manual](https://docs.typo3.org/p/xima/xima-typo3-kesearch-extended/main/en-us/ConfigurationAsCode/Index.html).
-* **Keywords:** lift pages and news for their keywords, which also find them when the text does not contain the term.
-* **Autocomplete:** suggest titles with their link and frequent search phrases while visitors type, with an accessible script for the ke_search form.
-* **Spelling suggestions:** offer a corrected search phrase when a search finds nothing.
-* **Hybrid search:** add the results closest in meaning to the keyword results and to the autocomplete, based on embeddings from an AI provider.
-* **AI answers:** answer a visitor's question from the search results they may see, streamed below the search form with links to its sources and labelled as AI-generated.
-* **Word parts:** find search words inside words as well, "burg" finds "Hamburg".
-* **JSON search:** return the results and facets of a ke_search plugin to headless frontends.
-* **External sources:** export the public index records of a site, and index those of another installation or the pages of a sitemap.
-* **Search expectations:** name the page a search has to find, or must not find, and check it from the command line in CI and deployments.
-* **Related pages:** link the pages closest in content to the current one in a content element, after links chosen by editors. The similar pages come from embeddings, without a request per visitor.
-* **Search reports:** list the phrases that found nothing in a backend module, and show the most searched pages in a content element.
+## ✨ Features
 
-## Requirements
+**[For editors](https://docs.typo3.org/p/xima/xima-typo3-kesearch-extended/main/en-us/Editor/Index.html)** — Decide in the backend what comes first
+* [Ranking](https://docs.typo3.org/p/xima/xima-typo3-kesearch-extended/main/en-us/Editor/Ranking.html): weight results per indexer configuration or page, and let old results lose weight
+* [Synonyms](https://docs.typo3.org/p/xima/xima-typo3-kesearch-extended/main/en-us/Editor/Synonyms.html): find pages that use another term; AI can propose groups, editors review them
+* [Pinned results](https://docs.typo3.org/p/xima/xima-typo3-kesearch-extended/main/en-us/Editor/PinnedResults.html): put the right page first for a search phrase, marked as recommended
+* [Keywords](https://docs.typo3.org/p/xima/xima-typo3-kesearch-extended/main/en-us/Editor/Keywords.html): find and lift pages and news by their keywords
+* [Searches without results](https://docs.typo3.org/p/xima/xima-typo3-kesearch-extended/main/en-us/Editor/SearchesWithoutResults.html): see in a backend module what visitors do not find
+* [Most searched](https://docs.typo3.org/p/xima/xima-typo3-kesearch-extended/main/en-us/Editor/MostSearchedPages.html) and [related pages](https://docs.typo3.org/p/xima/xima-typo3-kesearch-extended/main/en-us/Editor/RelatedPages.html): two content elements with links chosen by editors first
 
-| Extension | TYPO3 | ke_search | PHP |
-|-----------|-------|-----------|-----|
-| 0.1 to 1.1 | 13.4 or 14.3 LTS | ^7.5 | ^8.2, within TYPO3's supported range |
+**[For the search](https://docs.typo3.org/p/xima/xima-typo3-kesearch-extended/main/en-us/SearchFeatures/Index.html)** — Help visitors and integrators, without AI
+* [Autocomplete](https://docs.typo3.org/p/xima/xima-typo3-kesearch-extended/main/en-us/SearchFeatures/Autocomplete.html) with an accessible script, and [spelling suggestions](https://docs.typo3.org/p/xima/xima-typo3-kesearch-extended/main/en-us/SearchFeatures/SpellingSuggestions.html)
+* [Word parts](https://docs.typo3.org/p/xima/xima-typo3-kesearch-extended/main/en-us/SearchFeatures/WordParts.html): "burg" finds "Hamburg"
+* [JSON search](https://docs.typo3.org/p/xima/xima-typo3-kesearch-extended/main/en-us/SearchFeatures/JsonSearch.html): results and facets for headless frontends
+* [External sources](https://docs.typo3.org/p/xima/xima-typo3-kesearch-extended/main/en-us/SearchFeatures/ExternalSources.html): index another TYPO3 installation or the pages of a sitemap
+* [Search expectations](https://docs.typo3.org/p/xima/xima-typo3-kesearch-extended/main/en-us/SearchFeatures/SearchExpectations.html): check in CI that important searches still find their page
+* [Configuration as code](https://docs.typo3.org/p/xima/xima-typo3-kesearch-extended/main/en-us/Configuration/AsCode/Index.html): keep the search configuration as YAML files in version control
 
-The hybrid search and the similar pages of the related pages also need [AiM](https://github.com/b13/aim) (`b13/aim` 0.5.1 or later 0.5 releases) and MariaDB 11.8 or later. AI answers and synonym proposals need AiM as well. All other features work without them.
+**[With AI](https://docs.typo3.org/p/xima/xima-typo3-kesearch-extended/main/en-us/AiFeatures/Index.html)** — Optional, with a provider of your choice
+* [Semantic results](https://docs.typo3.org/p/xima/xima-typo3-kesearch-extended/main/en-us/AiFeatures/SemanticResults.html): add the records closest in meaning to the keyword results
+* [AI answers](https://docs.typo3.org/p/xima/xima-typo3-kesearch-extended/main/en-us/AiFeatures/AiAnswers.html): answer a question from the search results the visitor may see, with links to the sources
 
-## Installation
+The [introduction](https://docs.typo3.org/p/xima/xima-typo3-kesearch-extended/main/en-us/Introduction/Index.html#introduction-features) lists what each feature needs.
+
+## 🔥 Installation
+
+### Requirements
+
+* TYPO3 13.4 LTS or 14.3 LTS
+* PHP 8.2+, within the range TYPO3 supports
+* ke_search 7.5 or a later 7.x release
+* Only for AI features: [AiM](https://github.com/b13/aim) (`b13/aim` 0.5.1 or later 0.5 releases). Semantic results, similar records in the autocomplete and similar related pages also need MariaDB 11.8 or later
+
+### Composer
+
+[![Packagist](https://img.shields.io/packagist/v/xima/xima-typo3-kesearch-extended?logo=packagist)](https://packagist.org/packages/xima/xima-typo3-kesearch-extended)
 
 ```bash
 composer require xima/xima-typo3-kesearch-extended
 vendor/bin/typo3 extension:setup
+vendor/bin/typo3 cache:flush
 ```
 
-Run `extension:setup` after every update as well, before you flush the caches.
+Run the last two commands after every update as well.
 
-Set a ranking factor in an indexer configuration or in the search tab of a page, then run the indexer. Every factor starts at 1, so results keep their order until you change one.
+### TER
 
-## Documentation
+Download the extension from the [TYPO3 extension repository (TER)](https://extensions.typo3.org/extension/xima_typo3_kesearch_extended).
 
-Read the [extension documentation](https://docs.typo3.org/p/xima/xima-typo3-kesearch-extended/main/en-us/). The RST sources are in [`Documentation/`](Documentation/Index.rst). The [public API](https://docs.typo3.org/p/xima/xima-typo3-kesearch-extended/main/en-us/PublicApi/Index.html) stays compatible within a major version.
+## 🚀 Quick start
 
-## Contributing
+With a search by ke_search in place:
 
-See [CONTRIBUTING.md](CONTRIBUTING.md) for DDEV, tests and quality checks. Report security issues according to [SECURITY.md](SECURITY.md).
+1. Add the set **ke_search extended** to your site, in **Sites → Setup** (**Site Management → Sites** in TYPO3 13).
+2. Create a record **Pinned result** in the folder of the search index: enter a search phrase and choose a page that is already in the index.
+3. Search for the phrase. The page comes first, marked as recommended.
 
-## License
+No search yet? The [quick start in the manual](https://docs.typo3.org/p/xima/xima-typo3-kesearch-extended/main/en-us/Installation/QuickStart.html) begins with an empty site.
+
+## 📙 Documentation
+
+Read the [extension documentation](https://docs.typo3.org/p/xima/xima-typo3-kesearch-extended/main/en-us/Index.html). Its RST sources are in [`Documentation/`](Documentation/Index.rst). The [public API](https://docs.typo3.org/p/xima/xima-typo3-kesearch-extended/main/en-us/Developer/PublicApi.html) stays compatible within a major version.
+
+## 🧑‍💻 Contributing
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) for DDEV, tests and quality checks.
+
+## 🔒 Security policy
+
+Report security issues according to [SECURITY.md](SECURITY.md).
+
+## ⭐ License
 
 [GNU General Public License 2.0 or later](LICENSE.md).

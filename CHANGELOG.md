@@ -6,6 +6,15 @@ All notable changes to this project are documented in this file. The format foll
 
 ## [Unreleased]
 
+### Changed
+
+- The manual follows the structure of the TYPO3 documentation: Introduction, Installation, Configuration, Editor, Developer and Known problems, plus the search features and the AI features. The chapters have new addresses, old links into the manual no longer work
+- The manual has an introduction that lists what each feature needs, a quick start and a page with the limits that matter for several features. The README groups the features and links each one to its chapter
+
+### Fixed
+
+- Manual and README: the installation now flushes the caches at the end. Without it, the search plugins could stay without output
+
 ## [1.1.0] - 2026-12-31
 
 One new content element and fixes. Compared with 1.0.1 the database schema stays the same, the public API only gets additions, and no indexing run is needed.

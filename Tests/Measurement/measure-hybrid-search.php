@@ -3,7 +3,7 @@
 declare(strict_types=1);
 
 /**
- * Measures the hybrid search in the DDEV demo, see Documentation/HybridSearch.
+ * Measures the hybrid search in the DDEV demo, see Documentation/AiFeatures/OperatingHybridSearch.rst.
  *
  *   ddev exec php Tests/Measurement/measure-hybrid-search.php corpus [--hash-provider]
  *   ddev exec php Tests/Measurement/measure-hybrid-search.php scale [--records=1000,10000,50000]
