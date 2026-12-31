@@ -55,6 +55,16 @@ ddev composer yaml:lint
 ddev composer language:lint
 ```
 
+The CI runs PHPStan on TYPO3 13.4 and 14.3. To run it on 13.4, switch the version and back:
+
+```bash
+ddev exec composer update -W --with=typo3/cms-core:^13.4
+ddev exec vendor/bin/phpstan
+ddev exec composer update -W
+```
+
+If the update ends with an error or PHPStan misses a class, repeat the update once. Do not use `ddev composer php:stan` here, it writes the errors into the baseline.
+
 ## Tests
 
 ```bash

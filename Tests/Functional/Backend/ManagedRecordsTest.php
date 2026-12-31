@@ -229,22 +229,23 @@ final class ManagedRecordsTest extends FunctionalTestCase
         $row = $this->row($table, $uid);
         $recordList = GeneralUtility::makeInstance(DatabaseRecordList::class);
         $dispatcher = $this->get(EventDispatcherInterface::class);
-        if ((new Typo3Version())->getMajorVersion() < 14) {
-            // @phpstan-ignore arguments.count, argument.type, argument.type, argument.type
-            $event = $dispatcher->dispatch(new ModifyRecordListRecordActionsEvent([], $table, $row, $recordList));
+        // makeInstance() takes the constructor arguments of both supported TYPO3 versions.
+        if (!class_exists(ComponentGroup::class)) {
+            $event = $dispatcher->dispatch(GeneralUtility::makeInstance(ModifyRecordListRecordActionsEvent::class, [], $table, $row, $recordList));
 
             // @phpstan-ignore method.notFound
             return implode('', $event->getActions()['primary'] ?? []);
         }
         $primary = new ComponentGroup('primary');
-        $dispatcher->dispatch(new ModifyRecordListRecordActionsEvent(
+        $dispatcher->dispatch(GeneralUtility::makeInstance(
+            ModifyRecordListRecordActionsEvent::class,
             $primary,
             new ComponentGroup('secondary'),
             $this->get(RecordFactory::class)->createResolvedRecordFromDatabaseRow($table, $row),
             $recordList,
             $this->request(),
         ));
-        return implode('', array_map(static fn (object $action): string => $action->render(), $primary->getItems()));
+        return implode('', $primary->getItems());
     }
 
     /**
