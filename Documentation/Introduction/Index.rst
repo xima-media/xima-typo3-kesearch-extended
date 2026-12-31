@@ -49,9 +49,6 @@ For editors
     *   -   :ref:`Synonyms <synonyms>`
         -   Finds pages that use another term for the search word
         -   Nothing extra
-    *   -   :ref:`Synonym proposals <synonym-proposals>`
-        -   Lets AI propose synonym groups, editors review them
-        -   AiM
     *   -   :ref:`Pinned results <pinned-results>`
         -   Puts the right result first for a search phrase
         -   Nothing extra
@@ -120,6 +117,9 @@ With AI
             calculated by a command after every indexing run
     *   -   :ref:`AI answers <configuration-answers>`
         -   Answers a question from the search results, with links to the sources
+        -   AiM
+    *   -   :ref:`Synonym proposals <synonym-proposals>`
+        -   Lets AI propose synonym groups, editors review them
         -   AiM
 
 MariaDB 11.8 stands for this version or a later one.

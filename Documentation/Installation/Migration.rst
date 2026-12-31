@@ -89,8 +89,7 @@ feature.
             -   Build the vocabulary, add it to the scheduler and enable
                 :confval:`setting-spelling-enabled`.
         *   -   :ref:`Semantic results <hybrid>`
-            -   Install AiM, calculate the :ref:`embeddings <embeddings>` and
-                enable :confval:`setting-hybrid-enabled`.
+            -   Follow the :ref:`steps <hybrid-setup>` of the chapter.
 
     The other features do not change the result list, their chapters describe how
     to set them up. To keep the result, name the searches you noted as
