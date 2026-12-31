@@ -6,9 +6,13 @@ All notable changes to this project are documented in this file. The format foll
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-31
+
+One new content element and fixes. Compared with 1.0.1 the database schema stays the same, the public API only gets additions, and no indexing run is needed.
+
 ### Added
 
-- Content element "Related pages by content": links chosen by an editor first, then the pages of the same site and language closest in content to the current page. The similar pages come from the stored embeddings, so opening a page sends nothing to the AI provider. They need AiM, MariaDB 11.8 or later and the new site setting `kesearchExtended.related.startingPoints`; without them the element shows the links of the editor. Only pages the visitor may see are listed, and page records that can contain the text of protected content elements are not used. Pages with the element look for similar pages again after `kesearchExtended.related.cacheLifetime`, one day by default. No database change
+- Content element "Related pages by content": links chosen by an editor first, then the pages of the same site and language closest in content to the current page. The similar pages need AiM (`b13/aim` 0.5.1 or later 0.5), MariaDB 11.8 or later, the embeddings of the index, calculated by `kesearch-extended:embeddings` after every indexing run, and the new site setting `kesearchExtended.related.startingPoints`; without them the element shows only the links of the editor. The similar pages come from the stored embeddings, so opening a page sends nothing to the AI provider. Only pages the visitor may see are listed, and page records that can contain the text of protected content elements are not used. Pages with the element look for similar pages again after `kesearchExtended.related.cacheLifetime`, one day by default
 
 ### Fixed
 
