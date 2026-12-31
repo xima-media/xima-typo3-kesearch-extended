@@ -39,7 +39,7 @@ Extends [ke_search](https://extensions.typo3.org/extension/ke_search), the facet
 
 | Extension | TYPO3 | ke_search | PHP |
 |-----------|-------|-----------|-----|
-| 0.1 to 1.0 | 13.4 or 14.3 LTS | ^7.5 | ^8.2, within TYPO3's supported range |
+| 0.1 to 1.1 | 13.4 or 14.3 LTS | ^7.5 | ^8.2, within TYPO3's supported range |
 
 The hybrid search and the similar pages of the related pages also need [AiM](https://github.com/b13/aim) (`b13/aim` 0.5.1 or later 0.5 releases) and MariaDB 11.8 or later. AI answers and synonym proposals need AiM as well. All other features work without them.
 
