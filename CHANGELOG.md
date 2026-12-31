@@ -6,6 +6,10 @@ All notable changes to this project are documented in this file. The format foll
 
 ## [Unreleased]
 
+## [1.0.1] - 2026-12-31
+
+Fixes only. Compared with 1.0.0 the database schema, the settings and the public API stay the same, and no indexing run is needed.
+
 ### Fixed
 
 - AI answers with semantic results: pages of a folder with "Index content elements with restrictions?" switched on and records of types outside `kesearchExtended.answer.sourceTypes` were left out only after the nearest records had been chosen, so a question could get few or no sources. The nearest records are now chosen without them
@@ -19,6 +23,7 @@ All notable changes to this project are documented in this file. The format foll
 - Configuration files: a wrong value of `absent` in a search expectation with `disabled: true` no longer stops the synchronisation
 - Freshness: the column after `date=` is found regardless of upper and lower case, as in MySQL and MariaDB. Before, an entry like `news half-life=180 date=SORTDATE` was skipped with a warning
 - AI answers: the manual and the label of the extension setting `answerProvider` now say that with semantic results a question can also go to the provider for embeddings, which can be another one
+- Manual: freshness and the ranking factor also help to choose the semantic results in every sorting, embeddings have to be calculated before search expectations are checked, and the uninstall steps name the full indexing run after deleting an external source and the old values of a replaced indexer configuration
 
 ## [1.0.0] - 2026-12-30
 
