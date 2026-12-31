@@ -56,7 +56,7 @@ final class DocumentedSettingsTest extends UnitTestCase
      */
     private function documentedSettings(string $anchorPrefix): array
     {
-        $manual = (string)file_get_contents(self::ROOT . '/Documentation/Configuration/Index.rst');
+        $manual = (string)file_get_contents(self::ROOT . '/Documentation/Configuration/Settings.rst');
         preg_match_all(
             '/^\.\.  confval:: (\S+)\n    :name: ' . $anchorPrefix . '\S+\n    :type: (.+)\n    :default: (.+)$/m',
             $manual,

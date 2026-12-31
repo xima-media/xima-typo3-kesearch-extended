@@ -37,6 +37,7 @@ feature.
 
         composer require xima/xima-typo3-kesearch-extended
         vendor/bin/typo3 extension:setup
+        vendor/bin/typo3 cache:flush
 
     ``extension:setup`` adds the new columns and full-text indexes to the
     tables of ke_search and creates the tables of the extension.

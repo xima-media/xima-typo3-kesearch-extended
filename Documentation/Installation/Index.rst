@@ -4,6 +4,9 @@
 Installation
 ============
 
+*   :ref:`quick-start`: from the installation to a first visible result
+*   :ref:`migration`: switch an existing ke_search site, and go back if needed
+
 Requirements
 ============
 
@@ -13,13 +16,22 @@ Requirements
 *   The tables of ke_search and of this extension on one database connection,
     because queries combine them
 
-Composer installation
-=====================
+Installing the extension
+========================
+
+With Composer:
 
 ..  code-block:: bash
 
     composer require xima/xima-typo3-kesearch-extended
     vendor/bin/typo3 extension:setup
+    vendor/bin/typo3 cache:flush
+
+Without Composer, install ``xima_typo3_kesearch_extended`` from the `TYPO3
+Extension Repository
+<https://extensions.typo3.org/extension/xima_typo3_kesearch_extended>`__ in the
+module :guilabel:`System > Extensions` (:guilabel:`Admin Tools > Extensions` in
+TYPO3 13).
 
 The extension adds columns to :sql:`pages`, :sql:`tt_content`,
 :sql:`tx_kesearch_indexerconfig` and :sql:`tx_kesearch_index`, an index to the
@@ -31,10 +43,11 @@ Next steps
 
 #.  Add the site set ``xima/kesearch-extended`` to every site with a search, see
     :ref:`configuration-site-set`.
-#.  Choose the features and switch them on, see :ref:`configuration`.
+#.  Choose the :ref:`features <introduction-features>` and switch them on, see
+    :ref:`configuration-settings`.
 #.  Add the :ref:`commands <configuration-commands>` they need to the scheduler.
 
-If the site already uses ke_search, follow :ref:`migration` instead.
+..  _installation-updating:
 
 Updating
 ========
@@ -75,3 +88,10 @@ search results.
 
 Without AiM, the commands that need it fail with a message that names the missing
 package, and searches answer without the AI features.
+
+..  toctree::
+    :titlesonly:
+    :hidden:
+
+    QuickStart
+    Migration

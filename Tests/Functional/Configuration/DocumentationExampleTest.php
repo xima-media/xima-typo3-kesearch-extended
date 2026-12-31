@@ -41,7 +41,7 @@ final class DocumentationExampleTest extends FunctionalTestCase
         $this->createSite('main', 1, ['kesearchExtended.storagePid' => 20], ['probe/documentation']);
         $directory = Environment::getConfigPath() . '/sites/main/kesearch';
         GeneralUtility::mkdir_deep($directory);
-        copy(__DIR__ . '/../../../Documentation/ConfigurationAsCode/_Examples/project.yaml', $directory . '/search.yaml');
+        copy(__DIR__ . '/../../../Documentation/Configuration/AsCode/_Examples/project.yaml', $directory . '/search.yaml');
 
         $command = new CommandTester($this->get(SynchroniseConfigurationCommand::class));
         $command->execute(['--dry-run' => true]);

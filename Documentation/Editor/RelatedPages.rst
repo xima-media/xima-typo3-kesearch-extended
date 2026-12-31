@@ -133,16 +133,4 @@ Load the set of this extension before your own, as a dependency of your set.
 Changing the markup
 ===================
 
-The element renders a :html:`<nav>` landmark named by its heading with a list
-of links. Override the Fluid template ``RelatedPages.html`` with a root path of
-higher priority:
-
-..  code-block:: typoscript
-    :caption: EXT:my_sitepackage/Configuration/Sets/MySite/setup.typoscript
-
-    tt_content.ximatypo3kesearchextended_related {
-      templateRootPaths.10 = EXT:my_sitepackage/Resources/Private/Templates/ContentElements/
-    }
-
-The template receives the record of the element as ``data`` and the pages as
-``pages``, each a page record in the language of the page.
+Override the Fluid template of the element, see :ref:`templates-content-elements`.
