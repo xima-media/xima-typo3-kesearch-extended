@@ -70,14 +70,16 @@ Pin a result
 ============
 
 #.  Open the :guilabel:`Records` module (:guilabel:`List` in TYPO3 13) on the
-    folder "Search data" and create a record :guilabel:`Pinned result`.
+    folder that stores the search index, here "Search data", and create a record
+    :guilabel:`Pinned result`.
 
 #.  Enter a phrase that none of your pages contains in
     :guilabel:`Search phrases`, for example "opening hours".
 
 #.  Click :guilabel:`Page` below :guilabel:`Results`, choose the page that answers
     this search, and save. Choose the page and not a content element with the same
-    title: the index of this quick start only contains pages.
+    title: only records in the index can be pinned, and an indexer configuration of
+    the type :guilabel:`Pages` only adds pages.
 
 #.  Search for the phrase in the frontend. The page is found and marked as
     recommended:

@@ -46,7 +46,7 @@ The [introduction](https://docs.typo3.org/p/xima/xima-typo3-kesearch-extended/ma
 ### Requirements
 
 * TYPO3 13.4 LTS or 14.3 LTS
-* PHP 8.2+
+* PHP 8.2+, within the range TYPO3 supports
 * ke_search 7.5+
 * Only for AI features: [AiM](https://github.com/b13/aim) (`b13/aim` 0.5.1 or later 0.5 releases). Semantic results, similar records in the autocomplete and similar related pages also need MariaDB 11.8 or later
 

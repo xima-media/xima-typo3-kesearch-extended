@@ -31,7 +31,9 @@ Changes that show up later
     :ref:`embeddings <embeddings-command>`. Run their commands after every indexing
     run.
 *   Ranking factors, keywords, word parts and :ref:`freshness <ranking-freshness>`
-    change the order only if the search plugin sorts by relevance.
+    change the order only if the search plugin sorts by relevance. With
+    :ref:`semantic results <hybrid>`, the ranking factor and freshness also help to
+    choose the added records, in every sorting.
 
 Protected content
 =================
