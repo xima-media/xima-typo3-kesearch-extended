@@ -241,16 +241,50 @@ final readonly class SearchPhraseFinder
     }
 
     /**
-     * Texts of files often have accents as combining marks, typed words do not.
+     * Texts of files often have accents as combining marks, typed words do not,
+     * and a text can use both spellings within one word.
      */
     private static function wholeWordPattern(string $word): string
     {
+        preg_match_all('/.\p{M}*/u', (string)\Normalizer::normalize($word, \Normalizer::FORM_C), $characters);
+
         return sprintf(
-            '(?<![%1$s])(?:%2$s|%3$s)(?![%1$s])',
+            '(?<![%1$s])%2$s(?![%1$s])',
             self::WORD_CHARACTERS,
-            \Normalizer::normalize($word, \Normalizer::FORM_C),
-            \Normalizer::normalize($word, \Normalizer::FORM_D),
+            implode('', array_map(
+                static fn (string $character): string => '(?:' . implode('|', self::spellings($character)) . ')',
+                $characters[0],
+            )),
         );
+    }
+
+    /**
+     * A letter with several marks also has spellings in between, such as "ê"
+     * followed by a combining acute accent.
+     *
+     * @return non-empty-list<string> all canonically equivalent, from fully decomposed to composed
+     */
+    private static function spellings(string $character): array
+    {
+        $decomposed = (string)\Normalizer::normalize($character, \Normalizer::FORM_D);
+        $spellings = [$decomposed];
+        for ($i = 0; $i < count($spellings); $i++) {
+            $codePoints = mb_str_split($spellings[$i]);
+            foreach ($codePoints as $first => $letter) {
+                foreach (array_slice($codePoints, $first + 1, null, true) as $second => $mark) {
+                    $composed = (string)\Normalizer::normalize($letter . $mark, \Normalizer::FORM_C);
+                    if (mb_strlen($composed) !== 1) {
+                        continue;
+                    }
+                    $spelling = implode('', array_diff_key(array_replace($codePoints, [$first => $composed]), [$second => true]));
+                    if (!in_array($spelling, $spellings, true) && \Normalizer::normalize($spelling, \Normalizer::FORM_D) === $decomposed) {
+                        $spellings[] = $spelling;
+                    }
+                }
+            }
+        }
+
+        return $spellings;
     }
 
     private function getMinWordLength(): int

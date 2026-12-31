@@ -313,6 +313,32 @@ final class AutocompleteTest extends FunctionalTestCase
     }
 
     #[Test]
+    public function shortWordsAreFoundInEveryMixOfComposedAndCombiningAccents(): void
+    {
+        $this->writeSite('autocomplete', 1, self::BASE, self::PHRASES_ENABLED);
+        $index = $this->getConnectionPool()->getConnectionForTable('tx_kesearch_index');
+        // Every record has a long word of its own, so that each phrase can only be found in one of them
+        foreach ([
+            ['museuma', 'été', "éte\u{301}"],
+            ['museumb', 'été', "e\u{301}té"],
+            ['museumc', 'bế', "bê\u{301}"],
+            ['museumd', 'bậc', "bâ\u{323}c"],
+            ['museume', 'bậc', "bạ\u{302}c"],
+            ['museumf', 'été', 'éte'],
+            ['museumg', 'bế', "bé\u{302}"],
+            ['museumh', 'été', "éte\u{301}s"],
+        ] as [$longWord, $typedWord, $indexedWord]) {
+            $index->insert('tx_kesearch_index', ['pid' => 20, 'title' => $longWord . ' ' . $indexedWord, 'type' => 'page', 'targetpid' => 3, 'fe_group' => '']);
+            $this->searchOnDays($longWord . ' ' . $typedWord, [1, 2, 9]);
+        }
+
+        self::assertEqualsCanonicalizing(
+            ['museuma été', 'museumb été', 'museumc bế', 'museumd bậc', 'museume bậc'],
+            $this->phrases(self::BASE, 'museum'),
+        );
+    }
+
+    #[Test]
     public function neverSuggestsBlockedPhrases(): void
     {
         $this->writeSite('autocomplete', 1, self::BASE, self::PHRASES_ENABLED + [FeatureSettings::AUTOCOMPLETE_PHRASES_BLOCKLIST => ['Guide', 'bag of']]);
