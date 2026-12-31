@@ -32,8 +32,12 @@ Set up the search
     :guilabel:`Clear`. Otherwise the record removes the TypoScript of the sets,
     and the search stays empty.
 
-#.  Create two pages below the root page of the site and enable both: a page
-    "Search" and a folder "Search data". The folder stores the search index.
+#.  Create these below the root page of the site and enable them:
+
+    *   a page "Search",
+    *   a folder "Search data", which stores the search index,
+    *   a page "Contact" with a text element "Call us or visit our office.", as
+        content to find.
 
 #.  Add two content elements to the page "Search", both from the group
     :guilabel:`Faceted Search`:
@@ -61,8 +65,8 @@ Set up the search
 
         vendor/bin/typo3 ke_search:indexing
 
-#.  Open the page "Search" in the frontend and search for a word of one of your
-    pages with at least four letters. The page is found.
+#.  Open the page "Search" in the frontend and search for "office". The
+    page "Contact" is found.
 
 ..  _quick-start-result:
 
@@ -77,7 +81,7 @@ Pin a result
     :guilabel:`Search phrases`, for example "opening hours".
 
 #.  Click :guilabel:`Page` below :guilabel:`Results`, choose the page that answers
-    this search, and save. Choose the page and not a content element with the same
+    this search, here "Contact", and save. Choose the page and not a content element with the same
     title: only records in the index can be pinned, and an indexer configuration of
     the type :guilabel:`Pages` only adds pages.
 

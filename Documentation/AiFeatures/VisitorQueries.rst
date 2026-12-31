@@ -4,6 +4,10 @@
 Visitor queries to the AI provider
 ==================================
 
+This page covers the requests for embeddings that searches and the autocomplete
+send for visitors. :ref:`AI answers <configuration-answer-data>` have a provider and
+limits of their own. With semantic results on, a question can go to both providers.
+
 AiM's budgets and rate limits apply to backend users only, so requests made for
 visitors are protected by this extension:
 

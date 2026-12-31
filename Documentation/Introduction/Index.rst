@@ -84,10 +84,11 @@ For the search
             meaning <autocomplete-semantic>`
     *   -   :ref:`Spelling suggestions <spelling>`
         -   Offers a corrected search phrase when a search finds nothing
-        -   Nothing extra
+        -   No other package, but the :ref:`vocabulary <spelling-vocabulary>`, built
+            by a command after every indexing run
     *   -   :ref:`Word parts <word-parts>`
         -   Finds search words inside words, "burg" finds "Hamburg"
-        -   Nothing extra
+        -   No other package, but a full indexing run after switching it on
     *   -   :ref:`JSON search <search-api>`
         -   Returns results and facets of a plugin to headless frontends
         -   Nothing extra
@@ -113,7 +114,8 @@ With AI
         -   Needs
     *   -   :ref:`Semantic results <hybrid>`
         -   Adds the records closest in meaning to the keyword results
-        -   AiM and MariaDB 11.8
+        -   AiM and MariaDB 11.8, and the :ref:`embeddings <embeddings-command>`,
+            calculated by a command after every indexing run
     *   -   :ref:`AI answers <configuration-answers>`
         -   Answers a question from the search results, with links to the sources
         -   AiM

@@ -32,7 +32,7 @@ the keyword search alone.
 
     ..  card:: :ref:`Visitor queries <configuration-visitor-queries>`
 
-        How requests made for visitors are protected and logged.
+        How requests for embeddings made for visitors are protected and logged.
 
     ..  card:: :ref:`AI answers <configuration-answers>`
 
