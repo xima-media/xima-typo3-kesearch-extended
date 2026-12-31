@@ -25,8 +25,9 @@ Changes that show up later
 ==========================
 
 *   :ref:`Ranking factors <ranking>` and :ref:`keywords <keywords>` are stored in the
-    index and take effect after an indexing run. Ranking factors and every change of
-    the :ref:`word parts <word-parts>` need a full one.
+    index and take effect after an indexing run. Ranking factors need a full one.
+*   Once :ref:`word parts <word-parts>` are switched on, records are not found at all
+    until a full indexing run.
 *   The indexer updates neither the vocabulary nor the embeddings. Some
     :ref:`commands <configuration-commands>` have to run after it.
 *   Ranking factors, freshness, keywords and word parts change the order only if the

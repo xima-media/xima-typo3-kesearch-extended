@@ -20,12 +20,15 @@ Set up
 
 #.  Switch on :confval:`extconf-word-parts` in the extension configuration. Word parts
     change the index shared by all sites, so there is no setting per site.
-#.  Start a full indexing run. Records indexed before are not found by their word parts
-    until they are indexed again.
+#.  Start a full indexing run right away.
 
 ..  important::
 
-    Start a full indexing run as well after every change of the
+    While the setting is on, the search finds records only by their word parts. Records
+    indexed before you switched it on are **not found at all** until they are indexed
+    again.
+
+    So start a full indexing run as well after every change of the
     :confval:`keywords boost <setting-boost-keywords-enabled>` of a site, after
     moving a storage folder to another site, and after installing or updating
     the extension.
