@@ -236,6 +236,21 @@ final class RelatedPagesTest extends FunctionalTestCase
     }
 
     #[Test]
+    public function escapesTitles(): void
+    {
+        $pages = $this->getConnectionPool()->getConnectionForTable('pages');
+        $pages->update('pages', ['title' => 'Castle <b>museum</b>'], ['uid' => 4]);
+        $pages->update('pages', ['nav_title' => 'Harbour <i>tour</i>'], ['uid' => 3]);
+        $this->embed(2, 10);
+        $this->embed(1, 20);
+
+        self::assertSame(
+            ['Castle &lt;b&gt;museum&lt;/b&gt;', 'Harbour &lt;i&gt;tour&lt;/i&gt;'],
+            $this->links(self::BASE . 'search'),
+        );
+    }
+
+    #[Test]
     public function leavesOutPagesOfAFolderWithRestrictedContent(): void
     {
         $this->writeSite('main', 1, self::BASE, [FeatureSettings::RELATED_STARTING_POINTS => '20,1']);
@@ -290,6 +305,16 @@ final class RelatedPagesTest extends FunctionalTestCase
         $this->embed(2, 20);
 
         self::assertSame(['Castle museum'], $this->links(self::BASE . 'search'));
+    }
+
+    #[Test]
+    public function leavesOutRecordsChangedAfterTheyWereRanked(): void
+    {
+        $this->embed(1, 10);
+        $this->embed(2, 20);
+        $this->updateIndex(1, ['content' => 'Public text']);
+
+        self::assertSame([4], $this->get(EmbeddingRepository::class)->findTargetPages([1, 2], EmbeddingRepository::IS_CURRENT));
     }
 
     #[Test]

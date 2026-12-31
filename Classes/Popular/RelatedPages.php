@@ -105,7 +105,7 @@ final readonly class RelatedPages
             $this->embeddingConfiguration->semanticMaxDistance(),
         );
 
-        return $nearest === [] ? [] : $this->embeddingRepository->findTargetPages($nearest);
+        return $nearest === [] ? [] : $this->embeddingRepository->findTargetPages($nearest, $candidateCondition);
     }
 
     /**

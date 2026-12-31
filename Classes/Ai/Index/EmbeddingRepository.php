@@ -152,21 +152,30 @@ final readonly class EmbeddingRepository
     }
 
     /**
-     * @param list<int> $indexUids
-     * @return list<int> the pages the records link to, each once and in the given order
+     * The indexer can change a record after it was ranked, so the condition is
+     * checked again.
+     *
+     * @param non-empty-list<int> $indexUids
+     * @param string $where a WHERE of tx_kesearch_index, as SemanticSearch::nearest() takes it
+     * @return list<int> the pages the matching records link to, each once and in the given order
      */
-    public function findTargetPages(array $indexUids): array
+    public function findTargetPages(array $indexUids, string $where): array
     {
-        $queryBuilder = $this->connectionPool->getQueryBuilderForTable(self::INDEX_TABLE);
-        $queryBuilder->getRestrictions()->removeAll();
-        $targetPages = $queryBuilder
-            ->select('uid', 'targetpid')
-            ->from(self::INDEX_TABLE)
-            ->where($queryBuilder->expr()->in('uid', $queryBuilder->createNamedParameter($indexUids, Connection::PARAM_INT_ARRAY)))
-            ->executeQuery()
-            ->fetchAllKeyValue();
+        $targetPages = $this->connection()->executeQuery(
+            sprintf(
+                'SELECT %1$s.uid, %1$s.targetpid FROM %3$s e INNER JOIN %1$s ON %1$s.uid = e.index_uid WHERE e.index_uid IN (?) AND (%2$s)',
+                self::INDEX_TABLE,
+                $where,
+                EmbeddingSchema::TABLE,
+            ),
+            [$indexUids],
+            [Connection::PARAM_INT_ARRAY],
+        )->fetchAllKeyValue();
 
-        return array_values(array_unique(array_map(static fn (int $uid): int => (int)($targetPages[$uid] ?? 0), $indexUids)));
+        return array_values(array_unique(array_map(
+            static fn (int $uid): int => (int)$targetPages[$uid],
+            array_filter($indexUids, static fn (int $uid): bool => isset($targetPages[$uid])),
+        )));
     }
 
     public function countRecords(string $model): int
