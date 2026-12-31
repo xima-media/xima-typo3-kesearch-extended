@@ -48,8 +48,13 @@ Before a question reaches the provider:
 
 When a question is sent:
 
-*   It goes to the chosen provider only. AiM may not reroute it to another
-    configuration, and its fallback chain is not used.
+*   The answer is requested from the chosen provider only. AiM may not reroute
+    the question to another configuration, and its fallback chain is not used.
+*   With :ref:`semantic results <hybrid>` switched on, the search for the sources
+    can send the question to the provider for embeddings first, which can be
+    another one, as soon as there are embeddings to compare it with. The
+    :ref:`rules for visitor queries <configuration-visitor-queries>` apply. It can
+    also be sent if no source is found or the answer is in the cache.
 *   AiM logs it with the privacy level *reduced*: no question, no sources and
     no answer. AiM adds no system prompt of its own.
 *   Every source and the question are marked as data with a random marker,
@@ -148,7 +153,7 @@ Refusal                Status  Reason
 ``questionTooLong``    400     See :confval:`setting-answer-max-question-length`.
 ``limitReached``       429     A limit of the extension configuration.
 ``noProvider``         503     No AiM or no :confval:`extconf-answer-provider`.
-``noSources``          200     No source matches, the provider is not asked.
+``noSources``          200     No source matches, no answer is requested.
 =====================  ======  ==============================================
 
 With :confval:`setting-answer-enabled` off the page is rendered as if the field

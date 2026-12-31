@@ -153,6 +153,14 @@ final class FreshnessTest extends FunctionalTestCase
     }
 
     #[Test]
+    public function dateColumnIsFoundRegardlessOfCase(): void
+    {
+        $this->setAge(1, 30);
+
+        self::assertEqualsWithDelta(0.5, $this->factorOf('Notebook fair', ['page half-life=30 date=SortDate']), 0.0001);
+    }
+
+    #[Test]
     public function dateColumnOfAnotherExtensionCanBeUsed(): void
     {
         $connection = $this->getConnectionPool()->getConnectionForTable(self::INDEX);

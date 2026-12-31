@@ -89,7 +89,13 @@ In CI and deployments
 =====================
 
 The checks need an installed TYPO3 with a current index: run them after the
-indexer. This job of a GitHub workflow uses a project that sets up its database
+indexer. If a site uses :ref:`semantic results <hybrid>`, calculate the
+:ref:`embeddings <embeddings-command>` in between. Without them, new pages are
+found by the keyword search only, and an expectation that needs their meaning
+fails. The command needs AiM, so leave it out on sites without semantic
+results.
+
+This job of a GitHub workflow uses a project that sets up its database
 with DDEV:
 
 ..  code-block:: yaml
@@ -105,6 +111,8 @@ with DDEV:
         - run: ddev exec vendor/bin/typo3 cache:flush
         - run: ddev exec vendor/bin/typo3 kesearch-extended:config:sync
         - run: ddev exec vendor/bin/typo3 ke_search:indexing
+        # With semantic results, enable this step:
+        # - run: ddev exec vendor/bin/typo3 kesearch-extended:embeddings
         - run: ddev exec vendor/bin/typo3 kesearch-extended:expectations
 
 In a deployment, the same commands run on the target system:
@@ -112,6 +120,14 @@ In a deployment, the same commands run on the target system:
 ..  code-block:: bash
 
     vendor/bin/typo3 ke_search:indexing &&
+    vendor/bin/typo3 kesearch-extended:expectations --format=json > search-expectations.json
+
+With semantic results:
+
+..  code-block:: bash
+
+    vendor/bin/typo3 ke_search:indexing &&
+    vendor/bin/typo3 kesearch-extended:embeddings &&
     vendor/bin/typo3 kesearch-extended:expectations --format=json > search-expectations.json
 
 What is searched
