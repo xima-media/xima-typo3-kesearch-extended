@@ -51,3 +51,30 @@ jobs:
         with:
           files: phpstan.xml
           notices-as-warnings: true
+
+  # The SCA job runs on the latest supported TYPO3 version. Of its steps, only PHPStan depends on the version.
+  phpstan-oldest-typo3:
+    name: PHPStan (TYPO3 13.4)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.3"
+          coverage: none
+          extensions: mbstring, xml, ctype, iconv, intl
+
+      - name: Install Composer dependencies
+        run: composer update --no-progress --with=typo3/cms-core:"^13.4"
+
+      - name: Run PHPStan
+        run: composer ci:php:stan
+
+      - uses: staabm/annotate-pull-request-from-checkstyle-action@v1
+        name: Annotate PHPStan
+        if: always()
+        with:
+          files: phpstan.xml
+          notices-as-warnings: true
