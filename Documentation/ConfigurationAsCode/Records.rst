@@ -20,7 +20,9 @@ What happens to the records
 *   Two changes by hand are reported as an error instead, and nothing of the
     site is written: another option with the tag of an option from a file in the
     same filter, unless the file moves that option, and a new translation in
-    place of a deleted translation from a file. Delete the new record.
+    place of a deleted translation from a file. Delete the new record. A
+    translation that got another language or default record after it was removed
+    from the file does not count as deleted here.
 *   Records that no file defines are not touched. Only translations of a filter
     or option from a file get the values that are not translated.
 *   Uids, slugs of existing filter options and index records are never changed by
@@ -53,6 +55,14 @@ Filter
 
 Filter option
     Only as part of its filter.
+
+Translation of a filter or option
+    Same default record and language, whatever its title is. The title of the
+    file is written. This includes a translation that was removed from the file
+    and that you then gave another language and title, if the file later defines
+    that language. :bash:`--dry-run` lists it as ``adopted with changes`` before
+    anything is written. To keep your title, enter it in the file. Two
+    translations of the same record and language are an error.
 
 Indexer configuration
     All columns except the title have the values of the file, and a field the
