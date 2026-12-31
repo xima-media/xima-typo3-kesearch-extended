@@ -10,6 +10,7 @@ All notable changes to this project are documented in this file. The format foll
 
 - The manual follows the structure of the TYPO3 documentation: Introduction, Installation, Configuration, Editor, Developer and Known problems, plus the search features and the AI features. The chapters have new addresses, old links into the manual no longer work
 - The manual has an introduction that lists what each feature needs, a quick start and a page with the limits that matter for several features. The README groups the features and links each one to its chapter
+- All feature chapters of the manual follow one order: what visitors or editors get, requirements, set up, settings, limits. The semantic search starts with "Semantic results", followed by "Embeddings" and "Costs and privacy", which replaces "Operating the hybrid search" and "Visitor queries to the AI provider". Synonym proposals have a chapter of their own
 
 ### Fixed
 
