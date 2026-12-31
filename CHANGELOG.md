@@ -11,6 +11,7 @@ All notable changes to this project are documented in this file. The format foll
 - Configuration files: if the translation of a filter or option is gone from the database, a deleted translation from a file for the same record and language is restored with its uid. Before, another record was created next to it
 - Configuration files: a translation created by hand is taken over as documented if the only deleted translation from a file had been given another language or default record. So far, the synchronisation stopped with an error that named this unrelated record
 - Manual: the records that are taken over now include translations, also one that was removed from the file and reused for another language
+- Search phrases in the autocomplete and for synonym proposals: a word below the minimum word length of ke_search is also found if the text of the record mixes composed letters like `é` and combining marks within this word. Before, such a phrase was not suggested
 
 ## [1.0.1] - 2026-12-31
 

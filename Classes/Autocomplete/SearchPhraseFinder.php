@@ -51,6 +51,7 @@ final readonly class SearchPhraseFinder
         private IndexSchema $indexSchema,
         private WordPartsConfiguration $wordPartsConfiguration,
         private PageProtection $pageProtection,
+        private CanonicalSpellings $canonicalSpellings,
     ) {
     }
 
@@ -230,8 +231,8 @@ final readonly class SearchPhraseFinder
                 'MATCH (' . $matchColumns . ') AGAINST (' . $queryBuilder->createNamedParameter($booleanQuery) . ' IN BOOLEAN MODE)',
                 ...$publicConstraints,
                 ...array_map(
-                    static fn (string $word): string => 'CONCAT_WS(\' \', ' . $matchColumns . ') REGEXP '
-                        . $queryBuilder->createNamedParameter(self::wholeWordPattern($word)),
+                    fn (string $word): string => 'CONCAT_WS(\' \', ' . $matchColumns . ') REGEXP '
+                        . $queryBuilder->createNamedParameter($this->wholeWordPattern($word)),
                     array_values($wholeWords),
                 ),
             )
@@ -241,15 +242,21 @@ final readonly class SearchPhraseFinder
     }
 
     /**
-     * Texts of files often have accents as combining marks, typed words do not.
+     * Texts of files often have accents as combining marks, typed words do not,
+     * and a text can use both spellings within one word. Letters with a single
+     * spelling stay ungrouped, because MySQL finds "ß" only for an adjacent "ss".
      */
-    private static function wholeWordPattern(string $word): string
+    private function wholeWordPattern(string $word): string
     {
+        preg_match_all('/.\p{M}*/u', (string)\Normalizer::normalize($word, \Normalizer::FORM_C), $letters);
+
         return sprintf(
-            '(?<![%1$s])(?:%2$s|%3$s)(?![%1$s])',
+            '(?<![%1$s])%2$s(?![%1$s])',
             self::WORD_CHARACTERS,
-            \Normalizer::normalize($word, \Normalizer::FORM_C),
-            \Normalizer::normalize($word, \Normalizer::FORM_D),
+            implode('', array_map(
+                static fn (array $spellings): string => count($spellings) === 1 ? $spellings[0] : '(?:' . implode('|', $spellings) . ')',
+                array_map($this->canonicalSpellings->of(...), $letters[0]),
+            )),
         );
     }
 
