@@ -63,16 +63,17 @@ class IndexSchema
     }
 
     /**
-     * Includes the columns that other extensions add for their indexers.
+     * Includes the columns that other extensions add for their indexers. Like in
+     * MySQL and MariaDB, the case of the name does not matter.
      */
     public function hasIntegerColumn(string $column): bool
     {
-        $this->integerColumns ??= array_map(strval(...), $this->getMySqlConnection(self::TABLE)?->executeQuery(
+        $this->integerColumns ??= array_map(mb_strtolower(...), $this->getMySqlConnection(self::TABLE)?->executeQuery(
             "SELECT COLUMN_NAME FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ? AND DATA_TYPE IN ('int', 'bigint')",
             [self::TABLE]
         )->fetchFirstColumn() ?? []);
 
-        return in_array($column, $this->integerColumns, true);
+        return in_array(mb_strtolower($column), $this->integerColumns, true);
     }
 
     /**

@@ -35,6 +35,10 @@ language, preselected filter options, the date filter, the user groups of the
 visitor and start and end time. Records the visitor may not see are never
 added, even if their embedding is the closest.
 
+The :ref:`ranking factor <ranking>` and :ref:`freshness <ranking-freshness>`
+weight the similarity by which these records are chosen, also when the results
+are not sorted by relevance.
+
 Filter options the visitor selects narrow the added records like the keyword
 results, but do not choose others: the count of a filter option shows the
 number of results a click on it returns.

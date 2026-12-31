@@ -17,6 +17,7 @@ All notable changes to this project are documented in this file. The format foll
 - Configuration files: a translation of a filter that an editor deleted is restored with its uid if it returns to the file after its filter was renamed there. Before, a new record was created, and the deleted one stayed behind
 - Configuration files: a translation that was removed from the file and then given another language in the backend is no longer overwritten or hidden when the old language returns or its filter is disabled. In place of a deleted translation it is reported, like one created by hand
 - Configuration files: a wrong value of `absent` in a search expectation with `disabled: true` no longer stops the synchronisation
+- Freshness: the column after `date=` is found regardless of upper and lower case, as in MySQL and MariaDB. Before, an entry like `news half-life=180 date=SORTDATE` was skipped with a warning
 
 ## [1.0.0] - 2026-12-30
 

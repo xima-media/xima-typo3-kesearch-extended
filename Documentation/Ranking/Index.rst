@@ -51,6 +51,9 @@ The factor changes the score, so the plugin has to sort by relevance
 (:guilabel:`score desc`). Without a search word there is no score, and ke_search
 uses the sorting configured for searches without a search word.
 
+With :ref:`semantic results <hybrid>`, the factor also helps to choose which
+records are added to the keyword results, in every sorting.
+
 The factor can be switched off per site with
 :confval:`setting-ranking-factor-enabled`.
 
@@ -114,15 +117,18 @@ A result without a date keeps its score.
 With other features
 -------------------
 
-*   The factor needs the sorting by relevance, like the ranking factor.
+*   The factor changes the order only in the sorting by relevance, like the
+    ranking factor.
 *   :ref:`Pinned results <pinned-results>` stay first, however old they are.
 *   With :ref:`word parts <word-parts>`, results that ke_search finds on its own
     stay above those found inside words. Both groups are sorted by freshness.
-*   With :ref:`semantic results <hybrid>`, the factor weights both lists before
-    they are merged.
+*   With :ref:`semantic results <hybrid>`, the factor has two effects. In every
+    sorting it helps to choose which records are added, because the nearest ones
+    are chosen by their weighted similarity. In the sorting by relevance it also
+    weights both lists before they are merged.
 *   The keyword search finds the same results, so their number and the facets stay
-    the same. With semantic results both can change, because the nearest records
-    are chosen by their weighted similarity.
+    the same. With semantic results both can change, because other records can be
+    added.
 
 An entry with an unknown option, a value out of range or a column that does not
 exist is skipped, and a warning is logged. The change of a setting takes effect
