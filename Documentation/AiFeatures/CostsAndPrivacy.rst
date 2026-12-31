@@ -51,8 +51,8 @@ Protection of visitor queries
 -----------------------------
 
 Visitor queries are the requests for embeddings that searches, the autocomplete and the
-search for the sources of an AI answer send for visitors. AiM's budgets and rate limits apply to backend users only, so this
-extension protects them:
+search for the sources of an AI answer send for visitors. AiM's budgets and rate limits
+apply to backend users only, so this extension protects them:
 
 *   Limits per IP address and per day cap the requests, see
     :confval:`extconf-visitor-requests-per-minute` and
