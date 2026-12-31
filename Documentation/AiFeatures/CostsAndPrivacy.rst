@@ -10,7 +10,8 @@ costs and to inform your visitors.
 
 It applies to the :ref:`embeddings <embeddings>` and everything that uses them.
 :ref:`AI answers <configuration-answer-data>` and :ref:`synonym proposals
-<synonym-proposals-data>` have rules of their own.
+<synonym-proposals-data>` have rules of their own. With semantic results on, the question
+for an AI answer can also be sent to the provider for embeddings, as a visitor query.
 
 ..  _hybrid-search-data:
 
@@ -49,8 +50,8 @@ Privacy
 Protection of visitor queries
 -----------------------------
 
-Visitor queries are the requests for embeddings that searches and the autocomplete send
-for visitors. AiM's budgets and rate limits apply to backend users only, so this
+Visitor queries are the requests for embeddings that searches, the autocomplete and the
+search for the sources of an AI answer send for visitors. AiM's budgets and rate limits apply to backend users only, so this
 extension protects them:
 
 *   Limits per IP address and per day cap the requests, see
@@ -96,6 +97,9 @@ Requests to the AI provider
             filter option a visitor clicks.
     *   -   Autocomplete with similar records
         -   One per typed text that leaves places free for them.
+    *   -   AI answer on a site with semantic results
+        -   One per question, to find the sources, also if the answer comes from the
+            cache
     *   -   :ref:`Search expectations <expectations>`
         -   At most one per phrase and run. They do not count against the visitor
             limits, but a limit of ``0`` stops them too.
