@@ -154,13 +154,3 @@ Translations of filters and options are records of the site languages the files
 name, connected to the default record. Fields that are not translated, such as
 ``automated_tagging``, are copied from it. Synonym groups, pinned results
 and expectations have no translations: each lists its ``languages``.
-
-Limits
-======
-
-*   Search plugins select filters by uid. A filter that a file creates in an
-    empty database has a new uid: select it in the search plugin once. A filter
-    that is taken over keeps its uid.
-*   A site has one storage folder for its index and its records from files.
-*   Changed tags, automated tagging, indexer fields and ranking factors reach the
-    search results with the next full indexing run.
