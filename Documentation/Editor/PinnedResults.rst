@@ -4,12 +4,23 @@
 Pinned results
 ==============
 
-For some phrases editors know the one right result. A pinned result puts it
+For some searches editors know the one right result. A pinned result puts it
 first: a search for "application" then starts with the careers page, also if that
 page does not contain the word.
 
-Pinning a result
-================
+..  figure:: /Images/PinnedResult.png
+    :alt: Result list with the page "Contact", marked as recommended
+
+    The page pinned for "opening hours", which does not contain these words
+
+Requirements
+============
+
+The pinned records have to be in the search index. A content element, for example,
+is only there if the indexer configuration indexes content elements separately.
+
+Set up
+======
 
 #.  Open the :guilabel:`Records` module (:guilabel:`List` in TYPO3 13) on the
     folder that stores the search index, the starting point of the search
@@ -22,12 +33,15 @@ Pinning a result
 #.  Optionally choose a language and, in the tab :guilabel:`Access`, a start and
     end time.
 
-Pinned results take effect immediately, no indexing run is needed. The records
-have to be in the search index: a content element, for example, only if the
-indexer configuration indexes content elements separately.
+Pinned results take effect immediately, no indexing run is needed.
 
-Pinned results can also be kept in files, see
-:ref:`configuration-as-code-pinned-results`.
+They can also be kept in files, see :ref:`configuration-as-code-pinned-results`.
+
+Settings
+========
+
+*   :confval:`setting-pinned-results-enabled`: switches pinned results off for a site.
+    They are on by default.
 
 Which searches match
 ====================
@@ -49,9 +63,9 @@ Short words
     pinned results, unless a synonym of the phrase finds more.
 
 Starting points and language
-    As for synonym groups, a pinned result applies to searches whose starting
-    points contain the page it is stored on, in its language or, with
-    :guilabel:`All languages`, in every language. Each site uses its own ones.
+    A pinned result applies to searches whose starting points contain the page it is
+    stored on, so each site uses its own ones. It applies in its language or, with
+    :guilabel:`All languages`, in every language.
 
 How the results change
 ======================
@@ -59,29 +73,20 @@ How the results change
 *   Pinned results come before all others, in every sorting, and are listed
     once, also if several of the searched folders index them. The other results
     keep their order.
-*   They are filtered like any other result: visitors only see records they may
-    find in the search, in the language of the page, and within their start and
-    end time. A pinned result that does not fit a selected filter is not shown.
 *   They count in the number of results, the pages and the facets.
-*   The result list marks them with "Recommended" after the title, in an element
-    with the class ``tx-ximatypo3kesearchextended-pinned``. In your own
-    :file:`ResultRow` template, ``{resultrow.pinned}`` tells whether a result is pinned.
-
-    ..  figure:: /Images/PinnedResult.png
-        :alt: Result list with the page "Contact", marked as recommended
-
-        The page pinned for "opening hours", which does not contain these words
-
+*   The result list marks them with "Recommended" after the title. To change this,
+    see :ref:`templates`.
 *   The :ref:`JSON search <search-api>` returns them with ``"pinned": true``.
 *   The :ref:`autocomplete <autocomplete>` suggests them first once the whole
     phrase is typed.
 *   :ref:`Most searched pages <most-searched>` counts a phrase for the page
     pinned for it.
 
-Pinned results can be switched off per site with
-:confval:`setting-pinned-results-enabled`.
+Limits
+======
 
-..  note::
-
-    A search with a pinned result runs one more query, which reads the uids of
+*   Pinned results are filtered like any other result: visitors only see records they
+    may find in the search, in the language of the page, and within their start and
+    end time. A pinned result that does not fit a selected filter is not shown.
+*   A search with a pinned result runs one more query, which reads the uids of
     all its results. Searches without one only look up the pinned results.

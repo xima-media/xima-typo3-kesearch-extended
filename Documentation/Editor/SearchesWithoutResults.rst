@@ -4,22 +4,30 @@
 Searches without results
 ========================
 
-The backend module :guilabel:`Searches without results` in :guilabel:`Content`
-(:guilabel:`Web` in TYPO3 13) lists the search phrases that found nothing,
-so editors see where the search fails and can fix it with a synonym group or a
-keyword.
+Editors see which searches of their visitors find nothing, and fix them with a
+synonym group or a keyword. The list is the backend module
+:guilabel:`Searches without results` in :guilabel:`Content` (:guilabel:`Web` in
+TYPO3 13).
 
 ..  figure:: /Images/ZeroResults.png
     :alt: Table of phrases with searches, days and last search, and buttons for the actions
 
     Searches without results of the demo shop
 
-The module reads the search statistics of ke_search, which the search plugin
-writes while :guilabel:`Count search phrases in statistic tables?` is on, the
-default. It needs no further package, AiM is not involved.
+Requirements
+============
 
-Using the module
-================
+*   The search statistics of ke_search. The search plugin writes them while
+    :guilabel:`Count search phrases in statistic tables?` is on, the default.
+*   Editors need access to the module in their backend user group.
+
+AiM is not needed. With it, AI can propose synonym groups for these phrases, see
+:ref:`synonym-proposals-zero-results`.
+
+Set up
+======
+
+The module works after the installation, nothing has to be switched on.
 
 #.  Select a page of a site in the page tree. The module lists the phrases of
     that site, one language at a time. The buttons above the table switch the
@@ -37,41 +45,41 @@ Using the module
         it; :ref:`keywords <keywords>` take effect after the next indexing run.
 
     Dismiss
-        Hides the phrase, see below.
-
-AI can propose synonym groups for these phrases, see
-:ref:`synonym-proposals-zero-results`.
+        Hides the phrase for everyone. After some time it is listed again, but only if
+        visitors searched for it on enough days after the dismissal.
 
 A phrase stays in the list until it is dismissed, also after a synonym group or
 keyword has been added: the statistics keep the earlier searches.
+
+Settings
+========
+
+*   :confval:`setting-zero-results-dismiss-days`: how long a dismissed phrase stays
+    hidden, 90 days by default
+*   :confval:`setting-autocomplete-phrases-min-days`: on how many days a phrase has to
+    be searched
 
 Which phrases are listed
 ========================
 
 *   The search found nothing.
-*   It was searched on at least as many different days as the
-    :ref:`frequent search phrases <autocomplete-phrases>` of the autocomplete,
-    set in :confval:`minDays <setting-autocomplete-phrases-min-days>`, with at
-    least 24 hours between the first and the last search. A single visitor
-    trying several times does not make a phrase appear.
+*   It was searched on enough days, so a single visitor trying several times does not
+    make a phrase appear.
 *   It was searched on a starting point inside the site and in the language of
     the list.
 
 The list shows the 100 phrases searched on the most days for each starting
-point, with the number of searches and the date of the last one.
+point, with the number of searches and the date of the last one. Dismissals are
+stored per starting point, language and phrase.
 
 Permissions
 ===========
 
-Editors need access to the module in their backend user group. On top, a
-phrase is only listed if the editor may open both pages ke_search stored it
-with: the first starting point of the search plugin and the page of the plugin,
-and both belong to the selected site. Phrases searched with a plugin in an area
+A phrase is only listed if the editor may open both pages ke_search stored it
+with: the first starting point of the search plugin and the page of the plugin.
+Both have to belong to the selected site. Phrases searched with a plugin in an area
 the editor cannot open, for example a members area with its own search page,
-stay hidden. Searches whose words ke_search did not store, for example when
-every word is shorter than the minimum length, are never listed, because their
-search page is unknown. Phrases of a language the editor has no access to are
-not listed either.
+stay hidden. Phrases of a language the editor has no access to are not listed either.
 
 The actions are only offered when the editor may use them:
 
@@ -91,11 +99,9 @@ Dismiss
     The editor may edit content on the starting point. Only phrases listed for
     the editor can be dismissed.
 
-Dismissed phrases
-=================
+Limits
+======
 
-A dismissed phrase is hidden for everyone for the number of days in
-:confval:`dismissDays <setting-zero-results-dismiss-days>`, 90 by default.
-After that it is listed again only if visitors searched for it after the
-dismissal on enough days; earlier searches no longer count. Dismissals are
-stored per starting point, language and phrase.
+Searches whose words ke_search did not store are never listed, because their search
+page is unknown. This happens, for example, when every word is shorter than the
+minimum length.
