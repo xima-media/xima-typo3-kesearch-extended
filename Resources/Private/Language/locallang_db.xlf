@@ -108,6 +108,15 @@
             <trans-unit id="tt_content.most_searched.limit.description">
                 <source>Editorial links and most searched pages together, each page once.</source>
             </trans-unit>
+            <trans-unit id="tt_content.CType.related">
+                <source>Related pages by content</source>
+            </trans-unit>
+            <trans-unit id="tt_content.CType.related.description">
+                <source>Links to the pages of this site closest in content to the current page, after your own links.</source>
+            </trans-unit>
+            <trans-unit id="tt_content.related.limit.description">
+                <source>Editorial links and similar pages together, each page once.</source>
+            </trans-unit>
             <trans-unit id="tx_ximatypo3kesearchextended_synonym.tab.proposal">
                 <source>AI proposal</source>
             </trans-unit>

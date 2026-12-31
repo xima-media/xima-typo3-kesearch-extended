@@ -157,3 +157,8 @@ INSERT INTO tx_kesearch_stat_search (pid, searchphrase, tstamp, hits, tagsagains
 (20, 'umhängetasche', UNIX_TIMESTAMP() - 86400 * 2, 1, '', 1),
 (20, 'umhängetasche', UNIX_TIMESTAMP() - 86400 * 5, 1, '', 1),
 (20, 'umhängetasche', UNIX_TIMESTAMP() - 86400 * 8, 1, '', 1);
+
+-- Similar pages appear once the index has embeddings, until then only the editorial link
+INSERT INTO tt_content (uid, pid, sorting, CType, header, sys_language_uid, colPos, tx_ximatypo3kesearchextended_pages, tx_ximatypo3kesearchextended_limit) VALUES
+(907, 4, 2, 'ximatypo3kesearchextended_related', 'You may also like', 0, 0, '13', 4),
+(908, 4, 2, 'ximatypo3kesearchextended_related', 'Das könnte Sie auch interessieren', 1, 0, '13', 4);

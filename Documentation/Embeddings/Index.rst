@@ -8,7 +8,8 @@ Semantic search compares the meaning of a search with the meaning of the
 indexed content. For this, every record of the ke_search index needs an
 embedding, a vector calculated by an AI model. A command stores them and only
 calculates what changed. :ref:`Semantic results <hybrid>` use them to extend
-the keyword search.
+the keyword search, and a content element links
+:ref:`related pages <related-pages>` with them.
 
 ..  _embeddings-requirements:
 

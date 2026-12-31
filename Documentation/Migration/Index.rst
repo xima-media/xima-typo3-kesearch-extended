@@ -167,7 +167,8 @@ Uninstalling
         :file:`kesearch` folders. An export into files is not enough, it leaves
         out hidden records such as synonym proposals.
     #.  Delete the content elements
-        :ref:`Most searched pages <most-searched>`.
+        :ref:`Most searched pages <most-searched>` and
+        :ref:`Related pages by content <related-pages>`.
     #.  Remove the sets :guilabel:`ke_search extended`,
         :guilabel:`ke_search extended: autocomplete script` and
         :guilabel:`ke_search extended: answer script` from the site

@@ -167,6 +167,16 @@ settings:
     default: 86400
     category: kesearchExtended
 
+  kesearchExtended.related.startingPoints:
+    type: string
+    default: ''
+    category: kesearchExtended
+
+  kesearchExtended.related.cacheLifetime:
+    type: int
+    default: 86400
+    category: kesearchExtended
+
   kesearchExtended.expectations.startingPoints:
     type: string
     default: ''

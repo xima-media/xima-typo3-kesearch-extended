@@ -207,6 +207,18 @@
             <trans-unit id="settings.description.kesearchExtended.mostSearched.cacheLifetime">
                 <source>Seconds until the ranking and the pages showing it are built again, at least 60.</source>
             </trans-unit>
+            <trans-unit id="settings.kesearchExtended.related.startingPoints">
+                <source>Related pages: starting points</source>
+            </trans-unit>
+            <trans-unit id="settings.description.kesearchExtended.related.startingPoints">
+                <source>Comma-separated IDs of the pages that hold the search index of the site. Only pages inside the site count; without one the content element "Related pages by content" shows only its editorial links. Similar pages also need the embeddings of the index.</source>
+            </trans-unit>
+            <trans-unit id="settings.kesearchExtended.related.cacheLifetime">
+                <source>Related pages: cache lifetime</source>
+            </trans-unit>
+            <trans-unit id="settings.description.kesearchExtended.related.cacheLifetime">
+                <source>Seconds until pages with this element look for similar pages again, at least 60.</source>
+            </trans-unit>
             <trans-unit id="settings.kesearchExtended.expectations.startingPoints">
                 <source>Search expectations: starting points</source>
             </trans-unit>

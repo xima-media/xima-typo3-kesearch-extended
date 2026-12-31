@@ -11,7 +11,7 @@ use TYPO3\CMS\Core\Package\PackageInterface;
 use TYPO3\CMS\Core\Package\PackageManager;
 use TYPO3\TestingFramework\Core\Functional\FunctionalTestCase;
 use Xima\XimaTypo3KesearchExtended\Pinned\PinnedResultRepository;
-use Xima\XimaTypo3KesearchExtended\Popular\MostSearchedPagesProcessor;
+use Xima\XimaTypo3KesearchExtended\Popular\PageLinks;
 use Xima\XimaTypo3KesearchExtended\Quality\ExpectationRepository;
 use Xima\XimaTypo3KesearchExtended\Ranking\RankingField;
 use Xima\XimaTypo3KesearchExtended\Synonym\SynonymRepository;
@@ -36,7 +36,7 @@ final class ConfigurationCoverageTest extends FunctionalTestCase
         PinnedResultRepository::TABLE => ['l10n_parent'],
         ExpectationRepository::TABLE => ['l10n_parent'],
         // Content element
-        'tt_content' => [MostSearchedPagesProcessor::EDITORIAL_PAGES_FIELD, MostSearchedPagesProcessor::LIMIT_FIELD],
+        'tt_content' => [PageLinks::EDITORIAL_PAGES_FIELD, PageLinks::LIMIT_FIELD],
     ];
 
     protected array $testExtensionsToLoad = [

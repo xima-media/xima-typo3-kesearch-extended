@@ -366,6 +366,25 @@ site configuration module, category :guilabel:`ke_search extended`.
     ranking and the pages showing it are built again. Values below 60 count as
     60.
 
+..  confval:: kesearchExtended.related.startingPoints
+    :name: setting-related-starting-points
+    :type: string
+    :default: ''
+
+    Label :guilabel:`Related pages: starting points`. Comma-separated IDs of the
+    pages that hold the search index of the site. Only pages inside the site
+    count; without one the content element :ref:`Related pages by content
+    <related-pages>` shows only its editorial links. Similar pages also need the
+    :ref:`embeddings <embeddings>` of the index.
+
+..  confval:: kesearchExtended.related.cacheLifetime
+    :name: setting-related-cache-lifetime
+    :type: int
+    :default: 86400
+
+    Label :guilabel:`Related pages: cache lifetime`. Seconds until pages with the
+    element look for similar pages again. Values below 60 count as 60.
+
 ..  confval:: kesearchExtended.expectations.startingPoints
     :name: setting-expectations-starting-points
     :type: string
@@ -499,8 +518,9 @@ extension ``xima_typo3_kesearch_extended``. All settings except
     A number: the cosine distance, from ``0`` (same meaning) to ``2``, that a record may have
     from the search at most to join the results as a
     :ref:`semantic result <hybrid>` or the
-    :ref:`autocomplete suggestions <autocomplete-semantic>`. Distances depend
-    on the model, so measure
+    :ref:`autocomplete suggestions <autocomplete-semantic>`. It also limits how
+    far a :ref:`related page <related-pages>` may be from the current page.
+    Distances depend on the model, so measure
     them with relevant and irrelevant searches of your own content before
     setting a value. ``0`` takes the closest records at any distance.
 
@@ -522,8 +542,9 @@ Commands to run regularly
             misspelled phrases out of the synonym proposals
     *   -   ``kesearch-extended:embeddings``
         -   After every indexing run
-        -   :ref:`Semantic results <hybrid>` and
-            :ref:`similar records <autocomplete-semantic>` in the autocomplete
+        -   :ref:`Semantic results <hybrid>`,
+            :ref:`similar records <autocomplete-semantic>` in the autocomplete and
+            :ref:`related pages <related-pages>`
     *   -   ``kesearch-extended:synonyms``
         -   For example weekly
         -   :ref:`Synonym proposals <synonym-proposals-setup>`

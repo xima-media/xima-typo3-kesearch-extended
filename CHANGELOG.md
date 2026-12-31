@@ -6,6 +6,10 @@ All notable changes to this project are documented in this file. The format foll
 
 ## [Unreleased]
 
+### Added
+
+- Content element "Related pages by content": links chosen by an editor first, then the pages of the same site and language closest in content to the current page. The similar pages come from the stored embeddings, so opening a page sends nothing to the AI provider. They need AiM, MariaDB 11.8 or later and the new site setting `kesearchExtended.related.startingPoints`; without them the element shows the links of the editor. Only pages the visitor may see are listed, and page records that can contain the text of protected content elements are not used. Pages with the element look for similar pages again after `kesearchExtended.related.cacheLifetime`, one day by default. No database change
+
 ### Fixed
 
 - Configuration files: if the translation of a filter or option is gone from the database, a deleted translation from a file for the same record and language is restored with its uid. Before, another record was created next to it

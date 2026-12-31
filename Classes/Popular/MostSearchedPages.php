@@ -10,12 +10,7 @@ use TYPO3\CMS\Core\Cache\CacheTag;
 use TYPO3\CMS\Core\Cache\Frontend\FrontendInterface;
 use TYPO3\CMS\Core\Context\Context;
 use TYPO3\CMS\Core\Database\Connection;
-use TYPO3\CMS\Core\Database\ConnectionPool;
-use TYPO3\CMS\Core\Database\Query\Restriction\FrontendRestrictionContainer;
-use TYPO3\CMS\Core\Database\Query\Restriction\StartTimeRestriction;
-use TYPO3\CMS\Core\Domain\Repository\PageRepository;
 use TYPO3\CMS\Core\Site\Entity\Site;
-use TYPO3\CMS\Core\Utility\GeneralUtility;
 use Xima\XimaTypo3KesearchExtended\Ai\Answer\SourceRecordAccess;
 use Xima\XimaTypo3KesearchExtended\Configuration\FeatureSettings;
 use Xima\XimaTypo3KesearchExtended\Configuration\SiteStartingPoints;
@@ -41,7 +36,6 @@ use Xima\XimaTypo3KesearchExtended\Statistics\FrequentPhraseQuery;
  */
 final readonly class MostSearchedPages
 {
-    public const MAX_PAGES = 20;
     private const MAX_PHRASES = 50;
     private const RESULTS_PER_PHRASE = 10;
     private const CANDIDATE_BATCHES = 10;
@@ -54,9 +48,9 @@ final readonly class MostSearchedPages
         private SiteStartingPoints $siteStartingPoints,
         private FeatureSettings $featureSettings,
         private Context $context,
-        private ConnectionPool $connectionPool,
         private FrontendInterface $mostSearchedCache,
         private PinnedResultRepository $pinnedResultRepository,
+        private PageLinks $pageLinks,
     ) {
     }
 
@@ -79,14 +73,14 @@ final readonly class MostSearchedPages
             [$winners, $dependencies] = $this->rank($site, $languageId, $startingPoints, $now - $days * self::SECONDS_PER_DAY, $minDays, $request);
             $lifetime = $this->lifetime($dependencies, $languageId, $this->featureSettings->getMostSearchedCacheLifetime($site), $now);
             $nextChanges = array_filter([
-                $this->findNextIndexChange($startingPoints, $languageId, $now),
+                $this->pageLinks->findNextIndexChange($startingPoints, $languageId, $now),
                 $this->pinnedResultRepository->findNextChange($startingPoints, $languageId, $now),
             ], is_int(...));
             foreach ($nextChanges as $nextChange) {
                 $lifetime = min($lifetime, max(1, $nextChange - $now));
             }
             $tags = [...$this->sourceRecordAccess->findPageCacheTags($dependencies, $languageId), PinnedResultRepository::TABLE];
-            $ranking = ['pageIds' => array_slice($winners, 0, self::MAX_PAGES), 'tags' => $tags, 'expires' => $now + $lifetime];
+            $ranking = ['pageIds' => array_slice($winners, 0, PageLinks::MAX_PAGES), 'tags' => $tags, 'expires' => $now + $lifetime];
             $this->mostSearchedCache->set($identifier, $ranking, $tags, $lifetime);
         }
 
@@ -97,19 +91,6 @@ final readonly class MostSearchedPages
         }
 
         return array_values(array_map(intval(...), (array)$ranking['pageIds']));
-    }
-
-    /**
-     * @return array<string, mixed>|null the page in the language of the request, if the visitor may see it and it can be linked
-     */
-    public function findLinkablePage(int $pageId, int $languageId): ?array
-    {
-        if (!$this->sourceRecordAccess->isPageVisible($pageId, $languageId)) {
-            return null;
-        }
-        $page = GeneralUtility::makeInstance(PageRepository::class)->getPage($pageId);
-
-        return $page !== [] && (int)$page['doktype'] < PageRepository::DOKTYPE_SPACER ? $page : null;
     }
 
     /**
@@ -207,7 +188,7 @@ final readonly class MostSearchedPages
                     continue;
                 }
                 $candidates[] = $pageId;
-                $visible[$pageId] ??= $this->findLinkablePage($pageId, $languageId) !== null;
+                $visible[$pageId] ??= $this->pageLinks->findLinkablePage($pageId, $languageId) !== null;
                 if ($visible[$pageId]) {
                     return [$pageId, $candidates];
                 }
@@ -235,32 +216,6 @@ final readonly class MostSearchedPages
         }
 
         return $lifetime;
-    }
-
-    /**
-     * @param list<int> $startingPoints
-     */
-    private function findNextIndexChange(array $startingPoints, int $languageId, int $now): ?int
-    {
-        $queryBuilder = $this->connectionPool->getQueryBuilderForTable(IndexSearch::TABLE);
-        $queryBuilder->setRestrictions(new FrontendRestrictionContainer($this->context));
-        $queryBuilder->getRestrictions()->removeByType(StartTimeRestriction::class);
-        $changes = $queryBuilder
-            ->selectLiteral(
-                'MIN(CASE WHEN starttime > ' . $queryBuilder->createNamedParameter($now, Connection::PARAM_INT) . ' THEN starttime END) AS next_start',
-                'MIN(CASE WHEN endtime > ' . $queryBuilder->createNamedParameter($now, Connection::PARAM_INT) . ' THEN endtime END) AS next_end',
-            )
-            ->from(IndexSearch::TABLE)
-            ->where(
-                $queryBuilder->expr()->in('pid', $queryBuilder->createNamedParameter($startingPoints, Connection::PARAM_INT_ARRAY)),
-                $queryBuilder->expr()->in('language', $queryBuilder->createNamedParameter([-1, $languageId], Connection::PARAM_INT_ARRAY)),
-                $queryBuilder->expr()->eq('type', $queryBuilder->createNamedParameter('page')),
-            )
-            ->executeQuery()
-            ->fetchAssociative();
-        $timestamps = array_filter($changes ?: [], is_numeric(...));
-
-        return $timestamps === [] ? null : min(array_map(intval(...), $timestamps));
     }
 
     /**

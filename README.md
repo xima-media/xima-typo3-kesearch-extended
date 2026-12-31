@@ -32,6 +32,7 @@ Extends [ke_search](https://extensions.typo3.org/extension/ke_search), the facet
 * **JSON search:** return the results and facets of a ke_search plugin to headless frontends.
 * **External sources:** export the public index records of a site, and index those of another installation or the pages of a sitemap.
 * **Search expectations:** name the page a search has to find, or must not find, and check it from the command line in CI and deployments.
+* **Related pages:** link the pages closest in content to the current one in a content element, after links chosen by editors. The similar pages come from embeddings, without a request per visitor.
 * **Search reports:** list the phrases that found nothing in a backend module, and show the most searched pages in a content element.
 
 ## Requirements
@@ -40,7 +41,7 @@ Extends [ke_search](https://extensions.typo3.org/extension/ke_search), the facet
 |-----------|-------|-----------|-----|
 | 0.1 to 1.0 | 13.4 or 14.3 LTS | ^7.5 | ^8.2, within TYPO3's supported range |
 
-The hybrid search also needs [AiM](https://github.com/b13/aim) (`b13/aim` 0.5.1 or later 0.5 releases) and MariaDB 11.8 or later. AI answers and synonym proposals need AiM as well. All other features work without them.
+The hybrid search and the similar pages of the related pages also need [AiM](https://github.com/b13/aim) (`b13/aim` 0.5.1 or later 0.5 releases) and MariaDB 11.8 or later. AI answers and synonym proposals need AiM as well. All other features work without them.
 
 ## Installation
 

@@ -4,3 +4,10 @@ tt_content.ximatypo3kesearchextended_mostsearched {
   templateRootPaths.0 = EXT:xima_typo3_kesearch_extended/Resources/Private/Templates/ContentElements/
   dataProcessing.10 = kesearch-extended-most-searched-pages
 }
+
+tt_content.ximatypo3kesearchextended_related = FLUIDTEMPLATE
+tt_content.ximatypo3kesearchextended_related {
+  templateName = RelatedPages
+  templateRootPaths.0 = EXT:xima_typo3_kesearch_extended/Resources/Private/Templates/ContentElements/
+  dataProcessing.10 = kesearch-extended-related-pages
+}

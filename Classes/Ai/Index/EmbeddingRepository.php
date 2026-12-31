@@ -18,6 +18,11 @@ final readonly class EmbeddingRepository
 {
     public const INDEX_TABLE = 'tx_kesearch_index';
 
+    /**
+     * The hash EmbeddingSynchronizer stores.
+     */
+    private const IS_CURRENT = "e.content_hash = SHA2(CONCAT(COALESCE(tx_kesearch_index.title, ''), CHAR(0), COALESCE(tx_kesearch_index.content, '')), 256)";
+
     public function __construct(
         private ConnectionPool $connectionPool,
     ) {
@@ -121,6 +126,57 @@ final readonly class EmbeddingRepository
             ),
             [$model],
         )->fetchOne();
+    }
+
+    /**
+     * Vectors of all chunks of the matching records, without those calculated
+     * from an older text of their record.
+     *
+     * @param string $where a WHERE of tx_kesearch_index, as SemanticSearch::nearest() takes it
+     * @return list<list<float>>
+     */
+    public function findCurrentVectors(string $model, string $where): array
+    {
+        $vectors = $this->connection()->executeQuery(
+            sprintf(
+                'SELECT e.%4$s FROM %3$s e INNER JOIN %1$s ON %1$s.uid = e.index_uid WHERE e.model = ? AND %5$s AND (%2$s)',
+                self::INDEX_TABLE,
+                $where,
+                EmbeddingSchema::TABLE,
+                EmbeddingSchema::VECTOR_COLUMN,
+                self::IS_CURRENT,
+            ),
+            [$model],
+        )->fetchFirstColumn();
+
+        // MariaDB returns a vector as 32-bit little-endian floats.
+        return array_map(static fn (mixed $vector): array => array_values(unpack('g*', (string)$vector) ?: []), $vectors);
+    }
+
+    /**
+     * @param list<int> $indexUids
+     * @param string $where a WHERE of tx_kesearch_index, as SemanticSearch::nearest() takes it
+     * @return list<int> target pages of the matching records, each once and in the given order, without records whose embedding was calculated from an older text
+     */
+    public function findCurrentTargetPages(array $indexUids, string $where): array
+    {
+        if ($indexUids === []) {
+            return [];
+        }
+        $targetPages = $this->connection()->executeQuery(
+            sprintf(
+                'SELECT DISTINCT %1$s.uid, %1$s.targetpid FROM %3$s e INNER JOIN %1$s ON %1$s.uid = e.index_uid WHERE e.index_uid IN (?) AND %4$s AND (%2$s)',
+                self::INDEX_TABLE,
+                $where,
+                EmbeddingSchema::TABLE,
+                self::IS_CURRENT,
+            ),
+            [$indexUids],
+            [Connection::PARAM_INT_ARRAY],
+        )->fetchAllKeyValue();
+        $ordered = array_intersect_key(array_replace(array_flip($indexUids), $targetPages), $targetPages);
+
+        return array_values(array_unique(array_map(intval(...), $ordered)));
     }
 
     public function countRecords(string $model): int
