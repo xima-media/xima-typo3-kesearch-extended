@@ -51,6 +51,7 @@ final readonly class SearchPhraseFinder
         private IndexSchema $indexSchema,
         private WordPartsConfiguration $wordPartsConfiguration,
         private PageProtection $pageProtection,
+        private CanonicalSpellings $canonicalSpellings,
     ) {
     }
 
@@ -230,8 +231,8 @@ final readonly class SearchPhraseFinder
                 'MATCH (' . $matchColumns . ') AGAINST (' . $queryBuilder->createNamedParameter($booleanQuery) . ' IN BOOLEAN MODE)',
                 ...$publicConstraints,
                 ...array_map(
-                    static fn (string $word): string => 'CONCAT_WS(\' \', ' . $matchColumns . ') REGEXP '
-                        . $queryBuilder->createNamedParameter(self::wholeWordPattern($word)),
+                    fn (string $word): string => 'CONCAT_WS(\' \', ' . $matchColumns . ') REGEXP '
+                        . $queryBuilder->createNamedParameter($this->wholeWordPattern($word)),
                     array_values($wholeWords),
                 ),
             )
@@ -244,47 +245,18 @@ final readonly class SearchPhraseFinder
      * Texts of files often have accents as combining marks, typed words do not,
      * and a text can use both spellings within one word.
      */
-    private static function wholeWordPattern(string $word): string
+    private function wholeWordPattern(string $word): string
     {
-        preg_match_all('/.\p{M}*/u', (string)\Normalizer::normalize($word, \Normalizer::FORM_C), $characters);
+        preg_match_all('/.\p{M}*/u', (string)\Normalizer::normalize($word, \Normalizer::FORM_C), $letters);
 
         return sprintf(
             '(?<![%1$s])%2$s(?![%1$s])',
             self::WORD_CHARACTERS,
             implode('', array_map(
-                static fn (string $character): string => '(?:' . implode('|', self::spellings($character)) . ')',
-                $characters[0],
+                fn (string $letter): string => '(?:' . implode('|', $this->canonicalSpellings->of($letter)) . ')',
+                $letters[0],
             )),
         );
-    }
-
-    /**
-     * A letter with several marks also has spellings in between, such as "ê"
-     * followed by a combining acute accent.
-     *
-     * @return non-empty-list<string> all canonically equivalent, from fully decomposed to composed
-     */
-    private static function spellings(string $character): array
-    {
-        $decomposed = (string)\Normalizer::normalize($character, \Normalizer::FORM_D);
-        $spellings = [$decomposed];
-        for ($i = 0; $i < count($spellings); $i++) {
-            $codePoints = mb_str_split($spellings[$i]);
-            foreach ($codePoints as $first => $letter) {
-                foreach (array_slice($codePoints, $first + 1, null, true) as $second => $mark) {
-                    $composed = (string)\Normalizer::normalize($letter . $mark, \Normalizer::FORM_C);
-                    if (mb_strlen($composed) !== 1) {
-                        continue;
-                    }
-                    $spelling = implode('', array_diff_key(array_replace($codePoints, [$first => $composed]), [$second => true]));
-                    if (!in_array($spelling, $spellings, true) && \Normalizer::normalize($spelling, \Normalizer::FORM_D) === $decomposed) {
-                        $spellings[] = $spelling;
-                    }
-                }
-            }
-        }
-
-        return $spellings;
     }
 
     private function getMinWordLength(): int
