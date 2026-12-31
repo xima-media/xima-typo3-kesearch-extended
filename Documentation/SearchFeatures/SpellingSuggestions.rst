@@ -4,24 +4,29 @@
 Spelling suggestions
 ====================
 
-When a search finds nothing, the result list offers the search phrase with
-misspelled words corrected, for example :samp:`Did you mean Notebook?` for
-:samp:`Notebok`. The link searches again for the corrected phrase. The words come
-from a vocabulary built from the search index of ke_search.
+When a search finds nothing because of a typing error, visitors get a link with the
+corrected words, for example :samp:`Did you mean Notebook?` for :samp:`Notebok`. One
+click searches again.
 
 ..  figure:: /Images/Spelling.png
     :alt: Result page without results that offers a corrected search phrase as a link
 
     A corrected search phrase in the demo shop
 
+Requirements
+============
+
+*   The :ref:`site set <configuration-site-set>` ``xima/kesearch-extended``.
+*   A vocabulary, the list of the words in the search index. A command builds it after
+    every indexing run.
+
 ..  _spelling-setup:
 
-Switching it on
-===============
+Set up
+======
 
-#.  Build the vocabulary after the indexer, see below.
-#.  Switch the suggestions on per site in the
-    :ref:`site settings <configuration-site-settings>`:
+#.  :ref:`Build the vocabulary <spelling-vocabulary>`.
+#.  Switch the suggestions on in the :ref:`site settings <configuration-site-settings>`:
 
     ..  code-block:: yaml
         :caption: config/sites/my-site/settings.yaml
@@ -30,33 +35,42 @@ Switching it on
           spelling:
             enabled: true
 
-The result list looks words up in the starting points of its plugin and in the
-language of the page. The suggestion is added to the text for no results, in
-an element with the class ``tx-ximatypo3kesearchextended-spelling``. The text
-is in :file:`Resources/Private/Language/locallang_spelling.xlf`.
+The suggestion is added to the text for no results. Its text is in
+:file:`Resources/Private/Language/locallang_spelling.xlf`, its CSS class in
+:ref:`templates`.
 
 ..  _spelling-vocabulary:
 
 Building the vocabulary
-=======================
-
-ke_search has no hook at the end of indexing, so a command of its own builds
-the vocabulary:
+-----------------------
 
 ..  code-block:: bash
 
     vendor/bin/typo3 kesearch-extended:vocabulary
 
-Run it after every indexing run, for example as a second task
-:guilabel:`Execute console commands` in the scheduler right after the indexer
-task. Each run replaces the whole vocabulary in one database transaction, so it
-can run as often as needed, words of deleted content disappear, and searches
-never see a half-built vocabulary.
+Run it :ref:`after every indexing run <configuration-commands>`. Each run replaces the
+whole vocabulary in one database transaction, so words of deleted content disappear, and
+searches never see a half-built vocabulary.
 
 The vocabulary holds the words of the title, the content and the hidden content
 of each index record, the fields ke_search searches, per storage folder and
-language. Words shorter than the minimum search word length of ke_search are
-left out.
+language.
+
+Settings
+========
+
+*   :confval:`setting-spelling-enabled`: switches the suggestions on for a site
+
+..  _spelling-matching:
+
+How words are corrected
+=======================
+
+The result list looks words up in the starting points of its plugin and in the
+language of the page. Only words that are not in the vocabulary are replaced, each by
+the closest word: one inserted, deleted, replaced or swapped letter for words up to five
+letters, two for longer words. Among equally close words, the one found in more records
+wins. The first letter keeps the case the visitor typed.
 
 ..  _spelling-visibility:
 
@@ -71,37 +85,25 @@ therefore only takes records an anonymous visitor may find at that moment:
     that time.
 *   Expired records are left out. A word keeps the latest end time of its
     records and is no longer suggested after it, even before the next run.
-*   The page indexer of ke_search can add the text of protected content
-    elements to the public record of the page (option
-    :guilabel:`Index content elements with restrictions?`). Page records in the
-    storage folder of such an indexer configuration are left out completely,
-    because the index does not tell which configuration wrote a record. When
-    an editor switches off, changes, hides or deletes the last such
-    configuration of a folder, its records are still in the index. The words of
-    the folder return once a full indexing run has replaced them and the
-    vocabulary is rebuilt, an incremental run is not enough. If a save was
-    aborted, this takes a full run that ends more than an hour later. After a
-    change in a :ref:`file <configuration-as-code-indexers>`, the words of each
-    page return once it is indexed again.
+*   Page records of a folder with :ref:`protected content elements <protected-content>`
+    are left out. Their words return with the first run of the command after these pages
+    are used again.
 
-..  _spelling-matching:
+Limits
+======
 
-How words are corrected
-=======================
-
-Only words that are not in the vocabulary are replaced, each by the closest
-word: one inserted, deleted, replaced or swapped letter for words up to five
-letters, two for longer words. The first letter has to be right or swapped with
-the second one, which keeps the lookup fast. Among equally close words, the one
-found in more records wins. The first letter keeps the case the visitor typed.
-If no word changes, nothing is suggested, and neither for a phrase of more than
-ten words. The corrected phrase is not searched in advance, so in rare cases a
-phrase of several words still finds nothing.
+*   The first letter has to be right or swapped with the second one, which keeps the
+    lookup fast.
+*   Words shorter than the minimum search word length of ke_search are not in the
+    vocabulary.
+*   A phrase of more than ten words gets no suggestion.
+*   The corrected phrase is not searched in advance, so in rare cases a phrase of several
+    words still finds nothing.
 
 ..  _spelling-performance:
 
 Run time
-========
+--------
 
 Measured in DDEV with TYPO3 14.3, PHP 8.3 and MariaDB 10.11 on a VPS with four
 cores, three runs each. The index records were generated, each with 300 words

@@ -4,17 +4,24 @@
 JSON search
 ===========
 
-Headless frontends cannot render the plugins of ke_search. The search endpoint
-answers the page of a ke_search plugin with its search results as JSON: the
-same records in the same order, with the facets and pages of the plugin.
+Visitors of an app or a separate frontend get the same search as on the website: the
+same results in the same order, with the same filters and pages. Editors still configure
+the search in one place, the plugin on the search page.
+
+For this, the search page answers with JSON instead of HTML.
+
+Requirements
+============
+
+*   The :ref:`site set <configuration-site-set>` ``xima/kesearch-extended``.
+*   A page with a ke_search plugin that has a record storage page.
 
 ..  _search-api-setup:
 
-Switching it on
-===============
+Set up
+======
 
-The endpoint is off by default. Switch it on per site with
-:confval:`kesearchExtended.searchApi.enabled <setting-search-api-enabled>`:
+The JSON search is off by default. Switch it on per site:
 
 ..  code-block:: yaml
     :caption: config/sites/my-site/settings.yaml
@@ -23,8 +30,12 @@ The endpoint is off by default. Switch it on per site with
       searchApi:
         enabled: true
 
-There is no further setting: the endpoint uses the configuration of the plugin
-on the page, so editors configure the search in one place.
+Settings
+========
+
+*   :confval:`setting-search-api-enabled`: switches the JSON search on for a site
+
+Everything else comes from the :ref:`plugin on the page <search-api-plugin>`.
 
 ..  _search-api-request:
 
@@ -129,12 +140,7 @@ configuration from a search box takes it from there, like the plugin does.
 These options of the plugin apply: the record storage page with its recursion,
 the filters, hidden filters and preselected filter options, the sorting,
 including the sorting by relevance once there is a search word when visitors
-may sort, the results per page and the teaser options. The search word
-highlighting is left out, because the endpoint returns plain text.
-
-Not supported yet: date range filters, sorting chosen by the visitor and
-TypoScript overrides of the plugin configuration. Searches through the endpoint
-are not counted in the search statistics of ke_search.
+may sort, the results per page and the teaser options.
 
 ..  _search-api-access:
 
@@ -150,3 +156,11 @@ logged-in members of that group.
 
 The features of this extension, for example synonyms, pinned results, keywords,
 the ranking factor and the semantic results, apply as in the plugin.
+
+Limits
+======
+
+*   Date range filters, sorting chosen by the visitor and TypoScript overrides of the
+    plugin configuration are not supported yet.
+*   Search words are not highlighted, because the answer is plain text.
+*   The search statistics of ke_search do not count these searches.

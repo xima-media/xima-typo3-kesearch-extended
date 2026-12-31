@@ -4,17 +4,32 @@
 External sources
 ================
 
-A search can also find the content of another TYPO3 installation or of any
-website with a sitemap. The other installation exports the public records of
-its search index, a website is read page by page along its ``sitemap.xml``. An
-indexer configuration of type ``kesearch_extended_external`` stores them in the
-own index during each full indexing run. They are found, filtered and sorted
-like the own records and link to their source.
+Visitors also find the content of another website in your search: of another TYPO3
+installation or of any website with a sitemap. These results are found, filtered and
+sorted like your own and link to their source.
+
+Requirements
+============
+
+*   For another TYPO3 installation: this extension on both installations and a token
+    they share. It exports the public records of its search index.
+*   For any other website: a ``sitemap.xml``. The website is read page by page.
+*   Full indexing runs. Only they read the source; incremental runs skip it and keep
+    its records.
+
+Set up
+======
+
+For another TYPO3 installation, first :ref:`export its index
+<external-sources-export>`, then :ref:`index it <external-sources-import>`. For a
+website, :ref:`index its sitemap <external-sources-sitemap>`. In both cases an indexer
+configuration of the type ``kesearch_extended_external`` stores the records in your own
+index during each full indexing run.
 
 ..  _external-sources-export:
 
 Exporting the index of a site
-=============================
+-----------------------------
 
 On the installation that shares its content, switch the export on per site and
 name the environment variable with the tokens and the folders of the index:
@@ -34,9 +49,7 @@ name the environment variable with the tokens and the folders of the index:
     KESEARCH_EXPORT_TOKENS=token-of-the-first-consumer,token-of-the-second-consumer
 
 Give each consuming installation its own long random token, so a single one
-can be revoked. See :confval:`setting-export-enabled`,
-:confval:`setting-export-token-env` and
-:confval:`setting-export-starting-points`.
+can be revoked.
 
 The export lists only what an anonymous visitor of the site finds:
 
@@ -44,66 +57,16 @@ The export lists only what an anonymous visitor of the site finds:
     the site,
 *   in a language of the site or in all languages,
 *   without user group (empty or ``0``) and within their start and end time,
-*   no page records of a folder while a page indexer of that folder has
-    :guilabel:`Index content elements with restrictions?` switched on. These
-    records can contain the text of protected content elements, so no page of
-    such a folder is exported. They return under the same conditions as for the
-    :ref:`spelling suggestions <spelling-visibility>`.
+*   no page records of a folder with
+    :ref:`protected content elements <protected-content>`.
 
 The user groups of the request do not count, and the hidden content, the tags
-and the user groups of a record are never sent. The export shows the index as
-of the last indexing run of the site.
-
-A ``GET`` request with the token as bearer token and the parameter
-``tx_ximatypo3kesearchextended_export[after]`` to any page of the site returns
-50 records per page. The first page is ``after=0``, each next page continues
-after the value of ``next`` of the previous one, the last page has ``null``:
-
-..  code-block:: text
-
-    curl -H 'Authorization: Bearer token-of-the-first-consumer' \
-        'https://example.com/?tx_ximatypo3kesearchextended_export[after]=0'
-
-..  code-block:: json
-
-    {
-        "total": 120,
-        "revision": "5f0c3a9d27e4b1c8f6a2d90e7b3c4a1f8e6d2b70",
-        "documents": [
-            {
-                "id": "page:20:4:0:4:::0",
-                "url": "https://example.com/about",
-                "title": "About us",
-                "content": "Opening hours of the library",
-                "abstract": "",
-                "locale": "en-US",
-                "sortdate": 1776254400,
-                "starttime": 0,
-                "endtime": 0
-            }
-        ],
-        "next": 3187
-    }
-
-``id`` stays the same for a record across indexing runs. ``url`` is the
-absolute link of the record in its language, or ``null`` without a link.
-``locale`` is the locale of the language of the site, or ``null`` for a record
-of all languages. The dates are Unix timestamps. Pages continue after the last
-record instead of counting from the start, so records removed by an indexing
-run while a consumer reads do not shift the following pages. ``revision``
-changes while the site is indexed; a consumer discards a read during which it
-changed. A page whose records change while they are read answers with status
-503 and ``Retry-After``.
-
-Without a valid token the export answers with status 401. Answers are sent
-with ``Cache-Control: no-store``, the parameter is excluded from the cHash.
-While the export is switched off, and for other methods than ``GET``, the page
-is rendered as usual.
+and the user groups of a record are never sent.
 
 ..  _external-sources-import:
 
 Indexing another installation
-=============================
+-----------------------------
 
 On the installation that searches, add an indexer configuration in a YAML file
 of ke_search, in ``Configuration/KeSearch/IndexerConfigurations/`` of your
@@ -157,8 +120,7 @@ site package:
     Optional, see :ref:`external-sources-errors`.
 
 The records are stored without user group, with the start and end time of the
-other installation. Only full indexing runs read the source; incremental runs
-skip it and keep its records.
+other installation.
 
 The source can also be kept with the search configuration of a site, see
 :ref:`configuration-as-code-indexers`.
@@ -166,7 +128,7 @@ The source can also be kept with the search configuration of a site, see
 ..  _external-sources-sitemap:
 
 Indexing a website by its sitemap
-=================================
+---------------------------------
 
 The adapter ``sitemap`` reads the pages listed in a sitemap, or in the sitemaps
 of a sitemap index, one level deep. Each page becomes a record with the text of
@@ -246,6 +208,15 @@ A page that answers with a timeout, a connection error, 429 or a status of 500
 and more keeps its record from the last run. If that happens to more than 10 %
 of the pages, the source counts as unavailable, see below.
 
+Settings
+========
+
+*   :confval:`setting-export-enabled`: switches the export on for a site
+*   :confval:`setting-export-token-env`: the environment variable with the tokens
+*   :confval:`setting-export-starting-points`: the folders of the index to export
+
+The options of a source are fields of its indexer configuration, see above.
+
 ..  _external-sources-errors:
 
 Removed records and errors
@@ -283,6 +254,59 @@ Records are kept for at most ``max_stale_days`` (default ``7``) after the last
 complete run of the source. After that, a failing run lets the cleanup remove
 them, so content withdrawn from a failing source does not stay searchable.
 ``0`` removes them with the first failing run.
+
+..  _external-sources-request:
+
+Requesting the export
+=====================
+
+The adapter ``typo3`` does this for you. Read on if another system reads the export.
+
+A ``GET`` request with the token as bearer token and the parameter
+``tx_ximatypo3kesearchextended_export[after]`` to any page of the site returns
+50 records per page. The first page is ``after=0``, each next page continues
+after the value of ``next`` of the previous one, the last page has ``null``:
+
+..  code-block:: text
+
+    curl -H 'Authorization: Bearer token-of-the-first-consumer' \
+        'https://example.com/?tx_ximatypo3kesearchextended_export[after]=0'
+
+..  code-block:: json
+
+    {
+        "total": 120,
+        "revision": "5f0c3a9d27e4b1c8f6a2d90e7b3c4a1f8e6d2b70",
+        "documents": [
+            {
+                "id": "page:20:4:0:4:::0",
+                "url": "https://example.com/about",
+                "title": "About us",
+                "content": "Opening hours of the library",
+                "abstract": "",
+                "locale": "en-US",
+                "sortdate": 1776254400,
+                "starttime": 0,
+                "endtime": 0
+            }
+        ],
+        "next": 3187
+    }
+
+``id`` stays the same for a record across indexing runs. ``url`` is the
+absolute link of the record in its language, or ``null`` without a link.
+``locale`` is the locale of the language of the site, or ``null`` for a record
+of all languages. The dates are Unix timestamps. Pages continue after the last
+record instead of counting from the start, so records removed by an indexing
+run while a consumer reads do not shift the following pages. ``revision``
+changes while the site is indexed; a consumer discards a read during which it
+changed. A page whose records change while they are read answers with status
+503 and ``Retry-After``.
+
+Without a valid token the export answers with status 401. Answers are sent
+with ``Cache-Control: no-store``, the parameter is excluded from the cHash.
+While the export is switched off, and for other methods than ``GET``, the page
+is rendered as usual.
 
 ..  _external-sources-adapter:
 
@@ -328,3 +352,13 @@ A document that fails only this time, like a page after a timeout, is yielded
 as ``FailedDocument`` with its id and a reason: its record from the last run
 is kept. The adapter never writes to the index: storing, removing and keeping
 records is the same for all adapters.
+
+Limits
+======
+
+*   The export shows the index as of the last indexing run of the other site, and your
+    index the state of your last full run.
+*   Tags of the other installation are not taken over.
+*   Sitemaps of a sitemap index are read one level deep.
+*   If a source fails, its last records stay in the search for a while, see
+    :ref:`external-sources-errors`.

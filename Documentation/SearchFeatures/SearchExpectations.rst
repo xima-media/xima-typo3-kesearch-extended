@@ -4,13 +4,21 @@
 Search expectations
 ===================
 
-Ranking factors, synonyms, keywords and semantic results all change the order of
-results. Search expectations tell you when an important search gets worse: each
-one names a phrase and the page that has to be among the first results, and a
-command checks them all. It fails if one is not met, so it can stop a deployment.
+You learn that an important search got worse before your visitors do. Editors name a
+phrase and the page that has to be among the first results.
 
-Adding an expectation
-=====================
+A command checks them all, for example after ranking factors, synonyms or keywords were
+changed. It fails if one is not met, so it can stop a deployment.
+
+Requirements
+============
+
+An installed TYPO3 with a current search index. Nothing has to be switched on.
+
+Set up
+======
+
+First add an expectation, then :ref:`run the checks <expectations-command>`.
 
 #.  Open the :guilabel:`Records` module (:guilabel:`List` in TYPO3 13) on the
     folder that stores the search index.
@@ -30,8 +38,10 @@ Adding an expectation
 Expectations can also be kept in files, next to the configuration they protect,
 see :ref:`configuration-as-code-expectations`.
 
+..  _expectations-command:
+
 Running the checks
-==================
+------------------
 
 ..  code-block:: bash
 
@@ -86,10 +96,9 @@ not be found, ``position`` is ``null`` for one that was not found:
 ..  _expectations-ci:
 
 In CI and deployments
-=====================
+---------------------
 
-The checks need an installed TYPO3 with a current index: run them after the
-indexer. If a site uses :ref:`semantic results <hybrid>`, calculate the
+Run the checks after the indexer. If a site uses semantic results, calculate the
 :ref:`embeddings <embeddings-command>` in between. Without them, new pages are
 found by the keyword search only, and an expectation that needs their meaning
 fails. The command needs AiM, so leave it out on sites without semantic
@@ -130,23 +139,29 @@ With semantic results:
     vendor/bin/typo3 kesearch-extended:embeddings &&
     vendor/bin/typo3 kesearch-extended:expectations --format=json > search-expectations.json
 
+Settings
+========
+
+*   :confval:`setting-expectations-starting-points`: the folders of the index, if it is
+    spread over several
+*   :confval:`setting-storage-pid`: which site a folder outside of all sites belongs to
+
 What is searched
 ================
 
-*   The folder that stores the expectation, with the site it lies in. A folder
-    outside of all sites belongs to the site that names it in
-    :confval:`setting-storage-pid`. If the index of a site is spread over
-    several folders, name them in
-    :confval:`setting-expectations-starting-points`.
+*   The folder that stores the expectation, with the site it lies in, or the folders of
+    the setting.
 *   All features of the site apply, as does the TypoScript of its root page, which
     can change the configuration of ke_search.
+*   The search statistics of ke_search do not count these searches.
+*   With :ref:`semantic results <hybrid>`, the phrases are sent to the AI provider, see
+    :ref:`hybrid-search-requests`. If the provider fails, the keyword results are
+    checked alone, as visitors would see them.
+
+Limits
+======
+
 *   Results are sorted by relevance, without filters. A search plugin with
     another sorting or preselected filters can show another order.
-*   The :ref:`search statistics <zero-results>` do not count these searches.
-*   With :ref:`semantic results <hybrid>`, each phrase is sent to the AI provider
-    at most once per run, and only while there are embeddings. These requests do
-    not count against the visitor limits, but a limit of ``0`` stops them too. If the
-    provider fails, the keyword results are checked alone, as visitors would see
-    them.
 *   A result that is not among the first ones is searched for in the whole list,
     so checks of phrases with very many results take longer.
